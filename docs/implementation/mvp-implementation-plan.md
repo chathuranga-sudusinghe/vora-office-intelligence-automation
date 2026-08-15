@@ -2,13 +2,15 @@
 
 ## 1. Purpose
 
-This document converts the approved Office Intelligence Automation Platform (OIAP) architecture into an implementation roadmap for the synthetic-data Company Knowledge RAG MVP. It defines sequence, boundaries, expected modules, tests, evidence, acceptance gates, risks, and reviewable commit units. It is a plan only: it does not authorize application implementation, dependency changes, synthetic-document creation, deployment, or production use.
+This document converts the approved Office Intelligence Automation Platform (OIAP) architecture into an implementation roadmap. Phase 1 is realigned to an HR-first Document Automation and Knowledge Agent that initially uses synthetic HR documents. It defines sequence, boundaries, expected modules, tests, evidence, acceptance gates, risks, and reviewable commit units. It is a plan only: it does not authorize application implementation, dependency changes, synthetic-document creation, deployment, or production use.
 
 The controlling documents are:
 
 - `docs/architecture/system-architecture.md`
 - `docs/architecture/mvp-architecture.md`
 - `docs/decisions/ADR-001-vector-database.md`
+- `docs/decisions/ADR-002-hr-first-document-automation.md`
+- `docs/architecture/hr-document-automation-phase1.md`
 - `docs/framework/framework-application-plan.md`
 - `docs/synthetic-data-policy.md`
 
@@ -16,15 +18,34 @@ If implementation exposes a conflict or missing decision, work stops at the affe
 
 ## 2. Current project state
 
-The repository is on branch `feature/mvp-foundation`. At the time of planning it contains the five approved design/governance documents, an empty `README.md`, an empty `.env.example`, a minimal Python package at `app/__init__.py`, an empty test package at `tests/__init__.py`, and `data/.gitkeep`. No application behavior, database schema, migrations, frontend, synthetic corpus, evaluation dataset, Docker Compose topology, or implementation scripts exist yet.
+Phase 0 foundation work is completed in the repository: the FastAPI application skeleton, typed configuration, structured logging, correlation IDs, health/configuration-only readiness endpoints, common API errors, and Pytest/Ruff/MyPy configuration exist with tests. No PostgreSQL schema, pgvector integration, migrations, document pipeline, synthetic corpus, retrieval, RAG, LangGraph, MCP server, HITL publication workflow, frontend, or Docker Compose topology is implemented yet.
 
 Current runtime dependencies are pinned to FastAPI, Uvicorn, Pydantic Settings, and python-dotenv. Current development dependencies are pinned to Pytest, pytest-asyncio, HTTPX, Ruff, and MyPy. These declarations establish only an initial tool foundation; they do not prove that the planned database, parsing, vector, workflow, LLM, or frontend capabilities are installed or validated.
 
-The existing `.gitignore` excludes `data/*` except `data/.gitkeep`. A later, explicitly approved synthetic-corpus phase must decide which reviewed source and evaluation files are committed and which processed artifacts remain ignored. No such change is made by this plan.
+The existing data boundary must remain synthetic-only. A later, explicitly approved synthetic-corpus phase must decide which reviewed source and evaluation files are committed and which processed artifacts remain ignored. No such change is made by this plan.
+
+### Phase 1 realignment note
+
+The existing baseline-first gates remain controlling, but the business slice and delivery sequence are now explicit:
+
+1. Phase 0 foundation - completed.
+2. PostgreSQL and pgvector document foundation.
+3. Synthetic HR metadata schema and document corpus.
+4. Document validation and standardized-Markdown pipeline.
+5. Keyword and metadata retrieval baseline.
+6. Semantic pgvector retrieval.
+7. Grounded LLM RAG with citations.
+8. LangGraph document workflow and HITL approval.
+9. OIAP MCP server and tool integration.
+10. Controlled HR demonstration.
+11. Later replacement with approved real company documents.
+12. Final PDF/form automation interface after the core workflow is proven.
+
+This realignment does not authorize the later stages early. Synthetic HR documents must model the structure, metadata, access, approval, versioning, and ingestion expectations of future real documents. Raw PDFs never go directly to embeddings. Standardized Markdown is the direct RAG source, and explicit human approval is required before chunking, embedding publication, or active retrieval.
 
 ## 3. MVP implementation objective
 
-Deliver a controlled demonstration in which an authenticated synthetic user can ask a question, OIAP filters active synthetic Markdown sources by role, department, document rules, `access_level`, and `confidentiality`, retrieves evidence, evaluates evidence sufficiency, and returns one of the approved answer statuses. Supported answers include verified citations; partial answers state unsupported parts; conflicting documents are reported and escalated rather than resolved automatically; insufficient or restricted questions do not produce invented answers.
+Deliver a controlled HR demonstration in which governed synthetic HR documents pass validation, standardization, and HITL publication approval, and an authenticated synthetic user can ask a question. OIAP filters active sources by role, department, document rules, `access_level`, and `confidentiality`, retrieves evidence, evaluates evidence sufficiency, and returns one of the approved answer statuses. Supported answers include verified citations; partial answers state unsupported parts; conflicting documents are reported and escalated rather than resolved automatically; insufficient or restricted questions do not produce invented answers.
 
 The MVP must produce reproducible evidence for a company Go/No-Go decision. It must not be described as production-ready or as proof that the design is safe or effective with real company documents.
 
@@ -41,7 +62,8 @@ The planned MVP scope is:
 - a keyword/metadata retrieval baseline before semantic retrieval;
 - semantic retrieval through a provider-neutral embedding interface and `VectorStore` interface;
 - evidence-grounded LLM generation only after retrieval baselines work and are measured;
-- LangGraph only after the state transitions and human-interrupt need are demonstrated;
+- LangGraph for the target document workflow, introduced only after the underlying deterministic services and explicit states are proven;
+- an OIAP MCP server that wraps selected application services for LangGraph without duplicating business logic;
 - deterministic access filtering before evidence reaches an LLM;
 - citation validation, conflict handling, refusal, escalation, feedback, audit events, evaluation, and basic telemetry; and
 - Docker Compose packaging for local or controlled company demonstration.
@@ -53,7 +75,7 @@ The MVP excludes real company documents, real employee enrollment, production id
 ## 6. Engineering principles
 
 1. **Baseline first.** Validate sources, build and measure keyword/metadata retrieval, then build and fairly compare pgvector semantic retrieval. Add generation only after retrieval works.
-2. **Complexity must be earned.** Add LangGraph, reranking, query rewriting, hybrid retrieval, or additional infrastructure only for a measured need.
+2. **Controlled complexity.** Introduce the planned LangGraph and MCP boundaries only after deterministic services and workflow states are proven. Add reranking, query rewriting, hybrid retrieval, or additional infrastructure only for a measured need.
 3. **Modular monolith first.** Module boundaries support review and testing without creating separately deployed services.
 4. **Authorization before disclosure.** Deterministic access policy filters candidates before retrieval evidence reaches the LLM and is checked again before response construction.
 5. **Sources are authoritative.** Markdown source versions are truth inputs; chunks, embeddings, indexes, answers, and evaluation outputs are reproducible generated artifacts.
@@ -117,7 +139,7 @@ The nine phases are sequential gates. A phase may begin exploratory spikes only 
 4. Build semantic retrieval with PostgreSQL and pgvector.
 5. Compare both methods fairly.
 6. Add LLM generation only after retrieval is working.
-7. Add LangGraph only when workflow complexity justifies it.
+7. Add the planned LangGraph workflow and HITL publication gate only after the deterministic document and retrieval services are proven; add MCP integration after its application-service contracts are stable.
 
 ### Phase 0 — Project and quality foundation
 
@@ -221,9 +243,9 @@ The nine phases are sequential gates. A phase may begin exploratory spikes only 
 
 ### Phase 5 — Grounded RAG workflow
 
-**Objective.** Add bounded grounded-answer behavior after retrieval has passed its gate; introduce LangGraph only if explicit workflow state and branching cannot be kept clearer with ordinary application code.
+**Objective.** Add bounded grounded-answer behavior after retrieval has passed its gate; define the plain deterministic workflow contract that the later LangGraph/HITL stage will orchestrate.
 
-**Tasks.** Define the six answer statuses and evidence bundle contract; implement deterministic evidence sufficiency inputs and decision rules; define an LLM provider interface and test fake; create bounded prompts that treat retrieved text as untrusted data; generate answers only from authorized evidence; validate citations; route partial, conflicting, insufficient, restricted, and high-risk cases correctly; record model/prompt/config versions; first implement or specify the workflow plainly, then justify and add LangGraph for state, retries, or human interrupts if measured complexity warrants it.
+**Tasks.** Define the six answer statuses and evidence bundle contract; implement deterministic evidence sufficiency inputs and decision rules; define an LLM provider interface and test fake; create bounded prompts that treat retrieved text as untrusted data; generate answers only from authorized evidence; validate citations; route partial, conflicting, insufficient, restricted, and high-risk cases correctly; record model/prompt/config versions; and specify the plain workflow and service contracts before LangGraph, HITL, and MCP integration.
 
 **Files or modules expected.** `app/providers/llm/`, `app/services/evidence.py`, `app/services/answer_generation.py`, `app/services/citation_validation.py`, answer schemas/domain types, optionally `app/workflows/rag_graph.py`, prompt assets or builders, and unit/integration/security/evaluation tests.
 
@@ -383,15 +405,15 @@ Queries use parameterization and explicit ordering. Integration tests exercise r
 
 ## 21. Document ingestion workflow
 
-The ingestion sequence is: accept an approved repository-relative source path; fingerprint; parse; validate metadata/content/policy; create a candidate document version; chunk; optionally embed; persist candidate artifacts; reconcile; record review/approval; atomically activate; audit. Repeating the same source/version is idempotent.
+For synthetic HR sources, the ingestion sequence is: accept an approved repository-relative structured-Markdown path; fingerprint; parse; validate metadata/content/policy; standardize; create a candidate document version; record human review/approval; chunk; embed; persist candidate artifacts; reconcile; atomically activate; audit. Later PDFs first require extraction, form pre-fill, user correction, duplicate/version checks, sensitive-data/redaction checks, and conversion to the same standardized-Markdown contract. Raw PDFs never go directly to embeddings. Repeating the same source/version is idempotent.
 
 Any validation, provider, or persistence failure leaves the previous active version intact and the candidate unavailable to normal retrieval. Superseded and archived documents are excluded by default. Rollback reactivates a previously validated version and its compatible artifacts with an audit record.
 
 ## 22. LangGraph workflow introduction
 
-Implement question handling first as explicit application-service steps or a plain state machine. Introduce LangGraph only when branching among evidence states, provider retry, citation validation, escalation, or human interruption makes state ownership materially clearer and after retrieval is proven.
+Implement document and question handling first as explicit application-service steps or a plain state machine. Introduce the planned LangGraph workflow after retrieval and the underlying deterministic services are proven. It owns orchestration for explicit states, bounded retries, citation/evidence branches, escalation, and HITL interruption; it does not own the decisions performed by policy and governance services.
 
-If introduced, define a typed workflow state, deterministic nodes, transition guards, resume identifiers, retry ownership, terminal statuses, and versioning. LangGraph cannot authorize access or risky action. Unit tests cover each node and transition; integration tests cover interruption/resume and duplicate-resume behavior.
+Define a typed workflow state, deterministic nodes, transition guards, resume identifiers, retry ownership, terminal statuses, and versioning. LangGraph cannot authorize access, decide approval authority or publication eligibility, apply sensitive-data policy, or authorize risky action. Unit tests cover each node and transition; integration tests cover interruption/resume and duplicate-resume behavior. Add MCP integration only after the application-service contracts are stable.
 
 ## 23. LLM provider abstraction
 
@@ -597,12 +619,13 @@ Commits should be single-purpose, independently testable, and ordered so reviewe
 7. `retrieval: add pgvector semantic baseline and comparison`
 8. `rag: add evidence, status, and citation contracts`
 9. `rag: add approved LLM adapter and grounded generation`
-10. `workflow: add LangGraph only with accepted justification`
-11. `security: enforce simulated access policy and leakage tests`
-12. `review: add escalation, feedback, and audit workflows`
-13. `frontend: add synthetic RAG demo journeys`
-14. `evaluation: freeze golden dataset and integrated results`
-15. `delivery: add Docker Compose and demonstration evidence`
+10. `workflow: add staged LangGraph and HITL document orchestration`
+11. `mcp: expose stable OIAP application-service capabilities`
+12. `security: enforce simulated access policy and leakage tests`
+13. `review: add escalation, feedback, and audit workflows`
+14. `frontend: add synthetic RAG demo journeys`
+15. `evaluation: freeze golden dataset and integrated results`
+16. `delivery: add Docker Compose and demonstration evidence`
 
 Each PR states scope/non-goals, source architecture links, dependency changes, database migrations, exact validation commands/results, evidence artifacts, security/data impact, risks, unresolved decisions, rollback, and the next gate. Corpus/data PRs require content and data/security review; access/security PRs require control-owner review; provider PRs require provider/data-handling approval; release PRs require business, engineering, security, and evaluation review.
 

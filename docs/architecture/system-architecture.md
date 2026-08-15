@@ -16,7 +16,7 @@ Employees may not know which document is authoritative, may receive inconsistent
 
 The long-term platform may support secure company knowledge retrieval, document ingestion and semantic search, email reading and draft replies, human-approved email sending, WhatsApp Business handling, call answering and caller-information capture, storage and routing of communication information, human approval workflows, monitoring, and evaluation. These capabilities are future scope unless explicitly included in an approved delivery stage.
 
-The first implementation is a secure Company Knowledge RAG demo that uses clearly labelled synthetic Markdown documents with YAML front matter. Approved real company documents may replace synthetic sources later through a controlled transition; the core interfaces and security boundaries should not require redesign.
+The first vertical business slice is an HR Document Automation and Knowledge Agent. Current development uses clearly labelled synthetic HR Markdown documents with governed metadata. Approved real company documents may replace those sources later through the same controlled lifecycle; the core interfaces, metadata model, authorization rules, approval gates, and security boundaries should not require redesign.
 
 ## 5. Architecture goals
 
@@ -42,7 +42,7 @@ The first implementation is a secure Company Knowledge RAG demo that uses clearl
 
 ## 7. Assumptions
 
-- MVP content is English-language synthetic demo content only.
+- MVP content is English-language synthetic HR demo content only.
 - The expected MVP corpus and retrieval traffic fit a single PostgreSQL deployment with pgvector.
 - A company identity source and final role/department model will be selected before real users or data are introduced.
 - Human reviewers are available for escalation and future communication approvals.
@@ -61,7 +61,7 @@ The first implementation is a secure Company Knowledge RAG demo that uses clearl
 
 ## 9. In-scope capabilities
 
-The architecture covers identity integration, authorization, document administration, ingestion, parsing, heading-aware chunking, embeddings, indexed retrieval, evidence checks, grounded generation, citations, feedback, human escalation, audit events, evaluation, and operational telemetry. Only the synthetic Company Knowledge RAG subset is planned for the MVP.
+The architecture covers identity integration, authorization, document administration, ingestion, parsing, heading-aware chunking, embeddings, indexed retrieval, evidence checks, grounded generation, citations, feedback, human escalation, audit events, evaluation, and operational telemetry. The first MVP slice is limited to synthetic HR document automation and knowledge retrieval while retaining the broader future company architecture.
 
 ## 10. Out-of-scope capabilities for the current phase
 
@@ -77,6 +77,8 @@ flowchart LR
     subgraph Backend["FastAPI modular monolith"]
         Auth["Authentication and authorization"]
         Orchestrator["LangGraph workflow orchestration"]
+        MCPClient["MCP client"]
+        MCPServer["OIAP MCP server"]
         Ingestion["Document ingestion"]
         Retrieval["RAG retrieval service"]
         LLM["LLM provider abstraction"]
@@ -85,9 +87,12 @@ flowchart LR
         Audit["Audit service"]
         Integrations["Integration interfaces"]
         Auth --> Orchestrator
-        Orchestrator --> Retrieval
+        Orchestrator --> MCPClient
+        MCPClient --> MCPServer
+        MCPServer --> Retrieval
+        MCPServer --> Ingestion
+        MCPServer --> Approval
         Orchestrator --> LLM
-        Orchestrator --> Approval
         Ingestion --> Embed
         Ingestion --> Retrieval
         Orchestrator --> Audit
@@ -123,7 +128,11 @@ Authentication will integrate with a company-approved identity provider after th
 
 ## 15. AI orchestration layer
 
-LangGraph coordinates bounded workflow states such as authorization, query preparation, retrieval, evidence assessment, generation, citation verification, feedback, and escalation. State transitions and approval checkpoints are explicit. LangGraph does not grant permissions; deterministic policy services do. Workflow and prompt versions are recorded for evaluation and audit.
+LangGraph coordinates bounded workflow states and HITL interruptions for document validation, review, publication, retrieval, evidence assessment, generation, citation verification, feedback, and escalation. State transitions and approval checkpoints are explicit. LangGraph does not decide authorization, access policy, approval authority, publication eligibility, or sensitive-data policy; deterministic application and governance services do. Workflow and prompt versions are recorded for evaluation and audit.
+
+### 15.1 MCP boundary
+
+OIAP will expose selected reusable business capabilities through its own MCP server, including document validation, duplicate/version checks, standardized-Markdown persistence, approval recording, approved publication, authorized HR knowledge search, retrieval, and audit-event creation. LangGraph calls these capabilities through an MCP client. MCP tools wrap application services and must not duplicate authorization, validation, publication, repository, or audit business logic. The MCP server remains a logical module/boundary within the modular monolith unless future operational evidence supports a separately approved deployment change.
 
 ## 16. Knowledge and RAG layer
 
@@ -131,7 +140,7 @@ The knowledge module owns source registration, document versions, chunks, retrie
 
 ## 17. Document ingestion layer
 
-Ingestion accepts only approved locations and file types. For the MVP it validates YAML front matter, parses Markdown, verifies the visible synthetic label, divides content by meaningful headings, creates stable chunk identifiers, generates embeddings, and writes versioned records. A failed validation prevents publication to the active index; partial ingestion must not appear active.
+Ingestion accepts only approved locations and file types. Synthetic HR sources enter as structured Markdown and must pass metadata/content validation, standardization, and human approval before chunking or embedding. Later real PDFs require extraction, form pre-fill, user review/correction, required-metadata validation, duplicate/version and sensitive-data/redaction checks, and standardized-Markdown conversion. A raw PDF is never sent directly to embeddings. Failed validation or missing human approval prevents publication to the active index; partial ingestion must not appear active.
 
 ## 18. Retrieval layer
 
@@ -179,7 +188,7 @@ Non-secret defaults may be documented in a version-controlled example environmen
 
 ## 29. Data lifecycle
 
-Data states are proposed as received, validated, approved, active, superseded or archived, and deleted. Processing creates traceable derived artifacts. Retention, legal hold, deletion time frames, and backup scope must be decided by the company before real data. Synthetic data must remain separated from any future real-data environment.
+Data states are proposed as received, metadata_validated, content_validated, standardized, pending_approval, approved, indexed, active, superseded or archived, and deleted. Processing creates traceable derived artifacts. Only an explicitly approved standardized-Markdown version may proceed to chunking, embeddings, pgvector, and active retrieval. Retention, legal hold, deletion time frames, and backup scope must be decided by the company before real data. Synthetic data must remain separated from any future real-data environment.
 
 ## 30. Document version lifecycle
 
@@ -213,6 +222,7 @@ Extraction from the modular monolith is considered only when measured needs demo
 | Frontend | React | Authenticated user and administration interface |
 | Backend | FastAPI | Typed HTTP API and orchestration host |
 | Workflow | LangGraph | Explicit state and human-interrupt workflows; not an authorization engine |
+| Business tool boundary | OIAP MCP server | Wraps application services for LangGraph; contains no duplicate core business logic |
 | Database | PostgreSQL | Transactional system of record |
 | Vector store | pgvector | Relational/vector consistency and simpler filtering; see `docs/decisions/ADR-001-vector-database.md` |
 | Documents | Local filesystem for MVP | Synthetic single-environment source storage; object storage later |

@@ -2,9 +2,9 @@
 
 The Office Intelligence Automation Platform (OIAP) is a company-facing AI engineering project intended to provide controlled internal knowledge retrieval and, in later approved phases, human-governed office automation workflows.
 
-## Current scope: Phase 0
+## Project status
 
-Phase 0 provides only the project and quality foundation:
+Phase 0 is completed foundation work. It provides:
 
 - a minimal FastAPI modular-monolith skeleton;
 - typed configuration with Pydantic Settings;
@@ -14,11 +14,15 @@ Phase 0 provides only the project and quality foundation:
 - a consistent API error contract; and
 - Pytest, Ruff, and MyPy quality configuration.
 
-Phase 0 does **not** include PostgreSQL, pgvector, migrations, document or YAML parsing, synthetic company documents, embeddings, retrieval, RAG, an LLM provider, LangGraph, a React frontend, Docker, authentication, access-control business rules, audit persistence, or external email, WhatsApp, or voice behavior.
+Phase 1 is now focused on an **HR Document Automation and Knowledge Agent**. The immediate implementation step is the PostgreSQL and pgvector document foundation. Later controlled Phase 1 stages will add a governed synthetic HR metadata schema and corpus, validation and standardized Markdown, retrieval baselines, grounded RAG, LangGraph workflow orchestration, an OIAP MCP server, and human-in-the-loop (HITL) approval.
+
+PostgreSQL, pgvector, document ingestion, RAG, LangGraph, MCP, HITL workflows, and the final PDF/form interface are target capabilities, not currently implemented features. Phase 1 remains a FastAPI modular monolith; no microservice split is planned.
 
 ## Project status and data boundary
 
-The planned MVP will use clearly labelled synthetic company documents only. No synthetic corpus has been generated in Phase 0, and no real company, employee, client, credential, or confidential data belongs in this repository.
+Current Phase 1 development will use clearly labelled synthetic HR documents only. No synthetic corpus has been generated yet, and no real company, employee, client, credential, or confidential data belongs in this repository. The synthetic sources will deliberately exercise the structure, metadata, access, approval, versioning, and ingestion rules intended for later approved real company documents.
+
+Real company PDFs are a later controlled replacement, not a parallel development source. They must pass extraction, user review and correction, metadata and duplicate/version checks, sensitive-data and redaction checks, standardized-Markdown conversion, and human approval. Raw PDFs must never be sent directly to embeddings, and no source may enter active RAG retrieval without explicit human approval.
 
 This foundation is not production-ready. The `/ready` endpoint confirms only that Phase 0 application configuration loaded successfully; it makes no database, vector-store, model, provider, or external-service readiness claim.
 
@@ -94,9 +98,11 @@ Settings are validated when the application is created. Invalid environment, ver
 
 - `docs/architecture/system-architecture.md`
 - `docs/architecture/mvp-architecture.md`
+- `docs/architecture/hr-document-automation-phase1.md`
 - `docs/implementation/mvp-implementation-plan.md`
 - `docs/framework/framework-application-plan.md`
 - `docs/synthetic-data-policy.md`
 - `docs/decisions/ADR-001-vector-database.md`
+- `docs/decisions/ADR-002-hr-first-document-automation.md`
 
 Later phases must continue to follow the baseline-first sequence, deterministic access filtering before LLM generation, evidence-grounded citations, human escalation, and the prohibition on autonomous risky actions.

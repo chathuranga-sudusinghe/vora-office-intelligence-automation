@@ -6,19 +6,27 @@ This document applies the [Enterprise AI/ML Engineering Framework](https://githu
 
 **Problem → Data → Baseline → Advanced AI → Evaluation → Delivery → Production → Maintenance**
 
-The framework supports structured engineering judgment; following it does not guarantee project success, legal compliance, security accreditation, or production readiness. Each gate requires OIAP-specific evidence and accountable human review. The current project phase is architecture, governance, engineering decisions, and synthetic-data design only. Application implementation and synthetic document generation have not been authorized.
+The framework supports structured engineering judgment; following it does not guarantee project success, legal compliance, security accreditation, or production readiness. Each gate requires OIAP-specific evidence and accountable human review. Phase 0 foundation work is completed. Phase 1 is now an HR-first Document Automation and Knowledge Agent, beginning with the PostgreSQL and pgvector document foundation. Synthetic document generation and later Phase 1 capabilities remain subject to their explicit implementation gates.
 
 ## Operating rules
 
 - Use the simplest credible baseline before advanced AI behavior.
 - Keep evidence, decisions, risks, exceptions, and gate outcomes versioned and reviewable.
-- Use synthetic documents only for the MVP and clearly separate them from future real data.
+- Use synthetic HR documents only for current development and clearly separate them from future approved real data.
 - Apply role-, department-, document-, `access_level`-, and `confidentiality`-based filtering before LLM generation.
 - Use deterministic controls for authorization, lifecycle, approvals, and external actions.
 - Require citations, unsupported-question handling, human escalation, audit logging, monitoring, and evaluation.
-- Start with React, a FastAPI modular monolith, LangGraph, PostgreSQL with pgvector, local MVP document storage, and Docker Compose.
+- Preserve a FastAPI modular monolith with PostgreSQL and pgvector. Introduce RAG, LangGraph, MCP, HITL, React, and Docker Compose only at their controlled stages.
 - Preserve LLM, embedding, and `VectorStore` abstractions; Pinecone is a future option, not an MVP dependency.
 - Perform no autonomous risky action in the first implementation; future email, WhatsApp, and voice operations require separate approval.
+
+## Phase 1 HR-first application
+
+The current business slice applies the framework to HR document automation and knowledge retrieval. Synthetic HR documents deliberately use the future metadata, access, approval, versioning, and ingestion model. The framework sequence remains Data validation, keyword/metadata baseline, semantic baseline, grounded generation, evaluation, and delivery; the Phase 1 implementation additionally gates document standardization, HITL publication, LangGraph orchestration, and MCP integration.
+
+Structured Markdown is the direct RAG source. A synthetic source must pass metadata validation, content validation, standardization, and human approval before chunking and embeddings can become active. Later real PDFs must first pass extraction, form pre-fill, user review/correction, duplicate/version checks, sensitive-data/redaction checks, and conversion to the same standardized-Markdown contract. Raw PDFs are never embedded directly.
+
+LangGraph coordinates explicit workflow states and interruptions but does not decide authorization, access policy, approval authority, publication eligibility, or sensitive-data policy. The planned OIAP MCP server exposes selected business capabilities to LangGraph by wrapping application services; MCP tools do not duplicate core business logic. Neither component is currently implemented.
 
 ## Stage 1: Problem
 
@@ -32,7 +40,7 @@ Define who OIAP serves, which company knowledge problem is worth solving, what r
 - Interview or otherwise validate business pain points: findability, inconsistent answers, source ambiguity, escalation delay, and audit gaps.
 - Identify high-risk workflows, including restricted-document access and future email, WhatsApp, voice, caller-information, and external actions.
 - Define measurable success, guardrails, scope, exclusions, assumptions, and constraints.
-- Confirm that the MVP is synthetic-only Company Knowledge RAG, not communication automation.
+- Confirm that Phase 1 is synthetic-only HR document automation and knowledge retrieval, not communication automation.
 
 ### Required inputs
 
@@ -56,7 +64,7 @@ The business sponsor owns purpose and value; employee/management representatives
 
 ### Go/No-Go gate
 
-**Go** only if named owners approve the synthetic-only Company Knowledge RAG problem, users, success measures, exclusions, and risk boundaries. **No-Go** if the team cannot name a business decision, authoritative owner, or safe initial scope.
+**Go** only if named owners approve the synthetic-only HR document automation and knowledge problem, users, success measures, exclusions, and risk boundaries. **No-Go** if the team cannot name a business decision, authoritative owner, or safe initial scope.
 
 ### Unresolved company decisions
 
@@ -79,7 +87,7 @@ Create a governed, reviewable synthetic corpus and metadata/evaluation design wh
 ### Project activities
 
 - Apply `docs/synthetic-data-policy.md`; generate no documents until separately authorized.
-- Define and validate mandatory YAML metadata and Markdown semantic-section rules.
+- Define and validate the governed HR metadata contract and Markdown semantic-section rules.
 - Design fictional departments, roles, access cases, conflicts, versions, and unsupported topics.
 - Validate content consistency, source labels, provenance, and absence of confidential or real data.
 - Define source, processed-artifact, and evaluation directories and lifecycle behavior.
@@ -183,7 +191,8 @@ Add only the advanced components needed to close measured baseline gaps while pr
 ### Project activities
 
 - Add evidence-grounded answer generation with verified citations and explicit answer statuses.
-- Use LangGraph for bounded workflow control, evidence checks, feedback, and human escalation.
+- Introduce LangGraph after deterministic services are proven, for bounded workflow control, HITL document publication, evidence checks, feedback, and human escalation.
+- Expose selected stable application-service capabilities through OIAP's MCP server without moving business rules into MCP tools.
 - Evaluate reranking or query rewriting only if a specific baseline error category justifies it.
 - Keep LLM, embedding, and vector-store interfaces provider-independent.
 - Add conflict detection, unsupported-question handling, prompt-injection defenses, and policy-controlled refusal.
@@ -468,7 +477,7 @@ Transition is a separate company gate, not a routine configuration change. **Go*
 
 | Checkpoint | Minimum approving roles | Decision boundary |
 |---|---|---|
-| Problem/MVP scope | Business sponsor, architecture owner, security/data representatives | Whether the synthetic Company Knowledge RAG objective is worth pursuing |
+| Problem/MVP scope | Business sponsor, architecture owner, security/data representatives | Whether the synthetic HR document automation and knowledge objective is worth pursuing |
 | Synthetic data design | Content, data, security, AI engineering | Whether documents may be generated and used for baseline work |
 | Baseline to Advanced AI | Architecture, AI engineering, content/security reviewers | Whether measured gaps justify generation, LangGraph, reranking, or rewriting |
 | Evaluation to Delivery | Business, AI/evaluation, security, content | Whether quality and risk evidence supports packaging |
