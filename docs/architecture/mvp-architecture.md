@@ -2,15 +2,15 @@
 
 ## 1. MVP objective
 
-The Office Intelligence Automation Platform (OIAP) MVP is a secure Company Knowledge RAG demonstration. It answers employee questions from clearly labelled synthetic company documents, returns traceable citations, applies access rules before generation, and routes uncertain cases to human review. It is not production-ready and uses no real company data.
+The Office Intelligence Automation Platform (OIAP) MVP is an HR-first Document Automation and Knowledge Agent demonstration. It governs HR documents from validation through approved publication, answers employee HR questions from clearly labelled synthetic sources, returns traceable citations, applies access rules before generation, and routes approval, uncertainty, and sensitive cases to human review. It is not production-ready and uses no real company data.
 
 ## 2. Business value
 
-The MVP demonstrates whether controlled retrieval can help employees find policies and procedures while preserving provenance, access boundaries, and accountable non-answer behavior. It creates evaluation evidence for a company decision; it does not claim business benefit before user and system measurements exist.
+The MVP demonstrates whether controlled HR document processing and retrieval can help employees find policies and procedures while preserving provenance, access boundaries, approval authority, and accountable non-answer behavior. It creates evaluation evidence for a company decision; it does not claim business benefit before user and system measurements exist. The broader future company-knowledge and communication architecture remains unchanged.
 
 ## 3. Demonstration goals
 
-- Ingest approved synthetic Markdown documents with valid YAML metadata.
+- Validate, standardize, review, and ingest approved synthetic HR Markdown documents with governed metadata.
 - Retrieve active, authorized evidence using pgvector.
 - Generate grounded answers and section-level citations.
 - Refuse, limit, or escalate unsupported, conflicting, and restricted questions.
@@ -36,7 +36,7 @@ Final identity-to-role and department mappings require company confirmation.
 
 ## 6. Included features
 
-Authenticated role simulation, document administration, YAML and Markdown validation, heading-aware chunking, embedding generation through an abstraction, PostgreSQL plus pgvector storage, semantic retrieval, metadata filtering, grounded generation through an LLM abstraction, citation validation, defined answer statuses, feedback, human escalation, audit events, and offline RAG evaluation are included in the intended MVP.
+Authenticated role simulation, HR document administration, metadata and Markdown validation, standardization, HITL publication approval, heading-aware chunking, embedding generation through an abstraction, PostgreSQL plus pgvector storage, semantic retrieval, metadata filtering, grounded generation through an LLM abstraction, citation validation, defined answer statuses, feedback, human escalation, audit events, an OIAP MCP boundary, and offline RAG evaluation are included in the intended MVP target. These capabilities are introduced in controlled stages and are not all implemented today.
 
 ## 7. Excluded features
 
@@ -44,7 +44,7 @@ Real company data, production identity integration, production deployment, model
 
 ## 8. Synthetic-data-only limitation
 
-Only policy-compliant sources under `data/synthetic/` may enter the MVP corpus. Every source has `synthetic: true` and a visible synthetic-demo notice. Results show engineering behavior against invented content, not effectiveness, safety, or compliance with real company data.
+Only policy-compliant synthetic HR sources under `data/synthetic/` may enter the MVP corpus. Every source has `synthetic: true` and a visible synthetic-demo notice. The corpus intentionally exercises the document structure, metadata, access rules, approval rules, versioning rules, and ingestion expectations intended for future real documents. Results show engineering behavior against invented content, not effectiveness, safety, or compliance with real company data.
 
 ## 9. MVP user journeys
 
@@ -57,11 +57,11 @@ Only policy-compliant sources under `data/synthetic/` may enter the MVP corpus. 
 
 ## 10. Admin document workflow
 
-An administrator selects an approved synthetic file, reviews validation results, confirms ownership and metadata, and explicitly approves activation. Ingestion creates a candidate version and derived artifacts; it does not become retrievable until validation and approval succeed. Superseding, archiving, re-indexing, and rollback are explicit audited actions.
+An administrator submits a synthetic HR document through the governed document form, reviews metadata and content validation, confirms ownership and access declarations, and records an approval decision. The system standardizes the approved source as Markdown before chunking. Ingestion creates candidate derived artifacts; the version does not become retrievable until human approval and atomic publication succeed. Superseding, archiving, re-indexing, and rollback are explicit audited actions.
 
 ## 11. Employee question workflow
 
-The API authenticates the employee, resolves role and department attributes, validates the question, and starts a LangGraph workflow. Retrieval applies lifecycle and access filters, ranks eligible chunks, and creates an evidence set. Generation occurs only after an evidence check. The UI shows status, answer, citations, and feedback/escalation choices.
+The API authenticates the employee, resolves role and department attributes, and validates the question. In the target workflow, LangGraph coordinates explicit states and calls selected OIAP business capabilities through the OIAP MCP server. Retrieval applies lifecycle and access filters, ranks eligible chunks, and creates an evidence set. Generation occurs only after an evidence check. The UI shows status, answer, citations, and feedback/escalation choices. LangGraph and MCP do not decide authorization or publication eligibility.
 
 ## 12. Unsupported-question workflow
 
@@ -81,7 +81,7 @@ Append-oriented events capture ingestion, validation, activation, query, authori
 
 ## 16. Document ingestion flow
 
-Ingestion reads an approved path, computes a source fingerprint, parses front matter and content, validates policy, creates heading-aware chunks, generates versioned embeddings, writes candidate records, reconciles counts, and activates only after required approval. Re-running the same version is idempotent.
+For current development, ingestion receives structured synthetic HR Markdown, computes a source fingerprint, validates metadata and content, standardizes the source, and pauses for human approval. Only an approved standardized version proceeds to heading-aware chunks, versioned embeddings, candidate records, reconciliation, and atomic activation. Later PDFs first undergo extraction, form pre-fill, user review/correction, duplicate/version checks, sensitive-data/redaction checks, and conversion to the same standardized Markdown contract. Raw PDFs never go directly to embeddings. Re-running the same version is idempotent.
 
 ## 17. YAML metadata parsing flow
 
