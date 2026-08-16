@@ -14,9 +14,9 @@ Phase 0 is completed foundation work. It provides:
 - a consistent API error contract; and
 - Pytest, Ruff, and MyPy quality configuration.
 
-Phase 1 is now focused on an **HR Document Automation and Knowledge Agent**. The immediate implementation step is the PostgreSQL and pgvector document foundation. Later controlled Phase 1 stages will add a governed synthetic HR metadata schema and corpus, validation and standardized Markdown, retrieval baselines, grounded RAG, LangGraph workflow orchestration, an OIAP MCP server, and human-in-the-loop (HITL) approval.
+Phase 1 is now focused on an **HR Document Automation and Knowledge Agent**. Its PostgreSQL and pgvector database/document foundation provides validated database settings, a SQLAlchemy session boundary, Alembic migrations, initial document-lifecycle tables, repository contracts, and PostgreSQL implementations. Later controlled Phase 1 stages will add a governed synthetic HR metadata schema and corpus, validation and standardized Markdown, retrieval baselines, grounded RAG, LangGraph workflow orchestration, an OIAP MCP server, and human-in-the-loop (HITL) approval.
 
-PostgreSQL, pgvector, document ingestion, RAG, LangGraph, MCP, HITL workflows, and the final PDF/form interface are target capabilities, not currently implemented features. Phase 1 remains a FastAPI modular monolith; no microservice split is planned.
+Document ingestion, retrieval, embedding-provider calls, RAG, LangGraph, MCP, HITL workflow execution, and the final PDF/form interface remain target capabilities, not currently implemented features. Phase 1 remains a FastAPI modular monolith; no microservice split is planned.
 
 ## Project status and data boundary
 
@@ -31,6 +31,8 @@ This foundation is not production-ready. The `/ready` endpoint confirms only tha
 - Python 3.12
 - FastAPI and Uvicorn
 - Pydantic Settings
+- PostgreSQL with the pgvector extension
+- SQLAlchemy, Psycopg 3, Alembic, and pgvector-python
 - Pytest, Ruff, and MyPy
 
 The repository currently uses a Linux/WSL-style `.venv`. On another environment, create an equivalent Python 3.12 virtual environment using the platform's normal commands.
@@ -47,6 +49,31 @@ python -m pip install -r requirements-dev.txt
 ```
 
 Copy `.env.example` to `.env` only for local development and change non-secret values as needed. Do not commit `.env` or credentials. `CORS_ORIGINS` is a JSON array; production origins require company confirmation.
+
+## Local PostgreSQL and pgvector setup
+
+Use PostgreSQL with the `vector` extension installed. One optional disposable local database command is:
+
+```bash
+docker run --rm --detach --name oiap-postgres-dev \
+  --env POSTGRES_USER=oiap \
+  --env POSTGRES_PASSWORD=change-me \
+  --env POSTGRES_DB=oiap \
+  --publish 5432:5432 \
+  pgvector/pgvector:pg16
+```
+
+This is a development database only. Replace the example password in any persistent environment and keep credentials outside Git and logs. Set `DATABASE_URL` to a `postgresql+psycopg://` URL for that database.
+
+Run migrations from the repository root:
+
+```bash
+alembic upgrade head
+alembic current
+alembic downgrade base
+```
+
+The initial downgrade removes OIAP-owned tables but deliberately retains the shared PostgreSQL `vector` extension. Re-run `alembic upgrade head` after a downgrade before using repository operations.
 
 ## Start the application
 
@@ -73,6 +100,15 @@ ruff check .
 mypy app
 ```
 
+Database integration tests require a disposable PostgreSQL database with pgvector and never substitute SQLite:
+
+```bash
+TEST_DATABASE_URL=postgresql+psycopg://oiap:change-me@localhost:5432/oiap_test \
+  python -m pytest tests/integration/database
+```
+
+The integration suite upgrades and downgrades its configured database. Never point `TEST_DATABASE_URL` at a shared, development, staging, or production database.
+
 On this repository's current WSL environment, the equivalent commands from PowerShell are:
 
 ```powershell
@@ -91,8 +127,21 @@ wsl bash -lc "cd /mnt/d/my_AI_projects/office-intelligence-automation-platform-o
 | `LOG_LEVEL` | `INFO` | Standard configured log level |
 | `API_PREFIX` | `/api/v1` | Normalized API route prefix |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Explicit browser origins; wildcard is rejected |
+| `DATABASE_URL` | Local PostgreSQL/Psycopg URL | Secret database connection URL; validated and redacted in settings output |
+| `DATABASE_POOL_SIZE` | `5` | SQLAlchemy connection-pool size, from 1 to 50 |
+| `DATABASE_CONNECT_TIMEOUT_SECONDS` | `5` | PostgreSQL connection timeout, from 1 to 60 seconds |
+| `EMBEDDING_DIMENSION` | `1536` | Expected future embedding dimension; each embedding set records and enforces its own value |
 
-Settings are validated when the application is created. Invalid environment, version, log-level, prefix, or CORS values fail clearly. Application logging does not serialize the settings or environment.
+Settings are validated when the application is created. Invalid environment, version, log-level, prefix, CORS, PostgreSQL URL, pool, timeout, or embedding-dimension values fail clearly. Database credentials use a secret setting and SQLAlchemy hides query parameters; application logging does not serialize settings or connection URLs.
+
+## Database-foundation limitations
+
+- Application startup validates database configuration but does not connect or change the Phase 0 configuration-only `/ready` contract.
+- The schema provides lifecycle states and repository-controlled approval/activation, not the future document workflow.
+- Vectors are stored without an ANN index; no retrieval service or embedding provider exists yet.
+- The vector column accepts dimensions required by versioned embedding sets; repository operations enforce exact dimension and document-version compatibility.
+- Audit metadata is structured JSON only. Retention, tamper evidence, access policy, and export remain future governed decisions.
+- Local Docker or native PostgreSQL setup does not establish production readiness, backup, recovery, security, or availability evidence.
 
 ## Architecture and governance references
 
