@@ -18,6 +18,15 @@ class DocumentVersionStatus(StrEnum):
     FAILED = "failed"
 
 
+class EmbeddingSetStatus(StrEnum):
+    """Embedding set lifecycle states; only active sets are searchable."""
+
+    CANDIDATE = "candidate"
+    ACTIVE = "active"
+    ARCHIVED = "archived"
+    FAILED = "failed"
+
+
 class ApprovalDecisionType(StrEnum):
     """Human decision values recorded independently from future orchestration."""
 
