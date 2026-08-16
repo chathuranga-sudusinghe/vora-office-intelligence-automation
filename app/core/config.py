@@ -6,7 +6,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AppEnvironment = Literal["development", "test", "staging", "production"]
@@ -14,7 +14,7 @@ LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
 class Settings(BaseSettings):
-    """Validated Phase 0 settings loaded from environment variables."""
+    """Validated application settings loaded from environment variables."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000"]
     )
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://oiap:change-me@localhost:5432/oiap"
+    )
+    database_pool_size: int = Field(default=5, ge=1, le=50)
+    database_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
+    embedding_dimension: int = Field(default=1536, ge=1, le=65535)
 
     @field_validator("app_name", "app_version", mode="before")
     @classmethod
@@ -83,6 +89,23 @@ class Settings(BaseSettings):
         if len(set(normalized)) != len(normalized):
             raise ValueError("CORS_ORIGINS must not contain duplicates")
         return normalized
+
+    @field_validator("database_url")
+    @classmethod
+    def validate_database_url(cls, value: SecretStr) -> SecretStr:
+        """Require an explicit Psycopg PostgreSQL URL without exposing credentials."""
+        raw_value = value.get_secret_value()
+        parsed = urlsplit(raw_value)
+        database_name = parsed.path.lstrip("/")
+        if parsed.scheme != "postgresql+psycopg":
+            raise ValueError("DATABASE_URL must use the postgresql+psycopg scheme")
+        if not parsed.hostname:
+            raise ValueError("DATABASE_URL must include a hostname")
+        if not database_name or "/" in database_name:
+            raise ValueError("DATABASE_URL must include one database name")
+        if parsed.fragment:
+            raise ValueError("DATABASE_URL must not include a fragment")
+        return value
 
 
 @lru_cache(maxsize=1)
