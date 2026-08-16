@@ -5,12 +5,16 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from math import isfinite
 from uuid import UUID
 
 from app.providers.embeddings import EmbeddingProvider
 from app.repositories.embeddings import EmbeddingRepository
 from app.services.hr_chunking import HRDocumentChunk
+from app.services.vector_validation import (
+    VectorIssue,
+    VectorValidationError,
+    validate_vector,
+)
 
 
 class HREmbeddingErrorCode(StrEnum):
@@ -52,37 +56,27 @@ class HRChunkEmbedding:
     values: tuple[float, ...]
 
 
+_VECTOR_ISSUE_CODES: dict[VectorIssue, HREmbeddingErrorCode] = {
+    VectorIssue.DIMENSION_MISMATCH: HREmbeddingErrorCode.VECTOR_DIMENSION_MISMATCH,
+    VectorIssue.MALFORMED_VALUE: HREmbeddingErrorCode.MALFORMED_VECTOR_VALUE,
+    VectorIssue.NON_FINITE_VALUE: HREmbeddingErrorCode.NON_FINITE_VECTOR_VALUE,
+}
+
+
 def _validated_vector(
     vector: Sequence[object],
     *,
     dimension: int,
     chunk_index: int,
 ) -> tuple[float, ...]:
-    values = tuple(vector)
-    if len(values) != dimension:
+    try:
+        return validate_vector(vector, dimension=dimension)
+    except VectorValidationError as error:
         raise HREmbeddingError(
-            HREmbeddingErrorCode.VECTOR_DIMENSION_MISMATCH,
-            f"Provider returned {len(values)} components where {dimension} were expected.",
+            _VECTOR_ISSUE_CODES[error.issue],
+            str(error),
             chunk_index=chunk_index,
-        )
-
-    validated: list[float] = []
-    for position, value in enumerate(values):
-        if isinstance(value, bool) or not isinstance(value, int | float):
-            raise HREmbeddingError(
-                HREmbeddingErrorCode.MALFORMED_VECTOR_VALUE,
-                f"Vector component {position} is not a real number.",
-                chunk_index=chunk_index,
-            )
-        if not isfinite(value):
-            raise HREmbeddingError(
-                HREmbeddingErrorCode.NON_FINITE_VECTOR_VALUE,
-                f"Vector component {position} is not a finite value.",
-                chunk_index=chunk_index,
-            )
-        validated.append(float(value))
-
-    return tuple(validated)
+        ) from error
 
 
 def embed_hr_chunks(
