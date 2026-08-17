@@ -12,6 +12,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 AppEnvironment = Literal["development", "test", "staging", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
+DEFAULT_OPENAI_MODEL = "gpt-5-mini"
+
 
 class Settings(BaseSettings):
     """Validated application settings loaded from environment variables."""
@@ -41,8 +43,14 @@ class Settings(BaseSettings):
     database_pool_size: int = Field(default=5, ge=1, le=50)
     database_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
     embedding_dimension: int = Field(default=1536, ge=1, le=65535)
+    openai_api_key: SecretStr | None = None
+    openai_model: str = Field(
+        default=DEFAULT_OPENAI_MODEL,
+        min_length=1,
+        max_length=120,
+    )
 
-    @field_validator("app_name", "app_version", mode="before")
+    @field_validator("app_name", "app_version", "openai_model", mode="before")
     @classmethod
     def reject_blank_strings(cls, value: object) -> object:
         """Reject values that contain only whitespace."""
