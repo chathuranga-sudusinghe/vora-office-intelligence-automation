@@ -3,7 +3,12 @@
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from app.core.config import DEFAULT_OPENAI_MODEL, Settings, get_settings
+from app.core.config import (
+    DEFAULT_OPENAI_EMBEDDING_MODEL,
+    DEFAULT_OPENAI_MODEL,
+    Settings,
+    get_settings,
+)
 
 SETTING_NAMES = (
     "APP_NAME",
@@ -18,6 +23,7 @@ SETTING_NAMES = (
     "EMBEDDING_DIMENSION",
     "OPENAI_API_KEY",
     "OPENAI_MODEL",
+    "OPENAI_EMBEDDING_MODEL",
 )
 
 
@@ -100,6 +106,11 @@ def test_openai_settings_default_safely_without_a_credential(
 
     assert settings.openai_api_key is None
     assert settings.openai_model == DEFAULT_OPENAI_MODEL == "gpt-5-mini"
+    assert (
+        settings.openai_embedding_model
+        == DEFAULT_OPENAI_EMBEDDING_MODEL
+        == "text-embedding-3-small"
+    )
 
 
 def test_openai_environment_variables_override_defaults(
@@ -135,3 +146,24 @@ def test_the_openai_api_key_is_masked_in_representations(
 def test_a_blank_openai_model_is_rejected(openai_model: str) -> None:
     with pytest.raises(ValidationError):
         Settings(openai_model=openai_model)
+
+
+@pytest.mark.parametrize("openai_embedding_model", ["", "   "])
+def test_a_blank_openai_embedding_model_is_rejected(
+    openai_embedding_model: str,
+) -> None:
+    with pytest.raises(ValidationError):
+        Settings(openai_embedding_model=openai_embedding_model)
+
+
+def test_the_openai_embedding_model_can_be_overridden_by_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_settings_environment(monkeypatch)
+    monkeypatch.setenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-large")
+    monkeypatch.setenv("EMBEDDING_DIMENSION", "3072")
+
+    settings = get_settings()
+
+    assert settings.openai_embedding_model == "text-embedding-3-large"
+    assert settings.embedding_dimension == 3072
