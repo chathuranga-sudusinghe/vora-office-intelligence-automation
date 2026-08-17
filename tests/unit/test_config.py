@@ -1,9 +1,9 @@
 """Tests for typed application settings."""
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
-from app.core.config import Settings, get_settings
+from app.core.config import DEFAULT_OPENAI_MODEL, Settings, get_settings
 
 SETTING_NAMES = (
     "APP_NAME",
@@ -16,6 +16,8 @@ SETTING_NAMES = (
     "DATABASE_POOL_SIZE",
     "DATABASE_CONNECT_TIMEOUT_SECONDS",
     "EMBEDDING_DIMENSION",
+    "OPENAI_API_KEY",
+    "OPENAI_MODEL",
 )
 
 
@@ -86,3 +88,50 @@ def test_settings_cache_can_be_reset_for_environment_overrides(
 
     get_settings.cache_clear()
     assert get_settings().app_env == "test"
+
+
+def test_openai_settings_default_safely_without_a_credential(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Defaults are read without any .env file so a real local .env cannot skew them."""
+    _clear_settings_environment(monkeypatch)
+
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert settings.openai_api_key is None
+    assert settings.openai_model == DEFAULT_OPENAI_MODEL == "gpt-5-mini"
+
+
+def test_openai_environment_variables_override_defaults(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_settings_environment(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-api-key-not-a-real-secret")
+    monkeypatch.setenv("OPENAI_MODEL", "gpt-test-model")
+
+    settings = get_settings()
+
+    assert settings.openai_model == "gpt-test-model"
+    assert settings.openai_api_key is not None
+    assert settings.openai_api_key.get_secret_value() == "test-api-key-not-a-real-secret"
+
+
+def test_the_openai_api_key_is_masked_in_representations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_settings_environment(monkeypatch)
+    secret = "test-api-key-not-a-real-secret"
+    monkeypatch.setenv("OPENAI_API_KEY", secret)
+
+    settings = get_settings()
+
+    assert isinstance(settings.openai_api_key, SecretStr)
+    assert secret not in repr(settings)
+    assert secret not in str(settings)
+    assert secret not in str(settings.model_dump())
+
+
+@pytest.mark.parametrize("openai_model", ["", "   "])
+def test_a_blank_openai_model_is_rejected(openai_model: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(openai_model=openai_model)
