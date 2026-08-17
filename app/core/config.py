@@ -13,6 +13,7 @@ AppEnvironment = Literal["development", "test", "staging", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 DEFAULT_OPENAI_MODEL = "gpt-5-mini"
+DEFAULT_OPENAI_EMBEDDING_MODEL = "text-embedding-3-small"
 
 
 class Settings(BaseSettings):
@@ -49,8 +50,19 @@ class Settings(BaseSettings):
         min_length=1,
         max_length=120,
     )
+    openai_embedding_model: str = Field(
+        default=DEFAULT_OPENAI_EMBEDDING_MODEL,
+        min_length=1,
+        max_length=120,
+    )
 
-    @field_validator("app_name", "app_version", "openai_model", mode="before")
+    @field_validator(
+        "app_name",
+        "app_version",
+        "openai_model",
+        "openai_embedding_model",
+        mode="before",
+    )
     @classmethod
     def reject_blank_strings(cls, value: object) -> object:
         """Reject values that contain only whitespace."""
