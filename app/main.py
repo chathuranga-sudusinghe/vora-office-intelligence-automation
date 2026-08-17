@@ -12,6 +12,7 @@ from starlette.types import ExceptionHandler
 
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
+from app.core.database import create_database_engine, create_session_factory
 from app.core.exceptions import (
     http_exception_handler,
     unhandled_exception_handler,
@@ -31,6 +32,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=active_settings.app_version,
     )
     application.state.settings = active_settings
+    engine = create_database_engine(active_settings)
+    application.state.database_engine = engine
+    application.state.session_factory = create_session_factory(engine)
 
     application.add_exception_handler(
         HTTPException,
@@ -49,7 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=active_settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
         allow_headers=["Accept", "Content-Type", "X-Correlation-ID"],
     )
     application.add_middleware(CorrelationIdMiddleware)
