@@ -1,0 +1,272 @@
+:root {
+  --surface: #ffffff;
+  --surface-muted: #f5f6f8;
+  --border: #d8dce3;
+  --text: #1b1f26;
+  --text-muted: #5b6472;
+  --accent: #1f4f8b;
+  --accent-contrast: #ffffff;
+  --caution-surface: #fdf6e3;
+  --caution-border: #e0c98a;
+  --error-surface: #fdf1f0;
+  --error-border: #dda9a4;
+  --radius: 8px;
+
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.55;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.page {
+  margin: 0 auto;
+  max-width: 46rem;
+  padding: 2rem 1rem 3rem;
+}
+
+.page__header {
+  margin-bottom: 1.5rem;
+}
+
+.page__title {
+  font-size: 1.6rem;
+  margin: 0 0 0.25rem;
+}
+
+.page__subtitle {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.page__footer {
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+}
+
+.ask-form,
+.answer {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.ask-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field__label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field__input {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: inherit;
+  font: inherit;
+  padding: 0.6rem 0.7rem;
+  width: 100%;
+}
+
+.field__input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.field__input:disabled {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.field__input--textarea {
+  resize: vertical;
+}
+
+.field__hint {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.button {
+  align-self: flex-start;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent-contrast);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1.4rem;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.notice {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 0;
+  padding: 0.9rem 1rem;
+}
+
+.notice--loading {
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.notice--error {
+  background: var(--error-surface);
+  border-color: var(--error-border);
+}
+
+.notice__message {
+  margin: 0;
+}
+
+.notice__reference {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin: 0.4rem 0 0;
+  word-break: break-all;
+}
+
+.answer__header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.answer__heading {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.answer__text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.answer__note {
+  background: var(--caution-surface);
+  border: 1px solid var(--caution-border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0.9rem 0 0;
+  padding: 0.75rem 0.9rem;
+}
+
+.badge {
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.7rem;
+  white-space: nowrap;
+}
+
+.badge--grounded {
+  background: #e8f0fa;
+  color: var(--accent);
+}
+
+.badge--caution {
+  background: var(--caution-surface);
+  color: #6d5312;
+}
+
+.citations {
+  border-top: 1px solid var(--border);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+}
+
+.citations__heading {
+  font-size: 0.95rem;
+  margin: 0 0 0.6rem;
+}
+
+.citations__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.citation {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.citation__id {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.citation__body {
+  min-width: 0;
+}
+
+.citation__title {
+  font-weight: 600;
+  margin: 0;
+}
+
+.citation__heading-path,
+.citation__key {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.citation__key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (max-width: 30rem) {
+  .page {
+    padding: 1.25rem 0.75rem 2rem;
+  }
+
+  .button {
+    align-self: stretch;
+    text-align: center;
+  }
+}
