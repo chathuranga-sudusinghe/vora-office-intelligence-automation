@@ -1,58 +1,264 @@
 # Office Intelligence Automation Platform
 
-The Office Intelligence Automation Platform (OIAP) is a company-facing AI engineering project intended to provide controlled internal knowledge retrieval and, in later approved phases, human-governed office automation workflows.
+## Overview
 
-## Project status
+The Office Intelligence Automation Platform (OIAP) is an AI engineering project
+for controlled internal knowledge retrieval, built around one principle: an
+assistant should answer only from approved source documents, and should show
+which ones it used.
 
-Phase 0 is completed foundation work. It provides:
+The current focus is an **HR RAG MVP** — a retrieval-augmented generation
+service that answers HR questions strictly from an approved, versioned document
+set, returns validated citations for every answer, and says so plainly when the
+available sources do not support an answer.
 
-- a minimal FastAPI modular-monolith skeleton;
-- typed configuration with Pydantic Settings;
-- structured JSON-compatible application logging;
-- safe request correlation IDs;
-- health and configuration-only readiness endpoints;
-- a consistent API error contract; and
-- Pytest, Ruff, and MyPy quality configuration.
+The longer-term goal is governed office automation: document ingestion with
+human approval, workflow orchestration, and assistive automation that keeps a
+person in the decision loop rather than acting autonomously.
 
-Phase 1 is now focused on an **HR Document Automation and Knowledge Agent**. Its PostgreSQL and pgvector database/document foundation provides validated database settings, a SQLAlchemy session boundary, Alembic migrations, initial document-lifecycle tables, repository contracts, and PostgreSQL implementations. Later controlled Phase 1 stages will add a governed synthetic HR metadata schema and corpus, validation and standardized Markdown, retrieval baselines, grounded RAG, LangGraph workflow orchestration, an OIAP MCP server, and human-in-the-loop (HITL) approval.
+**Current status: a local-development portfolio engineering project.** It is
+not production-ready, has no authentication, and is not deployed publicly. See
+[Current Limitations](#current-limitations) for the full list — that section is
+deliberately specific rather than reassuring.
 
-Document ingestion, retrieval, embedding-provider calls, RAG, LangGraph, MCP, HITL workflow execution, and the final PDF/form interface remain target capabilities, not currently implemented features. Phase 1 remains a FastAPI modular monolith; no microservice split is planned.
+## Current Milestone
 
-## Project status and data boundary
+The first usable end-to-end grounded HR answer flow works and has been verified
+locally:
 
-Current Phase 1 development will use clearly labelled synthetic HR documents only. No synthetic corpus has been generated yet, and no real company, employee, client, credential, or confidential data belongs in this repository. The synthetic sources will deliberately exercise the structure, metadata, access, approval, versioning, and ingestion rules intended for later approved real company documents.
+```
+User
+  -> React UI
+    -> FastAPI
+      -> query embedding (OpenAI)
+        -> pgvector semantic retrieval (PostgreSQL)
+          -> grounded LLM answer (OpenAI)
+            -> validated citation(s) rendered in the UI
+```
 
-Real company PDFs are a later controlled replacement, not a parallel development source. They must pass extraction, user review and correction, metadata and duplicate/version checks, sensitive-data and redaction checks, standardized-Markdown conversion, and human approval. Raw PDFs must never be sent directly to embeddings, and no source may enter active RAG retrieval without explicit human approval.
+A question typed into the browser is embedded, matched against approved
+synthetic HR chunks by cosine distance, assembled into a bounded prompt
+context, answered by the model under a grounding instruction, checked so that
+every citation the answer claims actually exists in the retrieved evidence, and
+returned to the UI with its sources. When retrieval finds nothing usable, the
+service returns an explicit insufficient-evidence result instead of an
+unsupported answer.
 
-This foundation is not production-ready. The `/ready` endpoint confirms only that Phase 0 application configuration loaded successfully; it makes no database, vector-store, model, provider, or external-service readiness claim.
+This flow has been verified in local development only. It has not been
+deployed, load-tested, or security-tested for public exposure.
 
-## Runtime
+## Implemented Capabilities
 
-- Python 3.12
-- FastAPI and Uvicorn
-- Pydantic Settings
-- PostgreSQL with the pgvector extension
-- SQLAlchemy, Psycopg 3, Alembic, and pgvector-python
-- Pytest, Ruff, and MyPy
+Only features that exist in this repository are listed here.
 
-The repository currently uses a Linux/WSL-style `.venv`. On another environment, create an equivalent Python 3.12 virtual environment using the platform's normal commands.
+### Backend and RAG
 
-## Local setup
+- FastAPI modular monolith with a typed application composition root.
+- Typed configuration via Pydantic Settings, with validation of environment,
+  version, log level, API prefix, CORS origins, database URL, pool, timeout,
+  and embedding dimension.
+- PostgreSQL with the pgvector extension, accessed through SQLAlchemy 2.0 and
+  Psycopg 3, with Alembic migrations.
+- Document lifecycle foundation: documents, versions, chunks, embedding sets,
+  and embeddings, with candidate/approved/active/superseded states and
+  repository-controlled transitions.
+- Vendor-neutral embedding and LLM provider protocols, with an OpenAI embedding
+  provider, an OpenAI LLM provider (Responses API), and deterministic
+  test-only implementations behind the same interfaces.
+- Semantic retrieval over pgvector using cosine distance, filtered by tenant,
+  active document version, active embedding set, model, and dimension, with
+  deterministic ordering for ties.
+- Grounded HR RAG service: bounded prompt context, a grounding system prompt
+  that treats retrieved content as untrusted evidence rather than instructions,
+  citation validation that rejects any source the answer invented, and an
+  explicit insufficient-evidence outcome.
+- Stable, non-revealing API error contract — internal exceptions, provider
+  messages, and stack traces are never returned to clients.
+- Structured JSON-compatible logging and request correlation IDs
+  (`X-Correlation-ID` on every response).
 
-From WSL or Linux:
+### Frontend
+
+- React + Vite + TypeScript single-page interface.
+- Typed API client with runtime validation of every response field, including
+  each citation object.
+- HR question form with request state handling.
+- Answer rendering, including the insufficient-evidence state.
+- Citation and source rendering for each supporting chunk.
+- Safe error states — no raw backend exception text or internal detail is shown.
+
+### Evaluation and Testing
+
+- Synthetic HR evaluation corpus of four documents and twelve questions.
+- Evidence-aware retrieval evaluation that distinguishes the correct document
+  with the correct evidence chunk, the correct document with the wrong chunk,
+  and a wrong document, reported as Hit@1 / Hit@3 / Hit@5.
+- Structural grounding checks covering citation validity and correct
+  insufficient-evidence behaviour.
+- Deterministic unit and integration test suites, with database integration
+  tests running against real PostgreSQL and pgvector rather than a substitute.
+- Frontend tests with Vitest and Testing Library.
+- Manual smoke scripts for the OpenAI LLM and embedding providers, and a
+  manual evaluation runner.
+
+### Engineering and Safety
+
+- Strict typing (`mypy --strict`) and linting (Ruff for the backend, oxlint
+  for the frontend). Backend lint, type checks, and tests run in CI on pull
+  requests; the frontend lint, typecheck, test, and build commands run
+  locally only, as frontend CI has not been added yet.
+- Secrets handled as `SecretStr`; database credentials and query parameters are
+  kept out of logs.
+- Synthetic-only HR content, with tests that guard the data boundary.
+- Explicit CORS allowlist; wildcard origins are rejected by configuration
+  validation.
+- Governance documents: [LICENSE](LICENSE), [SECURITY.md](SECURITY.md),
+  [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md),
+  and [AI_USAGE.md](AI_USAGE.md).
+
+## Architecture
+
+```
+React/Vite frontend
+        |
+        v
+   FastAPI API
+        |
+        v
+  HR RAG service
+   |          |
+   v          v
+OpenAI     PostgreSQL
+LLM        + pgvector
+             |
+             v
+       approved synthetic
+          HR chunks
+```
+
+OIAP is a **modular monolith**. The API layer owns HTTP concerns only;
+retrieval, prompting, grounding, and citation decisions live in the service
+layer; persistence sits behind repository contracts; and embedding and LLM
+access sits behind provider protocols, so a vendor can be replaced without
+touching business logic.
+
+There are no microservices, no message bus, and no service mesh, and none are
+planned for this phase.
+
+## HR RAG API
+
+```
+POST /api/v1/hr/ask
+```
+
+Request fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `question` | string | The HR question to answer. Non-empty, length-bounded. |
+| `tenant_id` | string | Identifies whose approved HR content to search. |
+
+`tenant_id` is currently supplied by the caller because there is no
+authentication layer to derive it from. It is request routing, not
+authorization — it does not prove the caller may read that tenant's content.
+
+Response fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `answer` | string | The grounded answer text, with inline source markers. |
+| `citations` | array | The approved sources the answer referenced — business document key, title, heading path, chunk position, and similarity distance. |
+| `insufficient_evidence` | boolean | `true` when the approved sources did not support an answer. |
+
+Internal identifiers — chunk, document, version, and embedding-set UUIDs — are
+deliberately not exposed. Citations carry the stable business document key
+instead.
+
+An insufficient-evidence result is a normal `200` response, not an error.
+Failures return a stable status code with a curated message; internal detail is
+logged rather than returned.
+
+## Synthetic Evaluation Baseline
+
+The repository includes a reproducible evaluation harness built on a **fully
+synthetic** HR corpus:
+
+- **4 synthetic HR documents** — leave, remote work, expenses, and probation.
+- **12 evaluation questions** — 9 that should be answerable from a specific
+  document, and 3 that should correctly produce an insufficient-evidence
+  result.
+- **Evidence-aware retrieval scoring** — a question counts as a hit only when
+  the expected evidence chunk is retrieved, not merely when some chunk from the
+  right document appears. Reported as Hit@1 / Hit@3 / Hit@5.
+- **Grounding checks** — that citations are valid and that questions without
+  supporting evidence produce the insufficient-evidence outcome.
+
+No evaluation results are committed to this repository. Numbers are produced by
+running the harness locally, against either the deterministic providers or the
+real OpenAI providers.
+
+Any result produced this way is a **synthetic evaluation baseline** only. It
+measures behaviour on twelve authored questions over four authored documents.
+It is not a measure of production accuracy, and it should not be read as one.
+
+## Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Language and runtime | Python 3.12 |
+| API | FastAPI, Uvicorn, Pydantic, Pydantic Settings |
+| Data | PostgreSQL, pgvector, SQLAlchemy 2.0, Psycopg 3, Alembic |
+| AI providers | OpenAI API — Responses API for generation, Embeddings API for vectors |
+| Frontend | React, TypeScript, Vite |
+| Backend quality | Pytest, Ruff, MyPy |
+| Frontend quality | Vitest, Testing Library, oxlint, TypeScript project builds |
+
+## Repository Structure
+
+```
+app/           FastAPI application: api, core, domain, models,
+               repositories, schemas, services, providers, evaluation
+frontend/      React + Vite + TypeScript interface and its tests
+migrations/    Alembic environment and versioned migrations
+scripts/       Manual smoke tests and the evaluation runner
+tests/         Unit tests and PostgreSQL integration tests
+docs/          Architecture, ADRs, framework, implementation,
+               and synthetic-data policy documents
+.github/       CI workflow
+```
+
+## Local Setup
+
+Commands below are for Linux or WSL, run from the repository root.
+
+### Backend
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements-dev.txt
+cp .env.example .env
 ```
 
-Copy `.env.example` to `.env` only for local development and change non-secret values as needed. Do not commit `.env` or credentials. `CORS_ORIGINS` is a JSON array; production origins require company confirmation.
+Edit `.env` for local development: set `DATABASE_URL` for your local database
+and, if you intend to use the real providers, set `OPENAI_API_KEY`. Never
+commit `.env`.
 
-## Local PostgreSQL and pgvector setup
+### Frontend
 
-Use PostgreSQL with the `vector` extension installed. One optional disposable local database command is:
+```bash
+cd frontend
+npm install
+cp .env.example .env
+```
+
+`VITE_API_BASE_URL` defaults to `http://localhost:8000`. Only `VITE_`-prefixed
+variables reach the browser bundle, so no secret belongs in that file.
+
+## Local PostgreSQL + pgvector
+
+A disposable local database can be started with Docker:
 
 ```bash
 docker run --rm --detach --name oiap-postgres-dev \
@@ -63,36 +269,70 @@ docker run --rm --detach --name oiap-postgres-dev \
   pgvector/pgvector:pg16
 ```
 
-This is a development database only. Replace the example password in any persistent environment and keep credentials outside Git and logs. Set `DATABASE_URL` to a `postgresql+psycopg://` URL for that database.
+- This is for **local development only**.
+- `change-me` is a placeholder. Replace it in any environment that persists,
+  and keep real credentials out of Git and logs.
+- Database integration tests use a separate disposable database configured
+  through `TEST_DATABASE_URL`. That suite upgrades and downgrades its target
+  database, so it must never point at a shared, development, staging, or
+  production database.
 
-Run migrations from the repository root:
+## Database Migrations
+
+From the repository root, with the virtual environment active:
 
 ```bash
 alembic upgrade head
 alembic current
-alembic downgrade base
 ```
 
-The initial downgrade removes OIAP-owned tables but deliberately retains the shared PostgreSQL `vector` extension. Re-run `alembic upgrade head` after a downgrade before using repository operations.
+`alembic downgrade` exists but is destructive: it drops OIAP-owned tables. Use
+it only against a disposable local or test database, never against a database
+holding data you need. The initial downgrade deliberately retains the shared
+PostgreSQL `vector` extension. Re-run `alembic upgrade head` before using
+repository operations again.
 
-## Start the application
+## Running the Application
 
-With the virtual environment active:
+Backend, with the virtual environment active:
 
 ```bash
 python -m uvicorn app.main:app --reload
 ```
 
-Default endpoints:
+Frontend, in a second terminal:
 
-- `GET http://127.0.0.1:8000/api/v1/health`
-- `GET http://127.0.0.1:8000/api/v1/ready`
+```bash
+cd frontend
+npm run dev
+```
 
-The API accepts a safe `X-Correlation-ID` request header or generates a UUID. Every response includes `X-Correlation-ID`. Correlation IDs support tracing only; they are not authentication or authorization values.
+- Backend: `http://localhost:8000`
+- Frontend: `http://localhost:3000`
 
-## Quality checks
+The frontend dev server uses port 3000 because the backend CORS allowlist
+contains `http://localhost:3000` by default.
 
-With the virtual environment active, run:
+Available endpoints:
+
+- `GET /api/v1/health`
+- `GET /api/v1/ready`
+- `POST /api/v1/hr/ask`
+
+The API accepts a safe `X-Correlation-ID` request header or generates one.
+Every response includes it. Correlation IDs support tracing only; they are not
+authentication or authorization values.
+
+## API Documentation
+
+FastAPI serves interactive OpenAPI documentation while the backend is running:
+
+- Swagger UI: `http://localhost:8000/docs`
+- OpenAPI schema: `http://localhost:8000/openapi.json`
+
+## Quality Checks
+
+Backend, from the repository root with the virtual environment active:
 
 ```bash
 python -m pytest
@@ -100,58 +340,154 @@ ruff check .
 mypy app
 ```
 
-Database integration tests require a disposable PostgreSQL database with pgvector and never substitute SQLite:
+Database integration tests require a disposable PostgreSQL database with
+pgvector and never substitute SQLite:
 
 ```bash
 TEST_DATABASE_URL=postgresql+psycopg://oiap:change-me@localhost:5432/oiap_test \
   python -m pytest tests/integration/database
 ```
 
-The integration suite upgrades and downgrades its configured database. Never point `TEST_DATABASE_URL` at a shared, development, staging, or production database.
+Frontend, from the `frontend/` directory:
 
-On this repository's current WSL environment, the equivalent commands from PowerShell are:
-
-```powershell
-wsl bash -lc "cd /mnt/d/my_AI_projects/office-intelligence-automation-platform-oiap && .venv/bin/python -m pytest"
-wsl bash -lc "cd /mnt/d/my_AI_projects/office-intelligence-automation-platform-oiap && .venv/bin/ruff check ."
-wsl bash -lc "cd /mnt/d/my_AI_projects/office-intelligence-automation-platform-oiap && .venv/bin/mypy app"
+```bash
+npm test
+npm run lint
+npm run typecheck
+npm run build
 ```
 
 ## Configuration
 
-| Variable | Default | Purpose |
+Backend settings are read from the environment, or from `.env` in local
+development. All values are validated at application startup; invalid values
+fail with a clear error.
+
+| Variable | Default | Description |
 |---|---|---|
-| `APP_NAME` | `office-intelligence-automation-platform-oiap` | Service identifier |
-| `APP_ENV` | `development` | `development`, `test`, `staging`, or `production` |
-| `APP_VERSION` | `0.1.0` | Semantic application version |
-| `LOG_LEVEL` | `INFO` | Standard configured log level |
-| `API_PREFIX` | `/api/v1` | Normalized API route prefix |
-| `CORS_ORIGINS` | `["http://localhost:3000"]` | Explicit browser origins; wildcard is rejected |
-| `DATABASE_URL` | Local PostgreSQL/Psycopg URL | Secret database connection URL; validated and redacted in settings output |
-| `DATABASE_POOL_SIZE` | `5` | SQLAlchemy connection-pool size, from 1 to 50 |
-| `DATABASE_CONNECT_TIMEOUT_SECONDS` | `5` | PostgreSQL connection timeout, from 1 to 60 seconds |
-| `EMBEDDING_DIMENSION` | `1536` | Expected future embedding dimension; each embedding set records and enforces its own value |
+| `APP_NAME` | `office-intelligence-automation-platform-oiap` | Application name reported by the API |
+| `APP_ENV` | `development` | One of `development`, `test`, `staging`, `production` |
+| `APP_VERSION` | `0.1.0` | Semantic version string |
+| `LOG_LEVEL` | `INFO` | One of `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `API_PREFIX` | `/api/v1` | Absolute, normalized API path prefix |
+| `CORS_ORIGINS` | `["http://localhost:3000"]` | JSON array of explicit browser origins; wildcards are rejected |
+| `DATABASE_URL` | local placeholder | `postgresql+psycopg://` URL; handled as a secret |
+| `DATABASE_POOL_SIZE` | `5` | Connection pool size, 1–50 |
+| `DATABASE_CONNECT_TIMEOUT_SECONDS` | `5` | Connection timeout in seconds, 1–60 |
+| `EMBEDDING_DIMENSION` | `1536` | Embedding dimension enforced against each embedding set |
+| `OPENAI_API_KEY` | unset | Required only for the real OpenAI providers; handled as a secret |
+| `OPENAI_MODEL` | `gpt-5-mini` | Model used for grounded generation |
+| `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Model used for embeddings |
 
-Settings are validated when the application is created. Invalid environment, version, log-level, prefix, CORS, PostgreSQL URL, pool, timeout, or embedding-dimension values fail clearly. Database credentials use a secret setting and SQLAlchemy hides query parameters; application logging does not serialize settings or connection URLs.
+Frontend configuration:
 
-## Database-foundation limitations
+| Variable | Default | Description |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://localhost:8000` | Base URL of the backend API |
 
-- Application startup validates database configuration but does not connect or change the Phase 0 configuration-only `/ready` contract.
-- The schema provides lifecycle states and repository-controlled approval/activation, not the future document workflow.
-- Vectors are stored without an ANN index; no retrieval service or embedding provider exists yet.
-- The vector column accepts dimensions required by versioned embedding sets; repository operations enforce exact dimension and document-version compatibility.
-- Audit metadata is structured JSON only. Retention, tamper evidence, access policy, and export remain future governed decisions.
-- Local Docker or native PostgreSQL setup does not establish production readiness, backup, recovery, security, or availability evidence.
+**`OPENAI_API_KEY` must never be committed.** It is supplied through the
+environment and is held as a secret value in configuration. `.env.example`
+contains placeholders only; `.env` is ignored by Git and must stay that way.
 
-## Architecture and governance references
+Note: `.env.example` also lists `OPENAI_MAX_OUTPUT_TOKENS`, and
+`TEST_DATABASE_URL` is read directly by the database test fixtures.
+`OPENAI_MAX_OUTPUT_TOKENS` is **not** currently read by application settings,
+so setting it has no effect; it is a known cleanup item rather than active
+configuration.
 
-- `docs/architecture/system-architecture.md`
-- `docs/architecture/mvp-architecture.md`
-- `docs/architecture/hr-document-automation-phase1.md`
-- `docs/implementation/mvp-implementation-plan.md`
-- `docs/framework/framework-application-plan.md`
-- `docs/synthetic-data-policy.md`
-- `docs/decisions/ADR-001-vector-database.md`
-- `docs/decisions/ADR-002-hr-first-document-automation.md`
+## Current Limitations
 
-Later phases must continue to follow the baseline-first sequence, deterministic access filtering before LLM generation, evidence-grounded citations, human escalation, and the prohibition on autonomous risky actions.
+This section is intentionally direct. OIAP is a working local development
+project, not a production system.
+
+- **No authentication.** There is no login, token, session, or API key check on
+  any endpoint.
+- **`tenant_id` is request-supplied.** The caller states which tenant's content
+  to search, and nothing verifies that claim.
+- **No production tenant enforcement.** Tenant isolation is a query filter, not
+  a security boundary backed by an authenticated identity.
+- **No rate limiting or cost control.** The answer endpoint spends OpenAI
+  embedding and generation credits on every call, with no quota or throttle.
+- **No public deployment.** The system runs locally only and must not be exposed
+  on an untrusted network in its current state.
+- **No ANN vector index yet.** Retrieval performs an exact scan, which is
+  correct but does not scale to large corpora.
+- **`/ready` is configuration-level only.** It confirms that application
+  configuration loaded; it is not a full dependency readiness probe and makes no
+  database, vector-store, or provider health claim.
+- **LangGraph orchestration is not implemented.**
+- **MCP integration is not implemented.**
+- **Human-in-the-loop approval workflows are not implemented.**
+- **Document ingestion from real PDFs is not implemented.** The corpus is
+  authored synthetic content.
+
+## Roadmap
+
+Planned sequence, without committed dates:
+
+1. Public, recruiter-ready repository.
+2. AWS deployment.
+3. CI/CD continuous deployment.
+4. Authentication and enforced tenant isolation.
+5. Rate limiting and cost controls.
+6. LangGraph orchestration.
+7. MCP integration.
+8. Human-in-the-loop approval workflows.
+9. Broader office automation modules.
+
+## Data and Security
+
+All HR content in this repository is **synthetic and clearly labelled as such**.
+No real company, employee, customer, confidential, or credential data belongs
+in this repository, in any form — including tests, fixtures, examples, and
+screenshots.
+
+Real company documents are a later, controlled replacement rather than a
+parallel development source. They would have to pass extraction, human review
+and correction, metadata and version checks, sensitive-data and redaction
+checks, standardized-Markdown conversion, and explicit human approval before
+entering retrieval. Raw documents must never be sent directly to embeddings.
+
+- Vulnerability reporting and security expectations: [SECURITY.md](SECURITY.md)
+- Synthetic-data rules: [docs/synthetic-data-policy.md](docs/synthetic-data-policy.md)
+- No secrets, credentials, keys, or tokens are committed to Git; configuration
+  is supplied through the environment.
+
+## AI Usage
+
+AI tools were used selectively during development, with maintainer review and
+validation of AI-assisted changes before acceptance. See
+[AI_USAGE.md](AI_USAGE.md) for what was used, where, and the standards
+applied.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch flow, quality
+requirements, pull request expectations, and data rules. Participation is
+subject to the [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## Documentation
+
+Current design and policy references:
+
+- [Synthetic-data policy](docs/synthetic-data-policy.md)
+- [ADR-001: PostgreSQL with pgvector as the initial vector store](docs/decisions/ADR-001-vector-database.md)
+- [ADR-002: HR-first document automation and knowledge agent](docs/decisions/ADR-002-hr-first-document-automation.md)
+
+Earlier **planning and reference** documents, written before the current
+implementation existed. They record intended design and sequencing, and should
+be read as planning material rather than as a description of what the code does
+today:
+
+- [System architecture](docs/architecture/system-architecture.md)
+- [MVP architecture](docs/architecture/mvp-architecture.md)
+- [Phase 1: HR document automation](docs/architecture/hr-document-automation-phase1.md)
+- [MVP implementation plan](docs/implementation/mvp-implementation-plan.md)
+- [Framework application plan](docs/framework/framework-application-plan.md)
+
+Where a planning document and this README disagree, this README and the code
+are authoritative.
+
+## License
+
+This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE) for details.
