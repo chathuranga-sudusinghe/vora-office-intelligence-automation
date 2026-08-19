@@ -1,11 +1,8 @@
 """Alembic migration tests against PostgreSQL with pgvector."""
 
-import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, inspect, text
-
-from app.core.config import get_settings
 
 EXPECTED_TABLES = {
     "alembic_version",
@@ -21,11 +18,8 @@ EXPECTED_TABLES = {
 
 def test_migration_upgrade_and_pgvector_extension(
     postgres_engine: Engine,
-    postgres_url: str,
-    monkeypatch: pytest.MonkeyPatch,
+    database_settings_environment: None,
 ) -> None:
-    monkeypatch.setenv("DATABASE_URL", postgres_url)
-    get_settings.cache_clear()
     configuration = Config("alembic.ini")
     command.downgrade(configuration, "base")
     command.upgrade(configuration, "head")
@@ -41,4 +35,3 @@ def test_migration_upgrade_and_pgvector_extension(
     assert not (EXPECTED_TABLES - {"alembic_version"}) & set(
         inspect(postgres_engine).get_table_names()
     )
-    get_settings.cache_clear()

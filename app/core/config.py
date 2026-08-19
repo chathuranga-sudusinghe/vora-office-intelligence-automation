@@ -8,10 +8,12 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
 
 AppEnvironment = Literal["development", "test", "staging", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
+DATABASE_DRIVERNAME = "postgresql+psycopg"
 DEFAULT_OPENAI_MODEL = "gpt-5-mini"
 DEFAULT_OPENAI_EMBEDDING_MODEL = "text-embedding-3-small"
 
@@ -38,9 +40,11 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000"]
     )
-    database_url: SecretStr = SecretStr(
-        "postgresql+psycopg://oiap:change-me@localhost:5432/oiap"
-    )
+    db_host: str = Field(default="localhost", min_length=1, max_length=255)
+    db_port: int = Field(default=5432, ge=1, le=65535)
+    db_name: str = Field(default="oiap", min_length=1, max_length=63)
+    db_user: str = Field(default="oiap", min_length=1, max_length=63)
+    db_password: SecretStr = SecretStr("change-me")
     database_pool_size: int = Field(default=5, ge=1, le=50)
     database_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
     embedding_dimension: int = Field(default=1536, ge=1, le=65535)
@@ -59,6 +63,9 @@ class Settings(BaseSettings):
     @field_validator(
         "app_name",
         "app_version",
+        "db_host",
+        "db_name",
+        "db_user",
         "openai_model",
         "openai_embedding_model",
         mode="before",
@@ -110,22 +117,35 @@ class Settings(BaseSettings):
             raise ValueError("CORS_ORIGINS must not contain duplicates")
         return normalized
 
-    @field_validator("database_url")
-    @classmethod
-    def validate_database_url(cls, value: SecretStr) -> SecretStr:
-        """Require an explicit Psycopg PostgreSQL URL without exposing credentials."""
-        raw_value = value.get_secret_value()
-        parsed = urlsplit(raw_value)
-        database_name = parsed.path.lstrip("/")
-        if parsed.scheme != "postgresql+psycopg":
-            raise ValueError("DATABASE_URL must use the postgresql+psycopg scheme")
-        if not parsed.hostname:
-            raise ValueError("DATABASE_URL must include a hostname")
-        if not database_name or "/" in database_name:
-            raise ValueError("DATABASE_URL must include one database name")
-        if parsed.fragment:
-            raise ValueError("DATABASE_URL must not include a fragment")
-        return value
+    @property
+    def database_url_object(self) -> URL:
+        """Build the PostgreSQL connection URL from the separate settings.
+
+        The raw password is handed to ``URL.create`` unescaped on purpose.
+        SQLAlchemy owns the escaping and applies it once, when the URL is
+        rendered, so encoding it here as well would double-encode every
+        reserved character and produce a password the server rejects.
+        """
+        return URL.create(
+            drivername=DATABASE_DRIVERNAME,
+            username=self.db_user,
+            password=self.db_password.get_secret_value(),
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+        )
+
+    @property
+    def database_url(self) -> SecretStr:
+        """Return the rendered connection URL for consumers that need a string.
+
+        Kept as a ``SecretStr`` because the rendered form embeds the password.
+        This is the interface the engine factory and the Alembic environment
+        already depend on, so neither has to know how the URL is assembled.
+        """
+        return SecretStr(
+            self.database_url_object.render_as_string(hide_password=False)
+        )
 
 
 @lru_cache(maxsize=1)

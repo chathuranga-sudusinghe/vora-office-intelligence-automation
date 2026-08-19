@@ -241,9 +241,9 @@ python -m pip install -r requirements-dev.txt
 cp .env.example .env
 ```
 
-Edit `.env` for local development: set `DATABASE_URL` for your local database
-and, if you intend to use the real providers, set `OPENAI_API_KEY`. Never
-commit `.env`.
+Edit `.env` for local development: set `DB_HOST`, `DB_PORT`, `DB_NAME`,
+`DB_USER`, and `DB_PASSWORD` for your local database and, if you intend to use
+the real providers, set `OPENAI_API_KEY`. Never commit `.env`.
 
 ### Frontend
 
@@ -371,7 +371,11 @@ fail with a clear error.
 | `LOG_LEVEL` | `INFO` | One of `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 | `API_PREFIX` | `/api/v1` | Absolute, normalized API path prefix |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | JSON array of explicit browser origins; wildcards are rejected |
-| `DATABASE_URL` | local placeholder | `postgresql+psycopg://` URL; handled as a secret |
+| `DB_HOST` | `localhost` | Database host; the RDS endpoint in a deployed environment |
+| `DB_PORT` | `5432` | Database port, 1–65535 |
+| `DB_NAME` | `oiap` | Database name |
+| `DB_USER` | `oiap` | Database user |
+| `DB_PASSWORD` | local placeholder | Database password; handled as a secret |
 | `DATABASE_POOL_SIZE` | `5` | Connection pool size, 1–50 |
 | `DATABASE_CONNECT_TIMEOUT_SECONDS` | `5` | Connection timeout in seconds, 1–60 |
 | `EMBEDDING_DIMENSION` | `1536` | Embedding dimension enforced against each embedding set |
@@ -384,6 +388,11 @@ Frontend configuration:
 | Variable | Default | Description |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8000` | Base URL of the backend API |
+
+The application builds the `postgresql+psycopg://` SQLAlchemy URL from the five
+`DB_*` values, so no complete connection string is configured or stored. This
+lets a deployment inject `DB_USER` and `DB_PASSWORD` straight from a managed
+secret without assembling a URL by hand.
 
 **`OPENAI_API_KEY` must never be committed.** It is supplied through the
 environment and is held as a secret value in configuration. `.env.example`
