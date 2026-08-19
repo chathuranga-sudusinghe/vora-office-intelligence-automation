@@ -165,8 +165,24 @@ def main() -> int:
         # Raised before any write, and ``session_scope`` rolled back regardless.
         logger.error(f"Synthetic HR seed refused: {error}")
         return EXIT_INCONSISTENT_STATE
-    except (OpenAIEmbeddingError, SQLAlchemyError) as error:
+    except OpenAIEmbeddingError as error:
         # ``session_scope`` has already rolled the transaction back.
+        #
+        # ``str(error)`` is the embedding provider's own wrapper message. Every
+        # branch in ``app.providers.openai_embeddings`` builds that message from
+        # a fixed string, a count, or ``type(sdk_error).__name__`` alone, and
+        # never interpolates the SDK message, request headers, response body, or
+        # the credential. Logging the stable code alongside it turns an opaque
+        # deployment failure into an actionable one without weakening that
+        # guarantee.
+        logger.error(
+            f"Synthetic HR seed failed [{error.code.value}]: {error}; rolled back"
+        )
+        return EXIT_FAILURE
+    except SQLAlchemyError as error:
+        # ``session_scope`` has already rolled the transaction back. The
+        # exception type alone is reported, because SQLAlchemy messages can
+        # carry connection and statement detail.
         logger.error(f"Synthetic HR seed failed [{type(error).__name__}]; rolled back")
         return EXIT_FAILURE
     finally:
