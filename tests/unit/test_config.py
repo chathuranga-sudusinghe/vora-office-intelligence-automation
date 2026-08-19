@@ -17,7 +17,11 @@ SETTING_NAMES = (
     "LOG_LEVEL",
     "API_PREFIX",
     "CORS_ORIGINS",
-    "DATABASE_URL",
+    "DB_HOST",
+    "DB_PORT",
+    "DB_NAME",
+    "DB_USER",
+    "DB_PASSWORD",
     "DATABASE_POOL_SIZE",
     "DATABASE_CONNECT_TIMEOUT_SECONDS",
     "EMBEDDING_DIMENSION",
@@ -44,7 +48,9 @@ def test_settings_load_safe_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.log_level == "INFO"
     assert settings.api_prefix == "/api/v1"
     assert settings.cors_origins == ["http://localhost:3000"]
-    assert settings.database_url.get_secret_value().endswith("/oiap")
+    assert settings.database_url.get_secret_value().startswith(
+        "postgresql+psycopg://"
+    )
     assert settings.database_pool_size == 5
     assert settings.database_connect_timeout_seconds == 5
     assert settings.embedding_dimension == 1536
