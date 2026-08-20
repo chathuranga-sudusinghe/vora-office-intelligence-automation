@@ -20,6 +20,7 @@ from app.core.exceptions import (
 )
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import CorrelationIdMiddleware
+from app.core.rate_limit import FixedWindowRateLimiter, RateLimitPolicy
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -35,6 +36,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = create_database_engine(active_settings)
     application.state.database_engine = engine
     application.state.session_factory = create_session_factory(engine)
+    # One limiter per application instance, so its counters are never shared
+    # between separately composed applications.
+    application.state.rate_limiter = FixedWindowRateLimiter(
+        RateLimitPolicy(
+            max_requests=active_settings.rate_limit_requests,
+            window_seconds=active_settings.rate_limit_window_seconds,
+        )
+    )
 
     application.add_exception_handler(
         HTTPException,
