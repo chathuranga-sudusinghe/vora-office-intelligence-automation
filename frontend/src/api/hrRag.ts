@@ -45,6 +45,7 @@ export interface HrAskResponse {
 export type HrAskFailureKind =
   | "network"
   | "invalid_request"
+  | "rate_limited"
   | "unavailable"
   | "upstream"
   | "unexpected";
@@ -69,6 +70,9 @@ function apiBaseUrl(): string {
 function failureKindForStatus(status: number): HrAskFailureKind {
   if (status === 422 || status === 400) {
     return "invalid_request";
+  }
+  if (status === 429) {
+    return "rate_limited";
   }
   if (status === 503) {
     return "unavailable";

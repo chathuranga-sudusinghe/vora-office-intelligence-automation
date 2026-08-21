@@ -1,43 +1,77 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { askHrQuestion, HrAskError } from "./api/hrRag";
-import type { HrAskFailureKind, HrAskResponse } from "./api/hrRag";
-import { AnswerCard } from "./components/AnswerCard";
-import { AskForm } from "./components/AskForm";
+import type { HrAskFailureKind } from "./api/hrRag";
+import { ChatComposer } from "./components/ChatComposer";
+import { ChatMessage } from "./components/ChatMessage";
+import type { ChatTurn } from "./components/ChatMessage";
 import { ErrorNotice } from "./components/ErrorNotice";
 
-const DEFAULT_TENANT_ID = "tenant-synthetic";
+/**
+ * Fixed internal routing value for this public demo. It selects which tenant's
+ * approved HR documents are searched. It is not sign-in, grants no access
+ * rights, and is deliberately not editable by the reader.
+ */
+const TENANT_ID = "tenant-synthetic";
 
-type ViewState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "answered"; response: HrAskResponse }
-  | { status: "failed"; kind: HrAskFailureKind; correlationId: string | null };
+interface Failure {
+  kind: HrAskFailureKind;
+  correlationId: string | null;
+}
 
 /**
- * Page composition and top-level request state.
+ * Conversational HR assistant.
  *
- * All HTTP work lives in `api/hrRag`; this component only decides what to show.
+ * Every turn is kept in state for the browser session, so the transcript grows
+ * rather than being replaced. Each question is still an independent call to
+ * `POST /api/v1/hr/ask`: no prior turns are sent, because the backend has no
+ * conversation memory and grounds each answer only in retrieved HR sources.
  */
 export function App() {
-  const [view, setView] = useState<ViewState>({ status: "idle" });
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const endOfTranscript = useRef<HTMLDivElement>(null);
+  const nextTurnId = useRef(0);
 
-  async function handleAsk(question: string, tenantId: string) {
-    if (view.status === "loading") {
+  useEffect(() => {
+    endOfTranscript.current?.scrollIntoView({ block: "end" });
+  }, [turns, isLoading, failure]);
+
+  function createTurnId(): string {
+    nextTurnId.current += 1;
+    return `turn-${nextTurnId.current}`;
+  }
+
+  async function handleAsk(question: string) {
+    if (isLoading) {
       return;
     }
-    setView({ status: "loading" });
+    setFailure(null);
+    setTurns((previous) => [
+      ...previous,
+      { id: createTurnId(), role: "user", question },
+    ]);
+    setIsLoading(true);
+
     try {
       const response = await askHrQuestion({
         question,
-        tenant_id: tenantId,
+        tenant_id: TENANT_ID,
       });
-      setView({ status: "answered", response });
+      setTurns((previous) => [
+        ...previous,
+        { id: createTurnId(), role: "assistant", response },
+      ]);
     } catch (error) {
-      const failure =
+      // The failed turn keeps the reader's question visible, so the transcript
+      // still shows what was asked when the answer could not be produced.
+      setFailure(
         error instanceof HrAskError
           ? { kind: error.kind, correlationId: error.correlationId }
-          : { kind: "unexpected" as const, correlationId: null };
-      setView({ status: "failed", ...failure });
+          : { kind: "unexpected", correlationId: null },
+      );
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -50,26 +84,41 @@ export function App() {
         </p>
       </header>
 
-      <main className="page__main">
-        <AskForm
-          defaultTenantId={DEFAULT_TENANT_ID}
-          isLoading={view.status === "loading"}
-          onAsk={(question, tenantId) => {
-            void handleAsk(question, tenantId);
+      <main className="chat">
+        <div className="chat__transcript" role="log" aria-label="Conversation">
+          {turns.length === 0 && !isLoading ? (
+            <p className="chat__empty">
+              Ask a question to begin. Every answer is drawn only from approved
+              HR documents, and its sources are listed underneath.
+            </p>
+          ) : null}
+
+          {turns.map((turn) => (
+            <ChatMessage key={turn.id} turn={turn} />
+          ))}
+
+          {isLoading ? (
+            <p className="message message--pending" role="status">
+              Searching approved HR sources&hellip;
+            </p>
+          ) : null}
+
+          {failure === null ? null : (
+            <ErrorNotice
+              correlationId={failure.correlationId}
+              kind={failure.kind}
+            />
+          )}
+
+          <div ref={endOfTranscript} />
+        </div>
+
+        <ChatComposer
+          isLoading={isLoading}
+          onAsk={(question) => {
+            void handleAsk(question);
           }}
         />
-
-        {view.status === "loading" ? (
-          <p className="notice notice--loading" role="status">
-            Searching approved HR sources&hellip;
-          </p>
-        ) : null}
-
-        {view.status === "failed" ? (
-          <ErrorNotice correlationId={view.correlationId} kind={view.kind} />
-        ) : null}
-
-        {view.status === "answered" ? <AnswerCard response={view.response} /> : null}
       </main>
 
       <footer className="page__footer">
