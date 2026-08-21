@@ -17,6 +17,8 @@ const FAILURE_MESSAGES: Record<HrAskFailureKind, string> = {
     "The HR assistant could not be reached. Check that the OIAP backend is running, then try again.",
   invalid_request:
     "That question could not be submitted. Try rephrasing it, or shorten it if it is very long.",
+  rate_limited:
+    "Rate limit reached — maximum 5 questions per minute. Please wait and try again shortly.",
   unavailable:
     "The HR assistant is temporarily unavailable. Please try again in a few minutes.",
   upstream:
