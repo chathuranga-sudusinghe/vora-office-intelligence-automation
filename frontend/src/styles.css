@@ -28,12 +28,17 @@ body {
 }
 
 .page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
   margin: 0 auto;
   max-width: 46rem;
-  padding: 2rem 1rem 3rem;
+  padding: 2rem 1rem 1.5rem;
 }
 
 .page__header {
+  flex: 0 0 auto;
   margin-bottom: 1.5rem;
 }
 
@@ -47,90 +52,112 @@ body {
   margin: 0;
 }
 
-.page__main {
+.chat {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
+  /* Without this a flex child refuses to shrink below its content height, and
+     the transcript would push the page instead of scrolling inside itself. */
+  min-height: 0;
+}
+
+.chat__transcript {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 4rem;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.chat__empty {
+  color: var(--text-muted);
+  margin: 0;
+  padding: 1.5rem 0.25rem;
 }
 
 .page__footer {
   border-top: 1px solid var(--border);
   color: var(--text-muted);
+  flex: 0 0 auto;
   font-size: 0.85rem;
-  margin-top: 2.5rem;
+  margin-top: 1.5rem;
   padding-top: 1rem;
 }
 
-.ask-form,
-.answer {
+.composer,
+.message--assistant {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.25rem;
 }
 
-.ask-form {
+.composer {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 0.5rem;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.field__label {
-  font-size: 0.9rem;
+.composer__label {
+  color: var(--text-muted);
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
-.field__input {
+.composer__row {
+  align-items: flex-end;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.composer__input {
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   color: inherit;
+  flex: 1 1 auto;
   font: inherit;
+  min-width: 0;
   padding: 0.6rem 0.7rem;
-  width: 100%;
+  resize: vertical;
 }
 
-.field__input:focus-visible {
+.composer__input:focus-visible {
   border-color: var(--accent);
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-.field__input:disabled {
+.composer__input:disabled {
   background: var(--surface-muted);
   color: var(--text-muted);
 }
 
-.field__input--textarea {
-  resize: vertical;
-}
-
-.field__hint {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  margin: 0;
-}
-
-.button {
-  align-self: flex-start;
+.composer__send {
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   color: var(--accent-contrast);
   cursor: pointer;
+  flex: 0 0 auto;
   font: inherit;
   font-weight: 600;
-  padding: 0.6rem 1.4rem;
+  padding: 0.6rem 1.2rem;
 }
 
-.button:disabled {
+.composer__send:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+.composer__hint {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  margin: 0;
 }
 
 .notice {
@@ -140,9 +167,13 @@ body {
   padding: 0.9rem 1rem;
 }
 
-.notice--loading {
+.message--pending {
   background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   color: var(--text-muted);
+  margin: 0;
+  padding: 0.9rem 1rem;
 }
 
 .notice--error {
@@ -161,7 +192,7 @@ body {
   word-break: break-all;
 }
 
-.answer__header {
+.message__header {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
@@ -170,17 +201,21 @@ body {
   margin-bottom: 0.75rem;
 }
 
-.answer__heading {
-  font-size: 1.1rem;
+.message__role {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   margin: 0;
+  text-transform: uppercase;
 }
 
-.answer__text {
+.message__text {
   margin: 0;
   white-space: pre-wrap;
 }
 
-.answer__note {
+.message__note {
   background: var(--caution-surface);
   border: 1px solid var(--caution-border);
   border-radius: var(--radius);
@@ -198,11 +233,6 @@ body {
   white-space: nowrap;
 }
 
-.badge--grounded {
-  background: #e8f0fa;
-  color: var(--accent);
-}
-
 .badge--caution {
   background: var(--caution-surface);
   color: #6d5312;
@@ -210,13 +240,61 @@ body {
 
 .citations {
   border-top: 1px solid var(--border);
-  margin-top: 1.25rem;
-  padding-top: 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
 }
 
-.citations__heading {
-  font-size: 0.95rem;
-  margin: 0 0 0.6rem;
+.citations__summary {
+  align-items: center;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.8rem;
+  font-weight: 600;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  user-select: none;
+  width: fit-content;
+}
+
+/* Replace the native disclosure triangle with a chevron that rotates. */
+.citations__summary::-webkit-details-marker {
+  display: none;
+}
+
+.citations__summary::before {
+  border-bottom: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  content: "";
+  height: 0.4rem;
+  margin-left: 0.25rem;
+  transform: rotate(45deg);
+  transform-origin: center;
+  width: 0.4rem;
+}
+
+.citations[open] .citations__summary::before {
+  transform: rotate(-135deg);
+}
+
+.citations__summary:hover {
+  color: var(--text);
+}
+
+.citations__summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.citations__count {
+  background: var(--surface-muted);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.05rem 0.4rem;
 }
 
 .citations__list {
@@ -224,19 +302,12 @@ body {
   flex-direction: column;
   gap: 0.75rem;
   list-style: none;
-  margin: 0;
+  margin: 0.6rem 0 0;
   padding: 0;
 }
 
 .citation {
   display: flex;
-  gap: 0.65rem;
-}
-
-.citation__id {
-  color: var(--accent);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .citation__body {
@@ -265,8 +336,29 @@ body {
     padding: 1.25rem 0.75rem 2rem;
   }
 
-  .button {
-    align-self: stretch;
+  .composer__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .composer__send {
     text-align: center;
   }
+}
+
+.message--user {
+  background: #eef2f7;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-left: auto;
+  max-width: 85%;
+  padding: 0.8rem 1rem;
+}
+
+.message--assistant {
+  max-width: 100%;
+}
+
+.message--user .message__role {
+  color: var(--accent);
 }
