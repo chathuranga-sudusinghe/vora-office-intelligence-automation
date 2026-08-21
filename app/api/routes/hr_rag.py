@@ -18,6 +18,7 @@ from app.api.dependencies import (
     get_llm_provider,
 )
 from app.core.logging import get_logger
+from app.core.rate_limit import enforce_rate_limit
 from app.providers.embeddings import EmbeddingProvider
 from app.providers.llm import LLMProvider
 from app.providers.openai_embeddings import (
@@ -82,7 +83,12 @@ def _fail(
     raise HTTPException(status_code=status_code, detail=message) from error
 
 
-@router.post("/ask", response_model=HRAskResponse, status_code=status.HTTP_200_OK)
+@router.post(
+    "/ask",
+    response_model=HRAskResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(enforce_rate_limit)],
+)
 def ask_hr_question(
     payload: HRAskRequest,
     embedding_provider: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],

@@ -379,6 +379,9 @@ fail with a clear error.
 | `DATABASE_POOL_SIZE` | `5` | Connection pool size, 1–50 |
 | `DATABASE_CONNECT_TIMEOUT_SECONDS` | `5` | Connection timeout in seconds, 1–60 |
 | `EMBEDDING_DIMENSION` | `1536` | Embedding dimension enforced against each embedding set |
+| `RATE_LIMIT_REQUESTS` | `5` | Requests allowed per client per window on `/hr/ask`, 1–10000 |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window length in seconds, 1–3600 |
+| `RATE_LIMIT_TRUSTED_PROXY_HOPS` | `1` | Proxies appending to `X-Forwarded-For` in front of the app (CloudFront + ALB = 1) |
 | `OPENAI_API_KEY` | unset | Required only for the real OpenAI providers; handled as a secret |
 | `OPENAI_MODEL` | `gpt-5-mini` | Model used for grounded generation |
 | `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Model used for embeddings |
@@ -415,8 +418,12 @@ project, not a production system.
   to search, and nothing verifies that claim.
 - **No production tenant enforcement.** Tenant isolation is a query filter, not
   a security boundary backed by an authenticated identity.
-- **No rate limiting or cost control.** The answer endpoint spends OpenAI
-  embedding and generation credits on every call, with no quota or throttle.
+- **Rate limiting is in-process only.** `/hr/ask` allows 5 requests per client
+  per minute, but the counters live in each application instance, so N running
+  tasks permit N times that rate and every deployment resets the windows. It is
+  a cost control against casual abuse and runaway clients, not a distributed
+  production limiter; that needs shared storage or an edge WAF rate rule. There
+  is still no spend quota on the OpenAI account itself.
 - **No public deployment.** The system runs locally only and must not be exposed
   on an untrusted network in its current state.
 - **No ANN vector index yet.** Retrieval performs an exact scan, which is
