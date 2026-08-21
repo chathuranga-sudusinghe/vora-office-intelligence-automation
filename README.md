@@ -9,31 +9,38 @@ which ones it used.
 
 The current focus is an **HR RAG MVP** — a retrieval-augmented generation
 service that answers HR questions strictly from an approved, versioned document
-set, returns validated citations for every answer, and says so plainly when the
+set, returns validated citations for supported answers, and says so plainly when the
 available sources do not support an answer.
 
 The longer-term goal is governed office automation: document ingestion with
 human approval, workflow orchestration, and assistive automation that keeps a
 person in the decision loop rather than acting autonomously.
 
-**Current status: a local-development portfolio engineering project.** It is
-not production-ready, has no authentication, and is not deployed publicly. See
-[Current Limitations](#current-limitations) for the full list — that section is
-deliberately specific rather than reassuring.
+**Current status: a deployed portfolio demo running on AWS.** The assistant is
+publicly reachable through CloudFront and answers real questions against a
+synthetic HR corpus. It is a demonstration system, not an enterprise product:
+there is no authentication, no authorisation, and the HR content is synthetic
+throughout. See [Current Limitations](#current-limitations) for the full list —
+that section is deliberately specific rather than reassuring.
 
 ## Current Milestone
 
-The first usable end-to-end grounded HR answer flow works and has been verified
-locally:
+**Deployed public demo on AWS.** The conversational HR assistant runs end to end
+on deployed AWS infrastructure, served from CloudFront and backed by ECS Fargate,
+RDS PostgreSQL with pgvector, and the OpenAI APIs. Deployment is automated:
+merging to `main` builds and ships both the backend image and the frontend
+bundle through GitHub Actions.
+
+The grounded answer flow behind it:
 
 ```
 User
-  -> React UI
+  -> React chat UI
     -> FastAPI
       -> query embedding (OpenAI)
         -> pgvector semantic retrieval (PostgreSQL)
           -> grounded LLM answer (OpenAI)
-            -> validated citation(s) rendered in the UI
+            -> validated citation(s) shown under the answer
 ```
 
 A question typed into the browser is embedded, matched against approved
@@ -44,8 +51,44 @@ returned to the UI with its sources. When retrieval finds nothing usable, the
 service returns an explicit insufficient-evidence result instead of an
 unsupported answer.
 
-This flow has been verified in local development only. It has not been
-deployed, load-tested, or security-tested for public exposure.
+Each question is answered independently. The browser keeps the conversation
+transcript for the session, but no prior turn is sent to the backend and the
+model holds no memory between questions — every answer is grounded solely in
+the sources retrieved for that one question.
+
+The deployment has not been load-tested or security-tested, and is sized and
+configured as a demonstration rather than as a production service.
+
+## Public Demo
+
+<!-- MAINTAINER: paste the public CloudFront URL below when you are ready to
+     publish it. It is deliberately left blank here rather than copied out of
+     the deployment workflow. -->
+
+**Live demo:** https://d2d2u4ttuwfwlz.cloudfront.net
+
+The demo answers questions from a small synthetic HR corpus covering leave,
+remote work, expenses, and probation. Ask something outside that corpus and it
+will say so rather than guess.
+
+`POST /api/v1/hr/ask` is rate limited to **5 requests per minute per client**;
+exceeding that returns `429` and the interface shows a dedicated rate-limit
+message rather than a generic error.
+
+## Screenshots
+
+### Conversational HR Assistant
+
+![OIAP conversational HR assistant](docs/images/oiap-conversational-hr-assistant.png)
+
+The deployed interface, showing a multi-turn conversation, a grounded answer
+with its collapsible **Sources** control, and the explicit insufficient-evidence
+state for a question the approved corpus cannot support.
+
+<!-- Future screenshots to add when captured:
+     - GitHub Actions CI/CD run
+     - AWS deployment architecture diagram
+     - rate-limit (429) behaviour in the UI -->
 
 ## Implemented Capabilities
 
@@ -79,13 +122,31 @@ Only features that exist in this repository are listed here.
 
 ### Frontend
 
-- React + Vite + TypeScript single-page interface.
+- React + Vite + TypeScript conversational interface.
+- Multi-turn transcript held in browser-session state: earlier questions and
+  answers stay visible instead of being replaced.
+- Assistant header stays fixed while the transcript scrolls, with the composer
+  pinned at the bottom.
+- Enter sends, Shift+Enter inserts a newline, and the view auto-scrolls to the
+  newest turn.
+- Per-answer collapsible **Sources** control, collapsed by default.
 - Typed API client with runtime validation of every response field, including
   each citation object.
-- HR question form with request state handling.
-- Answer rendering, including the insufficient-evidence state.
-- Citation and source rendering for each supporting chunk.
+- Dedicated insufficient-evidence state, visually distinct from an error.
+- Dedicated rate-limit message for `429`, distinct from a generic failure.
 - Safe error states — no raw backend exception text or internal detail is shown.
+
+### Citations and Sources
+
+Citation data is fully preserved end to end. The backend still validates every
+citation the model claims, and the API response still carries the complete
+citation objects.
+
+What changed is presentation only: the internal markers (`[S1]`, `[S2]`) are
+hidden from the visible answer text so it reads naturally, and the supporting
+detail — source title, section or heading path, and document identifier — is
+available under the **Sources** control on that specific answer. Nothing was
+removed from the data model or from the grounding checks.
 
 ### Evaluation and Testing
 
@@ -104,9 +165,15 @@ Only features that exist in this repository are listed here.
 ### Engineering and Safety
 
 - Strict typing (`mypy --strict`) and linting (Ruff for the backend, oxlint
-  for the frontend). Backend lint, type checks, and tests run in CI on pull
-  requests; the frontend lint, typecheck, test, and build commands run
-  locally only, as frontend CI has not been added yet.
+  for the frontend). See [Quality Checks](#quality-checks) for exactly which
+  checks run in CI, which run at deploy time, and which are local only.
+- Continuous delivery on merge to `main`: the backend image is built and pushed
+  to ECR, a new ECS task definition revision is registered with only the
+  container image changed, the service is updated and waited on for stability,
+  and the frontend bundle is built, synced to S3, and followed by a CloudFront
+  invalidation.
+- GitHub Actions authenticates to AWS with an OIDC-federated IAM role. No
+  long-lived AWS access keys are stored as repository secrets.
 - Secrets handled as `SecretStr`; database credentials and query parameters are
   kept out of logs.
 - Synthetic-only HR content, with tests that guard the data boundary.
@@ -117,6 +184,8 @@ Only features that exist in this repository are listed here.
   and [AI_USAGE.md](AI_USAGE.md).
 
 ## Architecture
+
+### Application architecture
 
 ```
 React/Vite frontend
@@ -144,6 +213,37 @@ touching business logic.
 
 There are no microservices, no message bus, and no service mesh, and none are
 planned for this phase.
+
+### AWS deployment architecture
+
+```
+User
+  |
+  v
+CloudFront  (single public entry point, HTTPS)
+  |
+  |-- default behaviour ----> S3            (static frontend bundle)
+  |
+  '-- /api/* behaviour -----> ALB
+                               |
+                               v
+                          ECS Fargate       (FastAPI container from ECR)
+                               |
+              +----------------+----------------+
+              v                                 v
+     RDS PostgreSQL + pgvector            OpenAI API
+                                   (generation and embeddings)
+```
+
+Serving the UI and the API from one CloudFront distribution keeps the browser
+on a single origin, so the frontend needs no cross-origin configuration.
+
+Application secrets are supplied to the ECS task from AWS Secrets Manager and
+are never baked into the image or committed to the repository. Container logs go
+to CloudWatch as structured JSON, each line carrying the request correlation ID.
+
+Specific AWS resource identifiers — account ID, distribution ID, cluster and
+service names, secret ARNs — are deliberately kept out of this README.
 
 ## HR RAG API
 
@@ -212,6 +312,10 @@ It is not a measure of production accuracy, and it should not be read as one.
 | Frontend | React, TypeScript, Vite |
 | Backend quality | Pytest, Ruff, MyPy |
 | Frontend quality | Vitest, Testing Library, oxlint, TypeScript project builds |
+| AWS — delivery | ECR, ECS Fargate, Application Load Balancer |
+| AWS — edge and storage | CloudFront, S3 |
+| AWS — data and platform | RDS for PostgreSQL (pgvector), Secrets Manager, CloudWatch |
+| CI/CD | GitHub Actions with OIDC-federated AWS access |
 
 ## Repository Structure
 
@@ -224,8 +328,12 @@ scripts/       Manual smoke tests and the evaluation runner
 tests/         Unit tests and PostgreSQL integration tests
 docs/          Architecture, ADRs, framework, implementation,
                and synthetic-data policy documents
-.github/       CI workflow
+docs/images/   Screenshots used by this README
+.github/       ci.yml (pull-request checks) and cd.yml (production delivery)
 ```
+
+`Dockerfile` and `.dockerignore` at the repository root build the backend image
+that CD pushes to ECR.
 
 ## Local Setup
 
@@ -357,6 +465,28 @@ npm run typecheck
 npm run build
 ```
 
+### What runs where
+
+| Check | Pull request CI | Deploy (merge to `main`) | Local |
+|---|---|---|---|
+| `ruff check .` | yes | — | yes |
+| `mypy app` | yes | — | yes |
+| `pytest` (non-database) | yes | — | yes |
+| `pytest` (full, PostgreSQL + pgvector) | yes, for PRs targeting `main` | — | yes |
+| `tsc -b` (frontend types) | — | yes, via `npm run build` | yes |
+| `npm run build` | — | yes | yes |
+| `oxlint` | — | — | yes |
+| `npm test` (Vitest) | — | — | yes |
+
+Backend CI runs on pull requests to `dev` and `main`. The frontend is type
+checked and built during deployment, so a type error or a broken build blocks a
+release — but **frontend linting and unit tests are not yet wired into any
+workflow** and must be run locally before opening a pull request. Adding a
+frontend CI job is the next obvious gap to close.
+
+Latest local frontend run: `oxlint` 0 warnings and 0 errors, `tsc -b` passing,
+25 Vitest tests passing, and a successful production build.
+
 ## Configuration
 
 Backend settings are read from the environment, or from `.env` in local
@@ -409,8 +539,8 @@ configuration.
 
 ## Current Limitations
 
-This section is intentionally direct. OIAP is a working local development
-project, not a production system.
+This section is intentionally direct. OIAP is a deployed **demonstration**, not
+an enterprise production system, and the list below is the honest reason why.
 
 - **No authentication.** There is no login, token, session, or API key check on
   any endpoint.
@@ -424,8 +554,18 @@ project, not a production system.
   a cost control against casual abuse and runaway clients, not a distributed
   production limiter; that needs shared storage or an edge WAF rate rule. There
   is still no spend quota on the OpenAI account itself.
-- **No public deployment.** The system runs locally only and must not be exposed
-  on an untrusted network in its current state.
+- **No authorisation.** There are no roles, permissions, or per-document access
+  rules. Any caller who can reach the endpoint can query the whole corpus.
+- **Conversation lives in the browser only.** The transcript is React state for
+  the current session. It is lost on refresh, is not stored server-side, and is
+  never sent back to the API — each question is answered independently, with no
+  model memory of earlier turns.
+- **Synthetic HR data only.** Every document is authored demonstration content.
+  No real company, employee, or customer information is present, and none
+  belongs in this repository.
+- **Portfolio-scale deployment.** It is sized and configured to demonstrate the
+  architecture, not to meet production availability, capacity, backup, or
+  incident-response expectations.
 - **No ANN vector index yet.** Retrieval performs an exact scan, which is
   correct but does not scale to large corpora.
 - **`/ready` is configuration-level only.** It confirms that application
@@ -439,17 +579,23 @@ project, not a production system.
 
 ## Roadmap
 
-Planned sequence, without committed dates:
+Delivered:
 
 1. Public, recruiter-ready repository.
 2. AWS deployment.
 3. CI/CD continuous deployment.
-4. Authentication and enforced tenant isolation.
-5. Rate limiting and cost controls.
-6. LangGraph orchestration.
-7. MCP integration.
-8. Human-in-the-loop approval workflows.
-9. Broader office automation modules.
+4. Public-demo rate limiting.
+5. Conversational chat interface.
+
+Planned, without committed dates:
+
+6. Frontend CI job covering lint and unit tests.
+7. Authentication and enforced tenant isolation.
+8. Shared or edge-level rate limiting, plus an OpenAI spend quota.
+9. LangGraph orchestration.
+10. MCP integration.
+11. Human-in-the-loop approval workflows.
+12. Broader office automation modules.
 
 ## Data and Security
 
