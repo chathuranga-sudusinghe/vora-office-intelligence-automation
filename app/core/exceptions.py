@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import Request
@@ -28,6 +29,7 @@ def _error_response(
     code: str,
     message: str,
     details: list[dict[str, Any]] | None = None,
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     correlation_id = _correlation_id(request)
     body = ErrorResponse(
@@ -38,10 +40,14 @@ def _error_response(
             details=details,
         )
     )
+    response_headers = {CORRELATION_ID_HEADER: correlation_id}
+    if headers is not None:
+        # The correlation header is authoritative and cannot be overridden.
+        response_headers = {**headers, **response_headers}
     return JSONResponse(
         status_code=status_code,
         content=body.model_dump(exclude_none=True),
-        headers={CORRELATION_ID_HEADER: correlation_id},
+        headers=response_headers,
     )
 
 
@@ -56,6 +62,7 @@ async def http_exception_handler(
         status_code=exception.status_code,
         code=f"HTTP_{exception.status_code}",
         message=message,
+        headers=exception.headers,
     )
 
 
