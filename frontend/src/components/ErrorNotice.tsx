@@ -29,10 +29,13 @@ const FAILURE_MESSAGES: Record<HrAskFailureKind, string> = {
 export function ErrorNotice({ kind, correlationId }: ErrorNoticeProps) {
   return (
     <div className="notice notice--error" role="alert">
-      <p className="notice__message">{FAILURE_MESSAGES[kind]}</p>
-      {correlationId === null ? null : (
-        <p className="notice__reference">Reference: {correlationId}</p>
-      )}
+      <span className="notice__icon" aria-hidden="true">!</span>
+      <div>
+        <p className="notice__message">{FAILURE_MESSAGES[kind]}</p>
+        {correlationId === null ? null : (
+          <p className="notice__reference">Reference: {correlationId}</p>
+        )}
+      </div>
     </div>
   );
 }
