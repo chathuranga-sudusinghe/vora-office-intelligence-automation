@@ -46,8 +46,13 @@ export function ChatMessage({ turn }: { turn: ChatTurn }) {
   if (turn.role === "user") {
     return (
       <article className="message message--user">
-        <p className="message__role">You</p>
-        <p className="message__text">{turn.question}</p>
+        <div className="message__avatar message__avatar--user" aria-hidden="true">
+          You
+        </div>
+        <div className="message__body">
+          <p className="message__role">You</p>
+          <p className="message__text">{turn.question}</p>
+        </div>
       </article>
     );
   }
@@ -56,22 +61,30 @@ export function ChatMessage({ turn }: { turn: ChatTurn }) {
 
   return (
     <article className="message message--assistant">
-      <header className="message__header">
-        <p className="message__role">HR Assistant</p>
+      <div className="message__avatar message__avatar--assistant" aria-hidden="true">
+        ✦
+      </div>
+      <div className="message__body">
+        <header className="message__header">
+          <p className="message__role">HR Assistant</p>
+          {insufficient ? (
+            <span className="badge badge--caution">Insufficient evidence</span>
+          ) : null}
+        </header>
+
+        <p className="message__text">
+          {withoutCitationMarkers(turn.response.answer)}
+        </p>
+
         {insufficient ? (
-          <span className="badge badge--caution">Insufficient evidence</span>
+          <div className="message__note">
+            <span className="message__note-icon" aria-hidden="true">i</span>
+            <p>{INSUFFICIENT_EVIDENCE_NOTE}</p>
+          </div>
         ) : null}
-      </header>
 
-      <p className="message__text">
-        {withoutCitationMarkers(turn.response.answer)}
-      </p>
-
-      {insufficient ? (
-        <p className="message__note">{INSUFFICIENT_EVIDENCE_NOTE}</p>
-      ) : null}
-
-      <CitationList citations={turn.response.citations} />
+        <CitationList citations={turn.response.citations} />
+      </div>
     </article>
   );
 }
