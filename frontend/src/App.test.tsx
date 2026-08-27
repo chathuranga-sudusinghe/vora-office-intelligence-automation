@@ -1,8 +1,18 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { MAX_QUESTION_LENGTH } from "./api/hrRag";
 import type { HrAskResponse } from "./api/hrRag";
+import { THEME_STORAGE_KEY } from "./theme";
+import { setSystemPrefersDark } from "./test/setup";
 
 const LEAVE_ANSWER: HrAskResponse = {
   answer: "Employees receive twenty-one working days of annual leave. [S1]",
@@ -70,7 +80,7 @@ function mockStatus(body: unknown, status: number): void {
 }
 
 function composer(): HTMLTextAreaElement {
-  return screen.getByLabelText(/your hr question/i) as HTMLTextAreaElement;
+  return screen.getByLabelText(/ask vora/i) as HTMLTextAreaElement;
 }
 
 function sendButton(): HTMLElement {
@@ -98,7 +108,7 @@ describe("conversation", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "OIAP HR Assistant" }),
+      screen.getByRole("heading", { name: "Vora" }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText(/tenant id/i)).not.toBeInTheDocument();
   });
@@ -185,6 +195,69 @@ describe("conversation", () => {
     expect(
       within(messages[0] as HTMLElement).queryByText("HR-SYNTHETIC-REMOTE-002"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("theme preferences", () => {
+  it("applies and persists an explicit Light selection", async () => {
+    setSystemPrefersDark(true);
+    render(<App />);
+
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Light" }));
+
+    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+  });
+
+  it("applies and persists an explicit Dark selection", async () => {
+    render(<App />);
+
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Dark" }));
+
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+  });
+
+  it("resolves System using the operating-system preference", () => {
+    setSystemPrefersDark(true);
+    render(<App />);
+
+    expect(screen.getByRole("radio", { name: "System" })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("restores a persisted preference on the next mount", async () => {
+    const first = render(<App />);
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Dark" }));
+    first.unmount();
+
+    render(<App />);
+
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("falls back safely when localStorage contains an invalid value", () => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, "sepia");
+    setSystemPrefersDark(true);
+    render(<App />);
+
+    expect(screen.getByRole("radio", { name: "System" })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("system");
+  });
+
+  it("tracks OS theme changes while System is active", () => {
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    act(() => setSystemPrefersDark(true));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    act(() => setSystemPrefersDark(false));
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 });
 
@@ -378,6 +451,40 @@ describe("evidence and failures", () => {
 });
 
 describe("composer", () => {
+  it("hides composer guidance and the counter for normal input", async () => {
+    render(<App />);
+
+    await userEvent.setup().type(composer(), "How much leave?");
+
+    expect(
+      screen.queryByText(/enter to send|shift\+enter for a new line/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ \/ 2000/)).not.toBeInTheDocument();
+  });
+
+  it("shows the character counter at the 1800-character threshold", () => {
+    render(<App />);
+
+    fireEvent.change(composer(), { target: { value: "a".repeat(1800) } });
+
+    expect(screen.getByRole("status")).toHaveTextContent("1800 / 2000");
+    expect(composer()).toHaveAttribute("aria-describedby", "question-limit");
+  });
+
+  it("blocks sending and announces an exceeded character limit", () => {
+    render(<App />);
+
+    fireEvent.change(composer(), {
+      target: { value: "a".repeat(MAX_QUESTION_LENGTH + 1) },
+    });
+
+    expect(sendButton()).toBeDisabled();
+    expect(composer()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "2001 / 2000 — limit exceeded",
+    );
+  });
+
   it("cannot send a blank or whitespace-only question", async () => {
     mockSequence(LEAVE_ANSWER);
     render(<App />);

@@ -22,7 +22,11 @@ export function ChatComposer({ isLoading, onAsk }: ChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const trimmedQuestion = question.trim();
-  const canSubmit = !isLoading && trimmedQuestion.length > 0;
+  const questionLength = question.length;
+  const isNearLimit = questionLength >= 1800;
+  const isOverLimit = questionLength > MAX_QUESTION_LENGTH;
+  const canSubmit =
+    !isLoading && trimmedQuestion.length > 0 && !isOverLimit;
 
   function submit() {
     if (!canSubmit) {
@@ -48,11 +52,13 @@ export function ChatComposer({ isLoading, onAsk }: ChatComposerProps) {
 
   return (
     <form className="composer" onSubmit={handleSubmit}>
-      <label className="composer__label" htmlFor="question">
-        Your HR question
+      <label className="visually-hidden" htmlFor="question">
+        Ask Vora
       </label>
       <div className="composer__row">
         <textarea
+          aria-describedby={isNearLimit ? "question-limit" : undefined}
+          aria-invalid={isOverLimit}
           className="composer__input"
           disabled={isLoading}
           id="question"
@@ -71,12 +77,22 @@ export function ChatComposer({ isLoading, onAsk }: ChatComposerProps) {
           type="submit"
           aria-label="Send question"
         >
-          {isLoading ? "Sending…" : "Send"}
+          <span>{isLoading ? "Sending…" : "Send"}</span>
+          <span className="composer__send-icon" aria-hidden="true">↑</span>
         </button>
       </div>
-      <p className="composer__hint">
-        Enter to send · Shift+Enter for a new line ·{" "}
-        {trimmedQuestion.length}/{MAX_QUESTION_LENGTH}
+      {isNearLimit ? (
+        <p
+          className={`composer__hint${isOverLimit ? " composer__hint--error" : ""}`}
+          id="question-limit"
+          role={isOverLimit ? "alert" : "status"}
+        >
+          {questionLength} / {MAX_QUESTION_LENGTH}
+          {isOverLimit ? " — limit exceeded" : ""}
+        </p>
+      ) : null}
+      <p className="composer__disclaimer">
+        Vora can make mistakes. Verify important HR information.
       </p>
     </form>
   );

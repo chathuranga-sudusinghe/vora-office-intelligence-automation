@@ -5,6 +5,8 @@ import { ChatComposer } from "./components/ChatComposer";
 import { ChatMessage } from "./components/ChatMessage";
 import type { ChatTurn } from "./components/ChatMessage";
 import { ErrorNotice } from "./components/ErrorNotice";
+import { ThemeSelector } from "./components/ThemeSelector";
+import { useTheme } from "./theme";
 
 /**
  * Fixed internal routing value for this public demo. It selects which tenant's
@@ -27,6 +29,7 @@ interface Failure {
  * conversation memory and grounds each answer only in retrieved HR sources.
  */
 export function App() {
+  const { preference, setPreference } = useTheme();
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -76,57 +79,98 @@ export function App() {
   }
 
   return (
-    <div className="page">
-      <header className="page__header">
-        <h1 className="page__title">OIAP HR Assistant</h1>
-        <p className="page__subtitle">
-          Ask questions using approved HR knowledge.
-        </p>
-      </header>
-
-      <main className="chat">
-        <div className="chat__transcript" role="log" aria-label="Conversation">
-          {turns.length === 0 && !isLoading ? (
-            <p className="chat__empty">
-              Ask a question to begin. Every answer is drawn only from approved
-              HR documents, and its sources are listed underneath.
-            </p>
-          ) : null}
-
-          {turns.map((turn) => (
-            <ChatMessage key={turn.id} turn={turn} />
-          ))}
-
-          {isLoading ? (
-            <p className="message message--pending" role="status">
-              Searching approved HR sources&hellip;
-            </p>
-          ) : null}
-
-          {failure === null ? null : (
-            <ErrorNotice
-              correlationId={failure.correlationId}
-              kind={failure.kind}
-            />
-          )}
-
-          <div ref={endOfTranscript} />
+    <div className="app-shell">
+      <aside className="sidebar" aria-label="OIAP workspace">
+        <div className="brand">
+          <span className="brand__mark" aria-hidden="true">O</span>
+          <span className="brand__text">
+            <strong>OIAP</strong>
+            <small>Intelligence workspace</small>
+          </span>
         </div>
 
-        <ChatComposer
-          isLoading={isLoading}
-          onAsk={(question) => {
-            void handleAsk(question);
-          }}
-        />
-      </main>
+        <nav className="product-nav" aria-label="Product">
+          <p className="product-nav__label">Workspace</p>
+          <div className="product-nav__item product-nav__item--active" aria-current="page">
+            <span className="product-nav__icon" aria-hidden="true">✦</span>
+            <span>
+              <strong>HR Knowledge</strong>
+              <small>Grounded answers</small>
+            </span>
+          </div>
+        </nav>
 
-      <footer className="page__footer">
-        <p>
-          Answers are generated only from HR documents approved for retrieval.
-          Always confirm anything consequential with your HR team.
-        </p>
-      </footer>
+        <div className="sidebar__spacer" />
+
+        <section className="trust-panel" aria-labelledby="trust-title">
+          <span className="trust-panel__icon" aria-hidden="true">✓</span>
+          <div>
+            <h2 id="trust-title">Grounded by design</h2>
+            <p>Answers use only approved HR knowledge and show their sources.</p>
+          </div>
+        </section>
+
+        <ThemeSelector preference={preference} onChange={setPreference} />
+      </aside>
+
+      <section className="workspace">
+        <header className="page__header">
+          <div>
+            <h1 className="page__title">Vora</h1>
+            <p className="page__subtitle">AI Assistant</p>
+          </div>
+        </header>
+
+        <main className="chat">
+          <div className="chat__transcript" role="log" aria-label="Conversation">
+            {turns.length === 0 && !isLoading ? (
+              <section className="chat__empty">
+                <span className="chat__empty-icon" aria-hidden="true">✦</span>
+                <h2>How can I help today?</h2>
+                <p>
+                  Ask a question to begin. Every answer is drawn only from approved
+                  HR documents, and its sources are listed underneath.
+                </p>
+                <div className="chat__example" aria-hidden="true">
+                  Try asking about leave, remote work, expenses, or probation.
+                </div>
+              </section>
+            ) : null}
+
+            {turns.map((turn) => (
+              <ChatMessage key={turn.id} turn={turn} />
+            ))}
+
+            {isLoading ? (
+              <div className="message message--pending" role="status">
+                <span className="pending-indicator" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                Searching approved HR sources&hellip;
+              </div>
+            ) : null}
+
+            {failure === null ? null : (
+              <ErrorNotice
+                correlationId={failure.correlationId}
+                kind={failure.kind}
+              />
+            )}
+
+            <div ref={endOfTranscript} />
+          </div>
+
+          <ChatComposer
+            isLoading={isLoading}
+            onAsk={(question) => {
+              void handleAsk(question);
+            }}
+          />
+        </main>
+
+      </section>
     </div>
   );
 }

@@ -25,12 +25,14 @@ export function CitationList({ citations }: CitationListProps) {
   return (
     <details className="citations">
       <summary className="citations__summary">
-        Sources
+        <span className="citations__summary-icon" aria-hidden="true">⌘</span>
+        <span>Sources</span>
         <span className="citations__count">{citations.length}</span>
       </summary>
       <ol className="citations__list">
         {citations.map((citation) => (
           <li className="citation" key={citation.citation_id}>
+            <span className="citation__icon" aria-hidden="true">▤</span>
             <div className="citation__body">
               <p className="citation__title">{citation.document_title}</p>
               <p className="citation__heading-path">{citation.heading_path}</p>
