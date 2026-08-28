@@ -630,11 +630,11 @@ subject to the [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Documentation
 
-Current design and policy references:
-
+Current design and policy references:(ADR = Architecture Decision Record)
 - [Synthetic-data policy](docs/synthetic-data-policy.md)
 - [ADR-001: PostgreSQL with pgvector as the initial vector store](docs/decisions/ADR-001-vector-database.md)
 - [ADR-002: HR-first document automation and knowledge agent](docs/decisions/ADR-002-hr-first-document-automation.md)
+- [ADR-003: Authentication and session management](docs/decisions/ADR-003-authentication-and-session-management.md)
 
 Earlier **planning and reference** documents, written before the current
 implementation existed. They record intended design and sequencing, and should
