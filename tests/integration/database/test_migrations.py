@@ -7,12 +7,22 @@ from sqlalchemy import Engine, inspect, text
 EXPECTED_TABLES = {
     "alembic_version",
     "approval_decisions",
+    "auth_sessions",
     "audit_events",
     "chunks",
+    "departments",
     "document_versions",
     "documents",
     "embedding_sets",
     "embeddings",
+    "permissions",
+    "role_permissions",
+    "roles",
+    "tenants",
+    "user_approval_decisions",
+    "user_credentials",
+    "user_role_assignments",
+    "users",
 }
 
 
