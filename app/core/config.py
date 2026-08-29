@@ -51,6 +51,18 @@ class Settings(BaseSettings):
     rate_limit_requests: int = Field(default=5, ge=1, le=10000)
     rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
     rate_limit_trusted_proxy_hops: int = Field(default=1, ge=0, le=8)
+    session_absolute_ttl_seconds: int = Field(
+        default=28800,
+        ge=300,
+        le=2592000,
+    )
+    session_last_seen_update_interval_seconds: int | None = Field(
+        default=300,
+        ge=0,
+        le=86400,
+    )
+    failed_login_threshold: int = Field(default=5, ge=1, le=100)
+    lockout_duration_seconds: int = Field(default=900, ge=1, le=86400)
     openai_api_key: SecretStr | None = None
     openai_model: str = Field(
         default=DEFAULT_OPENAI_MODEL,

@@ -25,6 +25,10 @@ SETTING_NAMES = (
     "DATABASE_POOL_SIZE",
     "DATABASE_CONNECT_TIMEOUT_SECONDS",
     "EMBEDDING_DIMENSION",
+    "SESSION_ABSOLUTE_TTL_SECONDS",
+    "SESSION_LAST_SEEN_UPDATE_INTERVAL_SECONDS",
+    "FAILED_LOGIN_THRESHOLD",
+    "LOCKOUT_DURATION_SECONDS",
     "OPENAI_API_KEY",
     "OPENAI_MODEL",
     "OPENAI_EMBEDDING_MODEL",
@@ -54,6 +58,10 @@ def test_settings_load_safe_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.database_pool_size == 5
     assert settings.database_connect_timeout_seconds == 5
     assert settings.embedding_dimension == 1536
+    assert settings.session_absolute_ttl_seconds == 28800
+    assert settings.session_last_seen_update_interval_seconds == 300
+    assert settings.failed_login_threshold == 5
+    assert settings.lockout_duration_seconds == 900
 
 
 def test_environment_variables_override_defaults(
@@ -73,6 +81,23 @@ def test_environment_variables_override_defaults(
     assert settings.cors_origins == ["https://example.com"]
 
 
+def test_authentication_policy_environment_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_settings_environment(monkeypatch)
+    monkeypatch.setenv("SESSION_ABSOLUTE_TTL_SECONDS", "3600")
+    monkeypatch.setenv("SESSION_LAST_SEEN_UPDATE_INTERVAL_SECONDS", "60")
+    monkeypatch.setenv("FAILED_LOGIN_THRESHOLD", "3")
+    monkeypatch.setenv("LOCKOUT_DURATION_SECONDS", "600")
+
+    settings = get_settings()
+
+    assert settings.session_absolute_ttl_seconds == 3600
+    assert settings.session_last_seen_update_interval_seconds == 60
+    assert settings.failed_login_threshold == 3
+    assert settings.lockout_duration_seconds == 600
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
@@ -82,6 +107,9 @@ def test_environment_variables_override_defaults(
         ("api_prefix", "api/v1"),
         ("cors_origins", ["*"]),
         ("cors_origins", ["https://example.com/path"]),
+        ("session_absolute_ttl_seconds", 299),
+        ("failed_login_threshold", 0),
+        ("lockout_duration_seconds", 0),
     ],
 )
 def test_invalid_configuration_fails_clearly(field: str, value: object) -> None:

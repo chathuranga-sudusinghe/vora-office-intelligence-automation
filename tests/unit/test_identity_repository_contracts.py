@@ -45,8 +45,14 @@ def test_credential_authentication_state_operations_are_explicit() -> None:
     failed_hints = get_type_hints(IdentityRepository.record_failed_login)
     clear_hints = get_type_hints(IdentityRepository.clear_failed_login_state)
 
-    assert {"tenant_id", "user_id", "locked_until"} <= set(failed_login)
+    assert {
+        "tenant_id",
+        "user_id",
+        "lockout_threshold",
+        "lockout_until",
+    } <= set(failed_login)
     assert "failed_login_count" not in failed_login
+    assert "locked_until" not in failed_login
     assert {"tenant_id", "user_id"} <= set(clear_state)
     assert failed_hints["return"] is LocalCredentialRecord
     assert clear_hints["return"] is LocalCredentialRecord

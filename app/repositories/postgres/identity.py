@@ -391,30 +391,49 @@ class PostgresIdentityRepository:
         *,
         tenant_id: UUID,
         user_id: UUID,
-        locked_until: datetime | None,
+        lockout_threshold: int,
+        lockout_until: datetime,
     ) -> LocalCredentialRecord:
-        result = cast(
-            CursorResult[Any],
-            self._session.execute(
-                text(
-                    """
-                    UPDATE user_credentials
-                    SET failed_login_count = failed_login_count + 1,
-                        locked_until = :locked_until,
-                        updated_at = CURRENT_TIMESTAMP
-                    WHERE tenant_id = :tenant_id AND user_id = :user_id
-                    """
-                ),
-                {
-                    "tenant_id": tenant_id,
-                    "user_id": user_id,
-                    "locked_until": locked_until,
-                },
+        if lockout_threshold < 1:
+            raise ValueError("lockout_threshold must be at least 1")
+        row = self._session.execute(
+            text(
+                """
+                UPDATE user_credentials
+                SET failed_login_count = failed_login_count + 1,
+                    locked_until = CASE
+                        WHEN failed_login_count + 1 >= :lockout_threshold
+                        THEN GREATEST(
+                            COALESCE(locked_until, :lockout_until),
+                            :lockout_until
+                        )
+                        ELSE locked_until
+                    END,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE tenant_id = :tenant_id AND user_id = :user_id
+                RETURNING
+                    id,
+                    tenant_id,
+                    user_id,
+                    password_hash,
+                    must_change_password,
+                    password_changed_at,
+                    failed_login_count,
+                    locked_until,
+                    created_at,
+                    updated_at
+                """
             ),
-        )
-        if result.rowcount != 1:
+            {
+                "tenant_id": tenant_id,
+                "user_id": user_id,
+                "lockout_threshold": lockout_threshold,
+                "lockout_until": lockout_until,
+            },
+        ).mappings().one_or_none()
+        if row is None:
             raise IdentityRecordNotFoundError("Credential record is unavailable")
-        return self._require_credential(tenant_id=tenant_id, user_id=user_id)
+        return self._to_credential_record(row)
 
     def clear_failed_login_state(
         self,

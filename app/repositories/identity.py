@@ -95,9 +95,14 @@ class IdentityRepository(Protocol):
         *,
         tenant_id: UUID,
         user_id: UUID,
-        locked_until: datetime | None,
+        lockout_threshold: int,
+        lockout_until: datetime,
     ) -> LocalCredentialRecord:
-        """Atomically increment failures and apply the service-selected lock time."""
+        """Increment atomically and lock when the resulting count reaches threshold.
+
+        The caller owns both policy values. Implementations only apply them to
+        the row transition and return the resulting credential state.
+        """
         ...
 
     def clear_failed_login_state(
