@@ -80,21 +80,6 @@ will say so rather than guess.
 exceeding that returns `429` and the interface shows a dedicated rate-limit
 message rather than a generic error.
 
-## Screenshots
-
-### Vora — HR Knowledge
-
-![Vora in the OIAP HR Knowledge workspace](docs/images/oiap-conversational-hr-assistant.png)
-
-The deployed interface, showing a multi-turn conversation, a grounded answer
-with its collapsible **Sources** control, and the explicit insufficient-evidence
-state for a question the approved corpus cannot support.
-
-<!-- Future screenshots to add when captured:
-     - GitHub Actions CI/CD run
-     - AWS deployment architecture diagram
-     - rate-limit (429) behaviour in the UI -->
-
 ## Implemented Capabilities
 
 Only features that exist in this repository are listed here.
@@ -349,7 +334,6 @@ scripts/       Manual smoke tests and the evaluation runner
 tests/         Unit tests and PostgreSQL integration tests
 docs/          Architecture, ADRs, framework, implementation,
                and synthetic-data policy documents
-docs/images/   Screenshots used by this README
 .github/       ci.yml (pull-request checks) and cd.yml (production delivery)
 ```
 
