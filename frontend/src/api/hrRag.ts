@@ -48,6 +48,8 @@ export type HrAskFailureKind =
   | "rate_limited"
   | "unavailable"
   | "upstream"
+  | "unauthenticated"
+  | "forbidden"
   | "unexpected";
 
 export class HrAskError extends Error {
@@ -68,6 +70,12 @@ function apiBaseUrl(): string {
 }
 
 function failureKindForStatus(status: number): HrAskFailureKind {
+  if (status === 401) {
+    return "unauthenticated";
+  }
+  if (status === 403) {
+    return "forbidden";
+  }
   if (status === 422 || status === 400) {
     return "invalid_request";
   }
@@ -127,6 +135,7 @@ export async function askHrQuestion(
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(request),
+      credentials: "include",
       signal: options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch {
