@@ -5,9 +5,10 @@ overrides. No test requires an OpenAI API key, network access, or a database.
 """
 
 from collections.abc import Sequence
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi import FastAPI
@@ -15,6 +16,7 @@ from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy.exc import OperationalError
 
 from app.api.dependencies import (
+    get_current_session,
     get_embedding_provider,
     get_embedding_repository,
     get_llm_provider,
@@ -25,6 +27,13 @@ from app.api.routes.hr_rag import (
     EVIDENCE_STORE_MESSAGE,
 )
 from app.core.config import Settings
+from app.domain.identity import (
+    AccountStatus,
+    PermissionKey,
+    Principal,
+    RoleKey,
+    UserIdentity,
+)
 from app.domain.retrieval import SemanticSearchRecord
 from app.main import create_app
 from app.providers.openai_embeddings import (
@@ -39,6 +48,29 @@ TENANT_ID = "tenant-synthetic"
 QUESTION = "How many annual leave days do employees receive?"
 FAKE_API_KEY = "test-api-key-not-a-real-secret"
 GROUNDED_ANSWER = "Employees receive twenty-one working days of annual leave. [S1]"
+
+
+def _principal(
+    *,
+    tenant_key: str = TENANT_ID,
+    permissions: frozenset[PermissionKey] = frozenset({PermissionKey.HR_CHAT_USE}),
+    must_change_password: bool = False,
+) -> Principal:
+    return Principal(
+        identity=UserIdentity(
+            user_id=UUID("20000000-0000-0000-0000-000000000001"),
+            tenant_id=UUID("10000000-0000-0000-0000-000000000001"),
+            tenant_key=tenant_key,
+            department_id=None,
+            normalized_email="employee@example.test",
+            display_name="Synthetic Employee",
+            status=AccountStatus.ACTIVE,
+            authorization_version=1,
+        ),
+        role_keys=frozenset({RoleKey.EMPLOYEE}),
+        permission_keys=permissions,
+        must_change_password=must_change_password,
+    )
 
 
 class _StubEmbeddingProvider:
@@ -119,6 +151,7 @@ def _application(
     llm_provider: object | None = None,
     repository: Mock | None = None,
     settings: Settings | None = None,
+    principal: Principal | None = None,
 ) -> FastAPI:
     """Compose the real application with deterministic collaborators."""
     application = create_app(
@@ -136,6 +169,10 @@ def _application(
         application.dependency_overrides[get_llm_provider] = lambda: llm_provider
     if repository is not None:
         application.dependency_overrides[get_embedding_repository] = lambda: repository
+    authenticated_principal = principal or _principal()
+    application.dependency_overrides[get_current_session] = lambda: SimpleNamespace(
+        resolved=SimpleNamespace(principal=authenticated_principal)
+    )
     return application
 
 
@@ -223,7 +260,7 @@ async def test_internal_identifiers_are_not_exposed() -> None:
     assert record.content_text not in response.text
 
 
-async def test_the_tenant_from_the_request_reaches_retrieval() -> None:
+async def test_the_authenticated_tenant_reaches_retrieval() -> None:
     repository = _repository((_record(),))
     application = _application(
         embedding_provider=_StubEmbeddingProvider(),
@@ -231,10 +268,60 @@ async def test_the_tenant_from_the_request_reaches_retrieval() -> None:
         repository=repository,
     )
 
-    await _ask(application, payload={"question": QUESTION, "tenant_id": "tenant-other"})
+    await _ask(application)
 
-    assert repository.search_similar_chunks.call_args.kwargs["tenant_id"] == "tenant-other"
+    assert repository.search_similar_chunks.call_args.kwargs["tenant_id"] == TENANT_ID
     assert repository.search_similar_chunks.call_args.kwargs["top_k"] == 5
+
+
+async def test_authentication_is_required_before_provider_access() -> None:
+    repository = _repository((_record(),))
+    application = _application(
+        embedding_provider=_StubEmbeddingProvider(),
+        llm_provider=_StubLLMProvider(),
+        repository=repository,
+    )
+
+    def unauthenticated() -> None:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    application.dependency_overrides[get_current_session] = unauthenticated
+
+    response = await _ask(application)
+
+    assert response.status_code == 401
+    repository.search_similar_chunks.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "principal,payload_tenant",
+    [
+        (_principal(must_change_password=True), TENANT_ID),
+        (_principal(permissions=frozenset()), TENANT_ID),
+        (_principal(), "tenant-other"),
+    ],
+)
+async def test_hr_access_denies_restricted_or_cross_tenant_requests(
+    principal: Principal,
+    payload_tenant: str,
+) -> None:
+    repository = _repository((_record(),))
+    application = _application(
+        embedding_provider=_StubEmbeddingProvider(),
+        llm_provider=_StubLLMProvider(),
+        repository=repository,
+        principal=principal,
+    )
+
+    response = await _ask(
+        application,
+        payload={"question": QUESTION, "tenant_id": payload_tenant},
+    )
+
+    assert response.status_code == 403
+    repository.search_similar_chunks.assert_not_called()
 
 
 async def test_no_supporting_evidence_is_a_successful_response() -> None:

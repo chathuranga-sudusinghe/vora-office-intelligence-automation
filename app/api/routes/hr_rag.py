@@ -13,12 +13,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.dependencies import (
+    CurrentSessionContext,
+    get_current_session,
     get_embedding_provider,
     get_embedding_repository,
     get_llm_provider,
 )
 from app.core.logging import get_logger
 from app.core.rate_limit import enforce_rate_limit
+from app.domain.authorization import AccessContext, evaluate_permission
+from app.domain.identity import PermissionKey
 from app.providers.embeddings import EmbeddingProvider
 from app.providers.llm import LLMProvider
 from app.providers.openai_embeddings import (
@@ -39,6 +43,7 @@ INVALID_QUESTION_MESSAGE = "The question could not be answered as submitted."
 ANSWER_SERVICE_MESSAGE = "The answering service could not produce a grounded answer."
 EVIDENCE_STORE_MESSAGE = "The approved HR evidence store is unavailable."
 CONFIGURATION_MESSAGE = "The answering service is not configured."
+AUTHORIZATION_MESSAGE = "You are not authorized to use the HR assistant."
 
 _REQUEST_RETRIEVAL_CODES = frozenset(
     {
@@ -91,6 +96,10 @@ def _fail(
 )
 def ask_hr_question(
     payload: HRAskRequest,
+    session_context: Annotated[
+        CurrentSessionContext,
+        Depends(get_current_session),
+    ],
     embedding_provider: Annotated[EmbeddingProvider, Depends(get_embedding_provider)],
     llm_provider: Annotated[LLMProvider, Depends(get_llm_provider)],
     repository: Annotated[EmbeddingRepository, Depends(get_embedding_repository)],
@@ -104,10 +113,21 @@ def ask_hr_question(
     An answer with no supporting evidence is a normal 200 response carrying
     ``insufficient_evidence``; it is not an error.
     """
+    principal = session_context.resolved.principal
+    permission = evaluate_permission(
+        AccessContext.from_principal(principal),
+        PermissionKey.HR_CHAT_USE,
+    )
+    if not permission.allowed or payload.tenant_id != principal.tenant_key:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=AUTHORIZATION_MESSAGE,
+        )
+
     try:
         answer = answer_hr_question(
             question=payload.question,
-            tenant_id=payload.tenant_id,
+            tenant_id=principal.tenant_key,
             embedding_provider=embedding_provider,
             llm_provider=llm_provider,
             repository=repository,
