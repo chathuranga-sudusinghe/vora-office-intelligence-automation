@@ -7,19 +7,28 @@ application and starts from a clean set of windows.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from types import SimpleNamespace
 from unittest.mock import Mock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
 from app.api.dependencies import (
+    get_current_session,
     get_embedding_provider,
     get_embedding_repository,
     get_llm_provider,
 )
 from app.core.config import Settings
 from app.core.rate_limit import RATE_LIMITED_MESSAGE, RETRY_AFTER_HEADER
+from app.domain.identity import (
+    AccountStatus,
+    PermissionKey,
+    Principal,
+    RoleKey,
+    UserIdentity,
+)
 from app.domain.retrieval import SemanticSearchRecord
 from app.main import create_app
 from app.repositories.embeddings import EmbeddingRepository
@@ -34,6 +43,24 @@ ANSWER = "Employees receive twenty-one working days of annual leave. [S1]"
 VIEWER = "203.0.113.10"
 OTHER_VIEWER = "203.0.113.99"
 CLOUDFRONT_EDGE = "198.51.100.5"
+
+
+def _principal() -> Principal:
+    return Principal(
+        identity=UserIdentity(
+            user_id=UUID("20000000-0000-0000-0000-000000000001"),
+            tenant_id=UUID("10000000-0000-0000-0000-000000000001"),
+            tenant_key=TENANT_ID,
+            department_id=None,
+            normalized_email="employee@example.test",
+            display_name="Synthetic Employee",
+            status=AccountStatus.ACTIVE,
+            authorization_version=1,
+        ),
+        role_keys=frozenset({RoleKey.EMPLOYEE}),
+        permission_keys=frozenset({PermissionKey.HR_CHAT_USE}),
+        must_change_password=False,
+    )
 
 
 class _StubEmbeddingProvider:
@@ -97,6 +124,9 @@ def _application(*, max_requests: int = 5) -> FastAPI:
     application.dependency_overrides[get_embedding_provider] = _StubEmbeddingProvider
     application.dependency_overrides[get_llm_provider] = _StubLLMProvider
     application.dependency_overrides[get_embedding_repository] = lambda: repository
+    application.dependency_overrides[get_current_session] = lambda: SimpleNamespace(
+        resolved=SimpleNamespace(principal=_principal())
+    )
     return application
 
 

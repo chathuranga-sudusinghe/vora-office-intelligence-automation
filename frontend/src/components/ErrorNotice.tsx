@@ -23,6 +23,8 @@ const FAILURE_MESSAGES: Record<HrAskFailureKind, string> = {
     "The HR assistant is temporarily unavailable. Please try again in a few minutes.",
   upstream:
     "The HR assistant could not produce a grounded answer this time. Please try again.",
+  unauthenticated: "Your session has ended. Sign in to continue.",
+  forbidden: "This request was not permitted. Your session remains active.",
   unexpected: "Something went wrong while answering. Please try again.",
 };
 
