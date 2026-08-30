@@ -66,7 +66,7 @@ export function ChatMessage({ turn }: { turn: ChatTurn }) {
       </div>
       <div className="message__body">
         <header className="message__header">
-          <p className="message__role">HR Assistant</p>
+          <p className="message__role">Vora</p>
           {insufficient ? (
             <span className="badge badge--caution">Insufficient evidence</span>
           ) : null}

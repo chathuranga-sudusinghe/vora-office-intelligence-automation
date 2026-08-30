@@ -13,11 +13,10 @@ MAX_TENANT_ID_LENGTH = 120
 class HRAskRequest(BaseModel):
     """One grounded HR question for one tenant.
 
-    ``tenant_id`` is supplied by the caller because the platform has no
-    authentication layer yet, so there is no authenticated principal to derive
-    it from. This is request routing, not authorization: it does not prove the
-    caller may read that tenant's HR content. Authentication must arrive before
-    this endpoint is exposed outside a trusted network.
+    ``tenant_id`` remains in the compatibility request contract and must match
+    the authenticated principal's tenant key. The route rejects mismatches and
+    uses the authenticated principal's tenant scope for retrieval rather than
+    trusting this caller-supplied value as authorization.
 
     ``str_strip_whitespace`` combined with ``min_length`` rejects blank and
     whitespace-only values, matching the HR metadata schema convention.

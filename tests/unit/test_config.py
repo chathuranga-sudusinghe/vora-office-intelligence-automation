@@ -25,6 +25,12 @@ SETTING_NAMES = (
     "DATABASE_POOL_SIZE",
     "DATABASE_CONNECT_TIMEOUT_SECONDS",
     "EMBEDDING_DIMENSION",
+    "SESSION_ABSOLUTE_TTL_SECONDS",
+    "SESSION_LAST_SEEN_UPDATE_INTERVAL_SECONDS",
+    "FAILED_LOGIN_THRESHOLD",
+    "LOCKOUT_DURATION_SECONDS",
+    "AUTH_COOKIE_SECURE",
+    "AUTH_COOKIE_SAMESITE",
     "OPENAI_API_KEY",
     "OPENAI_MODEL",
     "OPENAI_EMBEDDING_MODEL",
@@ -54,6 +60,14 @@ def test_settings_load_safe_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.database_pool_size == 5
     assert settings.database_connect_timeout_seconds == 5
     assert settings.embedding_dimension == 1536
+    assert settings.session_absolute_ttl_seconds == 28800
+    assert settings.session_last_seen_update_interval_seconds == 300
+    assert settings.failed_login_threshold == 5
+    assert settings.lockout_duration_seconds == 900
+    assert settings.effective_auth_cookie_secure is False
+    assert settings.auth_session_cookie_name == "oiap-session"
+    assert settings.auth_cookie_samesite == "lax"
+    assert settings.auth_trusted_origins == frozenset({"http://localhost:3000"})
 
 
 def test_environment_variables_override_defaults(
@@ -73,6 +87,28 @@ def test_environment_variables_override_defaults(
     assert settings.cors_origins == ["https://example.com"]
 
 
+def test_authentication_policy_environment_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_settings_environment(monkeypatch)
+    monkeypatch.setenv("SESSION_ABSOLUTE_TTL_SECONDS", "3600")
+    monkeypatch.setenv("SESSION_LAST_SEEN_UPDATE_INTERVAL_SECONDS", "60")
+    monkeypatch.setenv("FAILED_LOGIN_THRESHOLD", "3")
+    monkeypatch.setenv("LOCKOUT_DURATION_SECONDS", "600")
+    monkeypatch.setenv("AUTH_COOKIE_SECURE", "true")
+    monkeypatch.setenv("AUTH_COOKIE_SAMESITE", "strict")
+
+    settings = get_settings()
+
+    assert settings.session_absolute_ttl_seconds == 3600
+    assert settings.session_last_seen_update_interval_seconds == 60
+    assert settings.failed_login_threshold == 3
+    assert settings.lockout_duration_seconds == 600
+    assert settings.effective_auth_cookie_secure is True
+    assert settings.auth_cookie_samesite == "strict"
+    assert settings.auth_session_cookie_name == "__Host-oiap-session"
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
@@ -82,6 +118,10 @@ def test_environment_variables_override_defaults(
         ("api_prefix", "api/v1"),
         ("cors_origins", ["*"]),
         ("cors_origins", ["https://example.com/path"]),
+        ("session_absolute_ttl_seconds", 299),
+        ("failed_login_threshold", 0),
+        ("lockout_duration_seconds", 0),
+        ("auth_cookie_samesite", "none"),
     ],
 )
 def test_invalid_configuration_fails_clearly(field: str, value: object) -> None:
@@ -100,6 +140,31 @@ def test_settings_cache_can_be_reset_for_environment_overrides(
 
     get_settings.cache_clear()
     assert get_settings().app_env == "test"
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_deployed_environments_always_use_secure_host_cookies(app_env: str) -> None:
+    settings = Settings(
+        app_env=app_env,  # type: ignore[arg-type]
+        cors_origins=["https://app.example.test"],
+    )
+
+    assert settings.effective_auth_cookie_secure is True
+    assert settings.auth_session_cookie_name.startswith("__Host-")
+
+
+@pytest.mark.parametrize("app_env", ["staging", "production"])
+def test_deployed_environments_reject_non_https_origins(app_env: str) -> None:
+    with pytest.raises(ValidationError, match="must use HTTPS"):
+        Settings(
+            app_env=app_env,  # type: ignore[arg-type]
+            cors_origins=["http://app.example.test"],
+        )
+
+
+def test_wildcard_trusted_origin_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="wildcard CORS origins"):
+        Settings(cors_origins=["*"])
 
 
 def test_openai_settings_default_safely_without_a_credential(

@@ -56,6 +56,20 @@ const INSUFFICIENT_ANSWER: HrAskResponse = {
   insufficient_evidence: true,
 };
 
+const CURRENT_USER = {
+  user_id: "00000000-0000-4000-8000-000000000101",
+  tenant_id: "00000000-0000-4000-8000-000000000001",
+  tenant_key: "tenant-synthetic",
+  department_id: null,
+  normalized_email: "employee@example.test",
+  display_name: "Synthetic Employee",
+  account_status: "active" as const,
+  roles: ["employee"],
+  permissions: ["hr_chat.use"],
+  must_change_password: false,
+  authorization_version: 1,
+};
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -66,17 +80,43 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-/** Answer each successive request with the next body in the queue. */
-function mockSequence(...bodies: unknown[]): void {
-  const queue = [...bodies];
+function authAwareFetch(
+  handleHrRequest: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
+): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => jsonResponse(queue.shift() ?? bodies[bodies.length - 1])),
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/me")) {
+        return jsonResponse(CURRENT_USER);
+      }
+      if (url.endsWith("/api/v1/auth/csrf")) {
+        return new Response(null, {
+          status: 204,
+          headers: { "X-CSRF-Token": "csrf-test-token" },
+        });
+      }
+      return handleHrRequest(input, init);
+    }),
+  );
+}
+
+function hrFetchCalls() {
+  return vi
+    .mocked(fetch)
+    .mock.calls.filter(([input]) => String(input).includes("/api/v1/hr/ask"));
+}
+
+/** Answer each successive HR request with the next body in the queue. */
+function mockSequence(...bodies: unknown[]): void {
+  const queue = [...bodies];
+  authAwareFetch(async () =>
+    jsonResponse(queue.shift() ?? bodies[bodies.length - 1]),
   );
 }
 
 function mockStatus(body: unknown, status: number): void {
-  vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(body, status)));
+  authAwareFetch(async () => jsonResponse(body, status));
 }
 
 function composer(): HTMLTextAreaElement {
@@ -89,6 +129,7 @@ function sendButton(): HTMLElement {
 
 async function ask(question: string): Promise<void> {
   const user = userEvent.setup();
+  await screen.findByLabelText(/ask vora/i);
   await user.type(composer(), question);
   await user.click(sendButton());
 }
@@ -96,6 +137,7 @@ async function ask(question: string): Promise<void> {
 beforeEach(() => {
   // jsdom does not implement scrollIntoView.
   Element.prototype.scrollIntoView = vi.fn();
+  authAwareFetch(async () => jsonResponse(LEAVE_ANSWER));
 });
 
 afterEach(() => {
@@ -104,12 +146,11 @@ afterEach(() => {
 });
 
 describe("conversation", () => {
-  it("shows the assistant header and no tenant field", () => {
+  it("shows the assistant header and no tenant field", async () => {
     render(<App />);
 
-    expect(
-      screen.getByRole("heading", { name: "Vora" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("log", { name: /conversation/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Vora" })).toBeInTheDocument();
     expect(screen.queryByLabelText(/tenant id/i)).not.toBeInTheDocument();
   });
 
@@ -120,7 +161,7 @@ describe("conversation", () => {
     await ask("How much leave?");
 
     await screen.findByText(LEAVE_ANSWER_VISIBLE);
-    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    const [, init] = hrFetchCalls()[0] as [RequestInfo | URL, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({
       question: "How much leave?",
       tenant_id: "tenant-synthetic",
@@ -203,6 +244,7 @@ describe("theme preferences", () => {
     setSystemPrefersDark(true);
     render(<App />);
 
+    await screen.findByRole("log", { name: /conversation/i });
     await userEvent.setup().click(screen.getByRole("radio", { name: "Light" }));
 
     expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
@@ -213,6 +255,7 @@ describe("theme preferences", () => {
   it("applies and persists an explicit Dark selection", async () => {
     render(<App />);
 
+    await screen.findByRole("log", { name: /conversation/i });
     await userEvent.setup().click(screen.getByRole("radio", { name: "Dark" }));
 
     expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
@@ -230,11 +273,13 @@ describe("theme preferences", () => {
 
   it("restores a persisted preference on the next mount", async () => {
     const first = render(<App />);
+    await screen.findByRole("log", { name: /conversation/i });
     await userEvent.setup().click(screen.getByRole("radio", { name: "Dark" }));
     first.unmount();
 
     render(<App />);
 
+    await screen.findByRole("log", { name: /conversation/i });
     expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
@@ -434,12 +479,9 @@ describe("evidence and failures", () => {
   });
 
   it("shows a safe message when the backend is unreachable", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        throw new TypeError("Failed to fetch");
-      }),
-    );
+    authAwareFetch(async () => {
+      throw new TypeError("Failed to fetch");
+    });
     render(<App />);
 
     await ask("How much leave?");
@@ -454,6 +496,7 @@ describe("composer", () => {
   it("hides composer guidance and the counter for normal input", async () => {
     render(<App />);
 
+    await screen.findByLabelText(/ask vora/i);
     await userEvent.setup().type(composer(), "How much leave?");
 
     expect(
@@ -462,18 +505,20 @@ describe("composer", () => {
     expect(screen.queryByText(/\d+ \/ 2000/)).not.toBeInTheDocument();
   });
 
-  it("shows the character counter at the 1800-character threshold", () => {
+  it("shows the character counter at the 1800-character threshold", async () => {
     render(<App />);
 
+    await screen.findByLabelText(/ask vora/i);
     fireEvent.change(composer(), { target: { value: "a".repeat(1800) } });
 
     expect(screen.getByRole("status")).toHaveTextContent("1800 / 2000");
     expect(composer()).toHaveAttribute("aria-describedby", "question-limit");
   });
 
-  it("blocks sending and announces an exceeded character limit", () => {
+  it("blocks sending and announces an exceeded character limit", async () => {
     render(<App />);
 
+    await screen.findByLabelText(/ask vora/i);
     fireEvent.change(composer(), {
       target: { value: "a".repeat(MAX_QUESTION_LENGTH + 1) },
     });
@@ -489,12 +534,13 @@ describe("composer", () => {
     mockSequence(LEAVE_ANSWER);
     render(<App />);
 
+    await screen.findByLabelText(/ask vora/i);
     expect(sendButton()).toBeDisabled();
 
     const user = userEvent.setup();
     await user.type(composer(), "   ");
     expect(sendButton()).toBeDisabled();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(hrFetchCalls()).toHaveLength(0);
   });
 
   it("sends on Enter", async () => {
@@ -502,11 +548,12 @@ describe("composer", () => {
     render(<App />);
 
     const user = userEvent.setup();
+    await screen.findByLabelText(/ask vora/i);
     await user.type(composer(), "How much leave?");
     await user.keyboard("{Enter}");
 
     expect(await screen.findByText(LEAVE_ANSWER_VISIBLE)).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(hrFetchCalls()).toHaveLength(1);
   });
 
   it("inserts a newline on Shift+Enter without sending", async () => {
@@ -514,12 +561,13 @@ describe("composer", () => {
     render(<App />);
 
     const user = userEvent.setup();
+    await screen.findByLabelText(/ask vora/i);
     await user.type(composer(), "first line");
     await user.keyboard("{Shift>}{Enter}{/Shift}");
     await user.type(composer(), "second line");
 
     expect(composer().value).toBe("first line\nsecond line");
-    expect(fetch).not.toHaveBeenCalled();
+    expect(hrFetchCalls()).toHaveLength(0);
   });
 
   it("clears the composer after a question is sent", async () => {
@@ -537,13 +585,10 @@ describe("composer", () => {
     const pending = new Promise<void>((resolve) => {
       release = resolve;
     });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        await pending;
-        return jsonResponse(LEAVE_ANSWER);
-      }),
-    );
+    authAwareFetch(async () => {
+      await pending;
+      return jsonResponse(LEAVE_ANSWER);
+    });
     render(<App />);
 
     await ask("How much leave?");
@@ -558,7 +603,7 @@ describe("composer", () => {
     await waitFor(() => {
       expect(screen.getByText(LEAVE_ANSWER_VISIBLE)).toBeInTheDocument();
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(hrFetchCalls()).toHaveLength(1);
   });
 
   it("scrolls to the newest message", async () => {

@@ -6,7 +6,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -51,6 +51,26 @@ class Settings(BaseSettings):
     rate_limit_requests: int = Field(default=5, ge=1, le=10000)
     rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
     rate_limit_trusted_proxy_hops: int = Field(default=1, ge=0, le=8)
+    session_absolute_ttl_seconds: int = Field(
+        default=28800,
+        ge=300,
+        le=2592000,
+    )
+    session_last_seen_update_interval_seconds: int | None = Field(
+        default=300,
+        ge=0,
+        le=86400,
+    )
+    failed_login_threshold: int = Field(default=5, ge=1, le=100)
+    lockout_duration_seconds: int = Field(default=900, ge=1, le=86400)
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: Literal["lax", "strict"] = Field(
+        default="lax",
+        description=(
+            "Lax preserves normal same-site navigation and localhost development "
+            "while synchronizer-token and trusted-origin checks protect unsafe routes."
+        ),
+    )
     openai_api_key: SecretStr | None = None
     openai_model: str = Field(
         default=DEFAULT_OPENAI_MODEL,
@@ -120,6 +140,21 @@ class Settings(BaseSettings):
             raise ValueError("CORS_ORIGINS must not contain duplicates")
         return normalized
 
+    @model_validator(mode="after")
+    def validate_deployed_auth_origins(self) -> Settings:
+        """Require explicit HTTPS browser origins in deployed environments."""
+        if self.app_env in {"staging", "production"}:
+            insecure_origins = [
+                origin
+                for origin in self.cors_origins
+                if urlsplit(origin).scheme != "https"
+            ]
+            if insecure_origins:
+                raise ValueError(
+                    "staging and production CORS_ORIGINS must use HTTPS"
+                )
+        return self
+
     @property
     def database_url_object(self) -> URL:
         """Build the PostgreSQL connection URL from the separate settings.
@@ -149,6 +184,23 @@ class Settings(BaseSettings):
         return SecretStr(
             self.database_url_object.render_as_string(hide_password=False)
         )
+
+    @property
+    def effective_auth_cookie_secure(self) -> bool:
+        """Require secure auth cookies outside local development and tests."""
+        return self.auth_cookie_secure or self.app_env in {"staging", "production"}
+
+    @property
+    def auth_session_cookie_name(self) -> str:
+        """Use the strongest cookie prefix whenever Secure is available."""
+        if self.effective_auth_cookie_secure:
+            return "__Host-oiap-session"
+        return "oiap-session"
+
+    @property
+    def auth_trusted_origins(self) -> frozenset[str]:
+        """Use the validated CORS origins as the CSRF origin allowlist."""
+        return frozenset(self.cors_origins)
 
 
 @lru_cache(maxsize=1)
