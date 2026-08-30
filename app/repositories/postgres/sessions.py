@@ -107,6 +107,41 @@ class PostgresSessionRepository:
         ).mappings().one_or_none()
         return None if row is None else self._to_session_record(row)
 
+    def rotate_csrf_token(
+        self,
+        *,
+        tenant_id: UUID,
+        session_id: UUID,
+        csrf_token_hash: CsrfTokenHash,
+        rotated_at: datetime,
+    ) -> SessionRecord | None:
+        """Atomically replace the digest only while the session remains usable."""
+        try:
+            row = self._session.execute(
+                text(
+                    """
+                    UPDATE auth_sessions
+                    SET csrf_token_hash = :csrf_token_hash
+                    WHERE tenant_id = :tenant_id
+                      AND id = :session_id
+                      AND revoked_at IS NULL
+                      AND expires_at > :rotated_at
+                    RETURNING *
+                    """
+                ),
+                {
+                    "tenant_id": tenant_id,
+                    "session_id": session_id,
+                    "csrf_token_hash": csrf_token_hash.digest,
+                    "rotated_at": rotated_at,
+                },
+            ).mappings().one_or_none()
+        except IntegrityError:
+            raise SessionConflictError(
+                "Session CSRF token could not be rotated"
+            ) from None
+        return None if row is None else self._to_session_record(row)
+
     def update_last_seen(
         self,
         *,

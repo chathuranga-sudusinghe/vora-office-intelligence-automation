@@ -31,6 +31,15 @@ class SessionRepository(Protocol):
         """Resolve a globally unique hash before the caller knows its tenant."""
         ...
 
+    def rotate_csrf_token(
+        self,
+        *,
+        tenant_id: UUID,
+        session_id: UUID,
+        csrf_token_hash: CsrfTokenHash,
+        rotated_at: datetime,
+    ) -> SessionRecord | None: ...
+
     def update_last_seen(
         self,
         *,

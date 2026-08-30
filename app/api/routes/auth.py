@@ -8,12 +8,14 @@ from typing import Annotated, NoReturn
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from app.api.dependencies import (
+    AUTHENTICATION_REQUIRED_MESSAGE,
     CSRF_HEADER_NAME,
     CurrentSessionContext,
     get_authentication_service,
     get_csrf_validated_session,
     get_current_session,
     get_optional_current_session,
+    get_origin_validated_session,
     get_request_settings,
     require_csrf,
 )
@@ -23,6 +25,8 @@ from app.services.authentication import (
     AuthenticatedSession,
     AuthenticationFailure,
     AuthenticationService,
+    InvalidSessionError,
+    RotatedCsrfToken,
 )
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -112,6 +116,33 @@ def logout(
             now=datetime.now(UTC),
         )
     _clear_auth_cookies(response=response, settings=settings)
+
+
+@router.post("/csrf", status_code=status.HTTP_204_NO_CONTENT)
+def rotate_csrf_token(
+    response: Response,
+    authentication: Annotated[
+        AuthenticationService,
+        Depends(get_authentication_service),
+    ],
+    context: Annotated[
+        CurrentSessionContext,
+        Depends(get_origin_validated_session),
+    ],
+) -> None:
+    """Issue a fresh in-memory CSRF token for an authenticated session."""
+    try:
+        rotated: RotatedCsrfToken = authentication.rotate_csrf_token(
+            raw_session_token=context.raw_session_token,
+            now=datetime.now(UTC),
+        )
+    except InvalidSessionError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=AUTHENTICATION_REQUIRED_MESSAGE,
+        ) from None
+    response.headers[CSRF_HEADER_NAME] = rotated.csrf_token
+    response.headers["Cache-Control"] = "no-store"
 
 
 @router.get("/me", response_model=CurrentUserResponse)

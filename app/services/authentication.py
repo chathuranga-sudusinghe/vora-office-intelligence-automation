@@ -93,6 +93,14 @@ class ResolvedPrincipal:
     session: SessionRecord
 
 
+@dataclass(frozen=True, slots=True)
+class RotatedCsrfToken:
+    """Fresh raw CSRF token and its atomically updated session record."""
+
+    csrf_token: str
+    session: SessionRecord
+
+
 class AuthenticationService:
     """Orchestrate local credentials and opaque sessions without HTTP concerns.
 
@@ -204,6 +212,29 @@ class AuthenticationService:
                 last_seen_at=now,
             )
         return ResolvedPrincipal(principal=principal, session=session)
+
+    def rotate_csrf_token(
+        self,
+        *,
+        raw_session_token: str,
+        now: datetime,
+    ) -> RotatedCsrfToken:
+        """Rotate CSRF state for a currently valid opaque session."""
+        self._require_aware(now)
+        session, _ = self._resolve_session_and_principal(
+            raw_session_token=raw_session_token,
+            now=now,
+        )
+        issued = self._token_issuer.issue_tokens()
+        rotated = self._sessions.rotate_csrf_token(
+            tenant_id=session.tenant_id,
+            session_id=session.session_id,
+            csrf_token_hash=issued.csrf_token_hash,
+            rotated_at=now,
+        )
+        if rotated is None:
+            raise InvalidSessionError
+        return RotatedCsrfToken(csrf_token=issued.csrf_token, session=rotated)
 
     def logout(self, *, raw_session_token: str, now: datetime) -> None:
         """Idempotently revoke a known session without disclosing its existence."""

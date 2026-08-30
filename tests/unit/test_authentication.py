@@ -246,6 +246,7 @@ class FakeSessionRepository:
     def __init__(self) -> None:
         self.sessions: dict[bytes, SessionRecord] = {}
         self.created_hash_arguments: list[tuple[SessionTokenHash, CsrfTokenHash]] = []
+        self.rotated_hash_arguments: list[CsrfTokenHash] = []
         self.last_seen_updates = 0
         self.revoke_all_calls = 0
 
@@ -280,6 +281,22 @@ class FakeSessionRepository:
         token_hash: SessionTokenHash,
     ) -> SessionRecord | None:
         return self.sessions.get(token_hash.digest)
+
+    def rotate_csrf_token(
+        self,
+        *,
+        tenant_id: UUID,
+        session_id: UUID,
+        csrf_token_hash: CsrfTokenHash,
+        rotated_at: datetime,
+    ) -> SessionRecord | None:
+        session = self._find(tenant_id=tenant_id, session_id=session_id)
+        if not session.is_active(rotated_at):
+            return None
+        updated = replace(session, csrf_token_hash=csrf_token_hash)
+        self.sessions[updated.token_hash.digest] = updated
+        self.rotated_hash_arguments.append(csrf_token_hash)
+        return updated
 
     def update_last_seen(
         self,
@@ -690,3 +707,22 @@ def test_logout_is_idempotent_and_unknown_tokens_are_indistinguishable() -> None
     )
     assert stored is not None
     assert stored.is_revoked
+
+
+def test_csrf_rotation_passes_only_a_hash_to_the_repository() -> None:
+    identities = FakeIdentityRepository()
+    sessions = FakeSessionRepository()
+    service, _, issuer = _service(identities, sessions)
+    login = _login(service)
+    assert isinstance(login, AuthenticatedSession)
+
+    rotated = service.rotate_csrf_token(
+        raw_session_token=login.session_token,
+        now=NOW + timedelta(minutes=1),
+    )
+
+    assert issuer.issue_count == 2
+    assert rotated.csrf_token == "raw-csrf-token-2"
+    assert sessions.rotated_hash_arguments == [hash_csrf_token(rotated.csrf_token)]
+    assert rotated.csrf_token.encode() != sessions.rotated_hash_arguments[0].digest
+    assert rotated.session.csrf_token_hash == hash_csrf_token(rotated.csrf_token)

@@ -166,6 +166,15 @@ def get_current_session(
     return context
 
 
+def require_trusted_origin(*, request: Request, settings: Settings) -> None:
+    """Require an allowed Origin or Referer for cookie-authenticated writes."""
+    if not _is_trusted_request_origin(request, settings):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=CSRF_FAILURE_MESSAGE,
+        )
+
+
 def require_csrf(
     *,
     request: Request,
@@ -185,11 +194,14 @@ def require_csrf(
         presented_hash.digest,
         context.resolved.session.csrf_token_hash.digest,
     )
-    if not server_hash_matches or not _is_trusted_request_origin(request, settings):
+    if not server_hash_matches:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=CSRF_FAILURE_MESSAGE,
         )
+
+
+    require_trusted_origin(request=request, settings=settings)
 
 
 def _is_trusted_request_origin(request: Request, settings: Settings) -> bool:
@@ -202,6 +214,16 @@ def _is_trusted_request_origin(request: Request, settings: Settings) -> bool:
         parsed = urlsplit(referer)
         presented_origin = f"{parsed.scheme}://{parsed.netloc}"
     return presented_origin.rstrip("/") in settings.auth_trusted_origins
+
+
+def get_origin_validated_session(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_request_settings)],
+    context: Annotated[CurrentSessionContext, Depends(get_current_session)],
+) -> CurrentSessionContext:
+    """Require authentication and trusted origin without a prior CSRF token."""
+    require_trusted_origin(request=request, settings=settings)
+    return context
 
 
 def get_csrf_validated_session(

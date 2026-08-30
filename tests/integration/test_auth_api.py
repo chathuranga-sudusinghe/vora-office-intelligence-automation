@@ -14,6 +14,7 @@ from app.api.dependencies import get_authentication_service
 from app.core.config import Settings
 from app.domain.identity import (
     AccountStatus,
+    CsrfTokenHash,
     PermissionKey,
     Principal,
     RoleKey,
@@ -26,6 +27,7 @@ from app.services.authentication import (
     AuthenticationFailure,
     InvalidSessionError,
     ResolvedPrincipal,
+    RotatedCsrfToken,
 )
 from app.services.tokens import hash_csrf_token, hash_session_token
 
@@ -44,6 +46,7 @@ class _FakeAuthenticationService:
         self.sequence = 0
         self.sessions: dict[str, AuthenticatedSession] = {}
         self.invalid_tokens: set[str] = set()
+        self.rotated_hash_arguments: list[CsrfTokenHash] = []
 
     def authenticate(
         self,
@@ -77,6 +80,34 @@ class _FakeAuthenticationService:
             principal=authenticated.principal,
             session=authenticated.session,
         )
+
+    def rotate_csrf_token(
+        self,
+        *,
+        raw_session_token: str,
+        now: datetime,
+    ) -> RotatedCsrfToken:
+        authenticated = self.sessions.get(raw_session_token)
+        if (
+            authenticated is None
+            or raw_session_token in self.invalid_tokens
+            or not authenticated.session.is_active(now)
+        ):
+            raise InvalidSessionError
+        self.sequence += 1
+        raw_csrf = f"raw-csrf-token-{self.sequence}"
+        csrf_hash = hash_csrf_token(raw_csrf)
+        self.rotated_hash_arguments.append(csrf_hash)
+        updated_session = replace(
+            authenticated.session,
+            csrf_token_hash=csrf_hash,
+        )
+        self.sessions[raw_session_token] = replace(
+            authenticated,
+            csrf_token=raw_csrf,
+            session=updated_session,
+        )
+        return RotatedCsrfToken(csrf_token=raw_csrf, session=updated_session)
 
     def logout(self, *, raw_session_token: str, now: datetime) -> None:
         del now
@@ -584,3 +615,138 @@ async def test_csrf_validation_uses_constant_time_comparisons(
 
     assert response.status_code == 204
     assert len(comparisons) == 1
+
+
+async def test_csrf_bootstrap_rotates_token_without_a_previous_csrf_header(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    _, service, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        old_csrf = login_response.headers["X-CSRF-Token"]
+        response = await client.post(
+            f"{AUTH_PATH}/csrf",
+            headers={"Origin": "http://localhost:3000"},
+        )
+
+    new_csrf = response.headers["X-CSRF-Token"]
+    assert response.status_code == 204
+    assert response.content == b""
+    assert response.headers["Cache-Control"] == "no-store"
+    assert new_csrf != old_csrf
+    assert service.rotated_hash_arguments == [hash_csrf_token(new_csrf)]
+
+
+async def test_csrf_bootstrap_requires_a_valid_session() -> None:
+    application = _application(_FakeAuthenticationService())
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        response = await client.post(
+            f"{AUTH_PATH}/csrf",
+            headers={"Origin": "http://localhost:3000"},
+        )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Authentication required."
+
+
+@pytest.mark.parametrize("invalid_state", ["invalid", "revoked", "expired", "stale"])
+async def test_csrf_bootstrap_rejects_unusable_sessions(invalid_state: str) -> None:
+    settings = Settings(app_env="test")
+    service = _FakeAuthenticationService()
+    application = _application(service, settings=settings)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        await _login(client)
+        raw_session = client.cookies.get(settings.auth_session_cookie_name)
+        assert raw_session is not None
+        service.invalid_tokens.add(raw_session)
+        response = await client.post(
+            f"{AUTH_PATH}/csrf",
+            headers={
+                "Origin": "http://localhost:3000",
+                "X-Test-Session-State": invalid_state,
+            },
+        )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Authentication required."
+
+
+async def test_csrf_bootstrap_rejects_an_unexpected_origin(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    _, _, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        await _login(client)
+        response = await client.post(
+            f"{AUTH_PATH}/csrf",
+            headers={"Origin": "https://unexpected.example.test"},
+        )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["message"] == "CSRF validation failed."
+
+
+async def test_csrf_bootstrap_accepts_configured_production_https_origin() -> None:
+    settings = Settings(
+        app_env="production",
+        cors_origins=["https://app.example.test"],
+    )
+    application = _application(_FakeAuthenticationService(), settings=settings)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="https://testserver",
+    ) as client:
+        await _login(client)
+        response = await client.post(
+            f"{AUTH_PATH}/csrf",
+            headers={"Origin": "https://app.example.test"},
+        )
+
+    assert response.status_code == 204
+    assert response.headers["X-CSRF-Token"]
+
+
+async def test_rotated_csrf_rejects_old_token_and_accepts_new_token(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    _, _, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        old_csrf = login_response.headers["X-CSRF-Token"]
+        bootstrap = await client.post(
+            f"{AUTH_PATH}/csrf",
+            headers={"Origin": "http://localhost:3000"},
+        )
+        new_csrf = bootstrap.headers["X-CSRF-Token"]
+        old_attempt = await client.post(
+            f"{AUTH_PATH}/logout",
+            headers={
+                "Origin": "http://localhost:3000",
+                "X-CSRF-Token": old_csrf,
+            },
+        )
+        new_attempt = await client.post(
+            f"{AUTH_PATH}/logout",
+            headers={
+                "Origin": "http://localhost:3000",
+                "X-CSRF-Token": new_csrf,
+            },
+        )
+
+    assert old_attempt.status_code == 403
+    assert new_attempt.status_code == 204

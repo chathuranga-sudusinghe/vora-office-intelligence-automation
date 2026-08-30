@@ -484,6 +484,16 @@ def test_session_create_lookup_update_and_idempotent_revoke(
     )
     assert updated.last_seen_at == last_seen_at
 
+    rotated_hash = CsrfTokenHash(b"r" * 32)
+    rotated = sessions.rotate_csrf_token(
+        tenant_id=SYNTHETIC_TENANT_ID,
+        session_id=session.session_id,
+        csrf_token_hash=rotated_hash,
+        rotated_at=datetime.now(UTC),
+    )
+    assert rotated is not None
+    assert rotated.csrf_token_hash == rotated_hash
+
     other_tenant_id = _create_tenant(repository_session, f"tenant-{uuid4().hex[:12]}")
     with pytest.raises(SessionRecordNotFoundError):
         sessions.update_last_seen(
@@ -508,6 +518,12 @@ def test_session_create_lookup_update_and_idempotent_revoke(
     assert revoked.revoked_at == revoked_at
     assert repeated.revoked_at == revoked_at
     assert repeated.revocation_reason == "Integration-test logout"
+    assert sessions.rotate_csrf_token(
+        tenant_id=SYNTHETIC_TENANT_ID,
+        session_id=session.session_id,
+        csrf_token_hash=CsrfTokenHash(b"s" * 32),
+        rotated_at=revoked_at + timedelta(minutes=2),
+    ) is None
 
 
 def test_session_revoke_all_and_expired_cleanup(repository_session: Session) -> None:

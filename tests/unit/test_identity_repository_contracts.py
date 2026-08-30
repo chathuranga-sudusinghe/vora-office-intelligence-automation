@@ -80,10 +80,13 @@ def test_pending_user_decision_has_one_explicit_atomic_boundary() -> None:
 def test_session_repository_boundary_uses_hash_value_objects() -> None:
     create_hints = get_type_hints(SessionRepository.create_session)
     lookup_hints = get_type_hints(SessionRepository.get_session_by_token_hash)
+    rotate_hints = get_type_hints(SessionRepository.rotate_csrf_token)
 
     assert create_hints["token_hash"] is SessionTokenHash
     assert create_hints["csrf_token_hash"] is CsrfTokenHash
     assert lookup_hints["token_hash"] is SessionTokenHash
+    assert rotate_hints["csrf_token_hash"] is CsrfTokenHash
+    assert "raw_token" not in signature(SessionRepository.rotate_csrf_token).parameters
     assert "raw_token" not in signature(SessionRepository.create_session).parameters
     assert "raw_token" not in signature(
         SessionRepository.get_session_by_token_hash
@@ -93,6 +96,7 @@ def test_session_repository_boundary_uses_hash_value_objects() -> None:
 def test_session_mutations_are_tenant_scoped() -> None:
     for method_name in (
         "create_session",
+        "rotate_csrf_token",
         "update_last_seen",
         "revoke_session",
         "revoke_all_user_sessions",
