@@ -63,7 +63,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=active_settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST"],
-        allow_headers=["Accept", "Content-Type", "X-Correlation-ID"],
+        allow_headers=[
+            "Accept",
+            "Content-Type",
+            "X-Correlation-ID",
+            "X-CSRF-Token",
+        ],
+        expose_headers=["X-Correlation-ID", "X-CSRF-Token"],
     )
     application.add_middleware(CorrelationIdMiddleware)
     application.include_router(api_router, prefix=active_settings.api_prefix)

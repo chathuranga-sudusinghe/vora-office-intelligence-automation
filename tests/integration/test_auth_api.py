@@ -1,0 +1,586 @@
+"""HTTP contract tests for opaque-session authentication routes."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient, Response
+
+from app.api.dependencies import get_authentication_service
+from app.core.config import Settings
+from app.domain.identity import (
+    AccountStatus,
+    PermissionKey,
+    Principal,
+    RoleKey,
+    SessionRecord,
+    UserIdentity,
+)
+from app.main import create_app
+from app.services.authentication import (
+    AuthenticatedSession,
+    AuthenticationFailure,
+    InvalidSessionError,
+    ResolvedPrincipal,
+)
+from app.services.tokens import hash_csrf_token, hash_session_token
+
+AUTH_PATH = "/api/v1/auth"
+TENANT_ID = UUID("10000000-0000-0000-0000-000000000001")
+USER_ID = UUID("20000000-0000-0000-0000-000000000001")
+PASSWORD = "correct-current-password"
+
+
+class _FakeAuthenticationService:
+    """Stateful service double that keeps HTTP tests database-independent."""
+
+    def __init__(self) -> None:
+        self.principal = _principal()
+        self.password = PASSWORD
+        self.sequence = 0
+        self.sessions: dict[str, AuthenticatedSession] = {}
+        self.invalid_tokens: set[str] = set()
+
+    def authenticate(
+        self,
+        *,
+        tenant_id: UUID,
+        normalized_email: str,
+        plaintext_password: str,
+        now: datetime,
+    ) -> AuthenticationFailure | AuthenticatedSession:
+        del now
+        if (
+            tenant_id != TENANT_ID
+            or normalized_email != self.principal.identity.normalized_email
+            or plaintext_password != self.password
+            or self.principal.status is not AccountStatus.ACTIVE
+        ):
+            return AuthenticationFailure()
+        return self._issue(self.principal)
+
+    def resolve_current_principal(
+        self,
+        *,
+        raw_session_token: str,
+        now: datetime,
+    ) -> ResolvedPrincipal:
+        del now
+        authenticated = self.sessions.get(raw_session_token)
+        if authenticated is None or raw_session_token in self.invalid_tokens:
+            raise InvalidSessionError
+        return ResolvedPrincipal(
+            principal=authenticated.principal,
+            session=authenticated.session,
+        )
+
+    def logout(self, *, raw_session_token: str, now: datetime) -> None:
+        del now
+        self.invalid_tokens.add(raw_session_token)
+
+    def change_password(
+        self,
+        *,
+        raw_session_token: str,
+        current_password: str,
+        new_password: str,
+        now: datetime,
+    ) -> AuthenticationFailure | AuthenticatedSession:
+        del now
+        if current_password != self.password or raw_session_token in self.invalid_tokens:
+            return AuthenticationFailure()
+        self.password = new_password
+        self.invalid_tokens.update(self.sessions)
+        self.principal = replace(
+            self.principal,
+            identity=replace(
+                self.principal.identity,
+                authorization_version=self.principal.authorization_version + 1,
+            ),
+            must_change_password=False,
+        )
+        return self._issue(self.principal)
+
+    def _issue(self, principal: Principal) -> AuthenticatedSession:
+        self.sequence += 1
+        raw_session = f"raw-session-token-{self.sequence}"
+        raw_csrf = f"raw-csrf-token-{self.sequence}"
+        now = datetime.now(UTC)
+        session = SessionRecord(
+            session_id=uuid4(),
+            tenant_id=principal.tenant_id,
+            user_id=principal.user_id,
+            token_hash=hash_session_token(raw_session),
+            csrf_token_hash=hash_csrf_token(raw_csrf),
+            authorization_version=principal.authorization_version,
+            created_at=now,
+            expires_at=now + timedelta(hours=8),
+            last_seen_at=now,
+        )
+        authenticated = AuthenticatedSession(
+            session_token=raw_session,
+            csrf_token=raw_csrf,
+            principal=principal,
+            session=session,
+        )
+        self.sessions[raw_session] = authenticated
+        return authenticated
+
+
+def _principal(
+    *,
+    status: AccountStatus = AccountStatus.ACTIVE,
+    must_change_password: bool = False,
+) -> Principal:
+    return Principal(
+        identity=UserIdentity(
+            user_id=USER_ID,
+            tenant_id=TENANT_ID,
+            tenant_key="tenant-synthetic",
+            department_id=None,
+            normalized_email="employee@example.test",
+            display_name="Synthetic Employee",
+            status=status,
+            authorization_version=1,
+        ),
+        role_keys=frozenset({RoleKey.EMPLOYEE}),
+        permission_keys=frozenset(
+            {PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE}
+        ),
+        must_change_password=must_change_password,
+    )
+
+
+def _application(
+    service: _FakeAuthenticationService,
+    *,
+    settings: Settings | None = None,
+) -> FastAPI:
+    application = create_app(settings or Settings(app_env="test"))
+    application.dependency_overrides[get_authentication_service] = lambda: service
+    return application
+
+
+def _login_payload(**overrides: object) -> dict[str, object]:
+    payload: dict[str, object] = {
+        "tenant_id": str(TENANT_ID),
+        "email": " Employee@Example.Test ",
+        "password": PASSWORD,
+    }
+    payload.update(overrides)
+    return payload
+
+
+async def _login(client: AsyncClient, **overrides: object) -> Response:
+    return await client.post(f"{AUTH_PATH}/login", json=_login_payload(**overrides))
+
+
+def _csrf_header(login_response: Response) -> dict[str, str]:
+    token = login_response.headers.get("X-CSRF-Token")
+    assert token is not None
+    return {"X-CSRF-Token": token}
+
+
+@pytest.fixture
+def auth_setup() -> tuple[Settings, _FakeAuthenticationService, FastAPI]:
+    settings = Settings(app_env="test")
+    service = _FakeAuthenticationService()
+    return settings, service, _application(service, settings=settings)
+
+
+async def test_login_sets_hardened_opaque_cookies_and_returns_safe_principal(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    settings, service, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        response = await _login(client)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "user_id": str(USER_ID),
+        "tenant_id": str(TENANT_ID),
+        "tenant_key": "tenant-synthetic",
+        "department_id": None,
+        "normalized_email": "employee@example.test",
+        "display_name": "Synthetic Employee",
+        "account_status": "active",
+        "roles": ["employee"],
+        "permissions": ["hr_chat.use", "profile.read_own"],
+        "must_change_password": False,
+    }
+    assert PASSWORD not in response.text
+    assert "token_hash" not in response.text
+    assert all(
+        issued.session_token not in response.text
+        and issued.csrf_token not in response.text
+        for issued in service.sessions.values()
+    )
+    cookies = response.headers.get_list("set-cookie")
+    session_cookie = next(
+        value for value in cookies if value.startswith(settings.auth_session_cookie_name)
+    )
+    assert "HttpOnly" in session_cookie
+    assert "Path=/" in session_cookie
+    assert "SameSite=lax" in session_cookie
+    assert f"Max-Age={settings.session_absolute_ttl_seconds}" in session_cookie
+    assert "Domain=" not in session_cookie
+    assert response.headers["X-CSRF-Token"]
+
+
+async def test_secure_environment_uses_host_prefixed_secure_cookies() -> None:
+    settings = Settings(
+        app_env="production",
+        cors_origins=["https://app.example.test"],
+    )
+    application = _application(_FakeAuthenticationService(), settings=settings)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="https://testserver",
+    ) as client:
+        response = await _login(client)
+
+    cookies = response.headers.get_list("set-cookie")
+    assert any(value.startswith("__Host-oiap-session=") for value in cookies)
+    assert any("Secure" in value for value in cookies)
+    assert all("Domain=" not in value for value in cookies)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"password": "wrong-password"},
+        {"email": "unknown@example.test"},
+        {"tenant_id": str(uuid4())},
+    ],
+)
+async def test_login_failures_are_generic(overrides: dict[str, object]) -> None:
+    application = _application(_FakeAuthenticationService())
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        response = await _login(client, **overrides)
+
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Authentication failed."
+    assert "unknown" not in response.text
+    assert "password" not in response.text
+
+
+@pytest.mark.parametrize(
+    "status_value",
+    [AccountStatus.PENDING, AccountStatus.REJECTED, AccountStatus.DISABLED],
+)
+async def test_inactive_accounts_receive_the_same_generic_failure(
+    status_value: AccountStatus,
+) -> None:
+    service = _FakeAuthenticationService()
+    service.principal = _principal(status=status_value)
+    application = _application(service)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        response = await _login(client)
+
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Authentication failed."
+
+
+async def test_malformed_login_returns_common_422_contract() -> None:
+    application = _application(_FakeAuthenticationService())
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        response = await client.post(
+            f"{AUTH_PATH}/login",
+            json={"tenant_id": "not-a-uuid", "email": "x", "password": ""},
+        )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+async def test_me_is_server_resolved_and_ignores_spoofed_authorization_headers(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    _, _, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        assert (await _login(client)).status_code == 200
+        response = await client.get(
+            f"{AUTH_PATH}/me",
+            headers={
+                "X-User-ID": str(uuid4()),
+                "X-Roles": "system_admin",
+                "X-Permissions": "knowledge.document.approve",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["roles"] == ["employee"]
+    assert response.json()["permissions"] == ["hr_chat.use", "profile.read_own"]
+
+
+async def test_me_allows_a_must_change_password_session() -> None:
+    service = _FakeAuthenticationService()
+    service.principal = _principal(must_change_password=True)
+    application = _application(service)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        await _login(client)
+        response = await client.get(f"{AUTH_PATH}/me")
+
+    assert response.status_code == 200
+    assert response.json()["must_change_password"] is True
+
+
+async def test_missing_invalid_and_stale_sessions_return_safe_401(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    settings, service, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        missing = await client.get(f"{AUTH_PATH}/me")
+        client.cookies.set(settings.auth_session_cookie_name, "unknown-token")
+        invalid = await client.get(f"{AUTH_PATH}/me")
+        client.cookies.clear()
+        await _login(client)
+        live_token = client.cookies.get(settings.auth_session_cookie_name)
+        assert live_token is not None
+        service.invalid_tokens.add(live_token)
+        stale = await client.get(f"{AUTH_PATH}/me")
+
+    for response in (missing, invalid, stale):
+        assert response.status_code == 401
+        assert response.json()["error"]["message"] == "Authentication required."
+
+
+@pytest.mark.parametrize("invalid_state", ["expired", "revoked", "stale"])
+async def test_unusable_session_states_share_the_safe_401_contract(
+    invalid_state: str,
+) -> None:
+    service = _FakeAuthenticationService()
+    application = _application(service)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        await _login(client)
+        token = client.cookies.get("oiap-session")
+        assert token is not None
+        service.invalid_tokens.add(token)
+        response = await client.get(
+            f"{AUTH_PATH}/me",
+            headers={"X-Test-Session-State": invalid_state},
+        )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Authentication required."
+
+
+@pytest.mark.parametrize("csrf_mode", ["missing", "wrong_hash"])
+async def test_logout_rejects_invalid_csrf(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+    csrf_mode: str,
+) -> None:
+    settings, _, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        await _login(client)
+        headers: dict[str, str] = {}
+        if csrf_mode == "wrong_hash":
+            headers["X-CSRF-Token"] = "wrong-token"
+        response = await client.post(f"{AUTH_PATH}/logout", headers=headers)
+
+    assert response.status_code == 403
+    assert response.json()["error"]["message"] == "CSRF validation failed."
+
+
+async def test_logout_revokes_session_clears_cookies_and_is_repeatable(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    settings, service, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        token = client.cookies.get(settings.auth_session_cookie_name)
+        assert token is not None
+        response = await client.post(
+            f"{AUTH_PATH}/logout",
+            headers=_csrf_header(login_response),
+        )
+        repeated = await client.post(f"{AUTH_PATH}/logout")
+        me_response = await client.get(f"{AUTH_PATH}/me")
+
+    assert response.status_code == 204
+    assert repeated.status_code == 204
+    assert token in service.invalid_tokens
+    assert me_response.status_code == 401
+    assert all("Max-Age=0" in value for value in response.headers.get_list("set-cookie"))
+
+
+async def test_logout_allows_the_configured_development_origin(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    _, _, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        response = await client.post(
+            f"{AUTH_PATH}/logout",
+            headers={
+                **_csrf_header(login_response),
+                "Origin": "http://localhost:3000",
+            },
+        )
+
+    assert response.status_code == 204
+
+
+async def test_logout_rejects_an_untrusted_browser_origin(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    _, _, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        response = await client.post(
+            f"{AUTH_PATH}/logout",
+            headers={
+                **_csrf_header(login_response),
+                "Origin": "https://untrusted.example.test",
+            },
+        )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["message"] == "CSRF validation failed."
+
+
+async def test_logout_allows_a_configured_production_https_origin() -> None:
+    settings = Settings(
+        app_env="production",
+        cors_origins=["https://app.example.test"],
+    )
+    application = _application(_FakeAuthenticationService(), settings=settings)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="https://testserver",
+    ) as client:
+        login_response = await _login(client)
+        response = await client.post(
+            f"{AUTH_PATH}/logout",
+            headers={
+                **_csrf_header(login_response),
+                "Origin": "https://app.example.test",
+            },
+        )
+
+    assert response.status_code == 204
+
+
+async def test_change_password_requires_csrf_and_rotates_the_session(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    settings, service, application = auth_setup
+    service.principal = _principal(must_change_password=True)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        old_token = client.cookies.get(settings.auth_session_cookie_name)
+        missing_csrf = await client.post(
+            f"{AUTH_PATH}/change-password",
+            json={"current_password": PASSWORD, "new_password": "new-password"},
+        )
+        changed = await client.post(
+            f"{AUTH_PATH}/change-password",
+            json={"current_password": PASSWORD, "new_password": "new-password"},
+            headers=_csrf_header(login_response),
+        )
+        new_token = client.cookies.get(settings.auth_session_cookie_name)
+        me_response = await client.get(f"{AUTH_PATH}/me")
+
+    assert missing_csrf.status_code == 403
+    assert changed.status_code == 200
+    assert changed.json()["must_change_password"] is False
+    assert old_token != new_token
+    assert changed.headers["X-CSRF-Token"] != login_response.headers["X-CSRF-Token"]
+    assert old_token in service.invalid_tokens
+    assert me_response.status_code == 200
+
+
+async def test_wrong_current_password_returns_generic_401_without_rotation(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    settings, _, application = auth_setup
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        old_token = client.cookies.get(settings.auth_session_cookie_name)
+        response = await client.post(
+            f"{AUTH_PATH}/change-password",
+            json={
+                "current_password": "wrong-current-password",
+                "new_password": "new-password",
+            },
+            headers=_csrf_header(login_response),
+        )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Authentication failed."
+    assert client.cookies.get(settings.auth_session_cookie_name) == old_token
+
+
+async def test_csrf_validation_uses_constant_time_comparisons(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app.api.dependencies as dependencies
+
+    settings, _, application = auth_setup
+    original_compare = dependencies.secrets.compare_digest
+    comparisons: list[tuple[object, object]] = []
+
+    def tracked_compare(left: object, right: object) -> bool:
+        comparisons.append((left, right))
+        return original_compare(left, right)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(dependencies.secrets, "compare_digest", tracked_compare)
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        response = await client.post(
+            f"{AUTH_PATH}/logout",
+            headers=_csrf_header(login_response),
+        )
+
+    assert response.status_code == 204
+    assert len(comparisons) == 1
