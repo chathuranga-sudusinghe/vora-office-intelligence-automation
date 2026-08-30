@@ -8,28 +8,33 @@ assistant should answer only from approved source documents, and should show
 which ones it used.
 
 The current focus is an **HR RAG MVP** — a retrieval-augmented generation
-service that answers HR questions strictly from an approved, versioned document
-set, returns validated citations for supported answers, and says so plainly when the
-available sources do not support an answer.
+service exposed through **Vora**, OIAP's user-facing AI assistant. Vora answers
+HR questions strictly from an approved, versioned document set, returns
+validated citations for supported answers, and says so plainly when the
+available sources do not support an answer. **HR Knowledge** is the current
+workspace/module behind that experience.
 
 The longer-term goal is governed office automation: document ingestion with
 human approval, workflow orchestration, and assistive automation that keeps a
 person in the decision loop rather than acting autonomously.
 
-**Current status: a deployed portfolio demo running on AWS.** The assistant is
-publicly reachable through CloudFront and answers real questions against a
-synthetic HR corpus. It is a demonstration system, not an enterprise product:
-there is no authentication, no authorisation, and the HR content is synthetic
-throughout. See [Current Limitations](#current-limitations) for the full list —
-that section is deliberately specific rather than reassuring.
+**Current status: a deployed portfolio demo running on AWS, with an
+authentication and role-based access control (RBAC) foundation implemented in
+this repository.** Vora answers questions against a synthetic HR corpus. The
+current code supports tenant-scoped local login, opaque server-side sessions,
+first-login password change, roles and permissions, and authenticated HR
+assistant access. It remains a demonstration system rather than an enterprise
+product, and the HR content is synthetic throughout. See
+[Current Limitations](#current-limitations) for the deliberate boundaries.
 
 ## Current Milestone
 
-**Deployed public demo on AWS.** The conversational HR assistant runs end to end
-on deployed AWS infrastructure, served from CloudFront and backed by ECS Fargate,
-RDS PostgreSQL with pgvector, and the OpenAI APIs. Deployment is automated:
-merging to `main` builds and ships both the backend image and the frontend
-bundle through GitHub Actions.
+**Authentication/RBAC foundation for the deployed AWS portfolio demo.** Vora's
+grounded HR flow runs end to end on AWS infrastructure served from CloudFront
+and backed by ECS Fargate, RDS PostgreSQL with pgvector, and the OpenAI APIs.
+The current implementation adds authenticated browser access and server-side tenant and
+permission enforcement. Deployment is automated after merge to `main`: GitHub
+Actions builds and ships both the backend image and the frontend bundle.
 
 The grounded answer flow behind it:
 
@@ -77,9 +82,9 @@ message rather than a generic error.
 
 ## Screenshots
 
-### Conversational HR Assistant
+### Vora — HR Knowledge
 
-![OIAP conversational HR assistant](docs/images/oiap-conversational-hr-assistant.png)
+![Vora in the OIAP HR Knowledge workspace](docs/images/oiap-conversational-hr-assistant.png)
 
 The deployed interface, showing a multi-turn conversation, a grounded answer
 with its collapsible **Sources** control, and the explicit insufficient-evidence
@@ -119,10 +124,25 @@ Only features that exist in this repository are listed here.
   messages, and stack traces are never returned to clients.
 - Structured JSON-compatible logging and request correlation IDs
   (`X-Correlation-ID` on every response).
+- Tenant-scoped local authentication using company/tenant identifier, email,
+  and password, with Argon2id password hashing and generic login failures.
+- Opaque server-managed sessions stored as token digests, delivered through an
+  `HttpOnly` browser cookie, with `/auth/me` principal bootstrap and logout.
+- Synchronizer-token CSRF protection with trusted-origin validation for
+  state-changing authenticated requests.
+- Mandatory first-login password change, old-session revocation, and session
+  plus CSRF-token rotation after a successful password change.
+- Server-resolved principals with tenant, account status, roles, and explicit
+  permissions. `/hr/ask` requires `hr_chat.use`, rejects restricted first-login
+  sessions and tenant mismatches, and derives retrieval scope from the
+  authenticated principal.
 
 ### Frontend
 
-- React + Vite + TypeScript conversational interface.
+- React + Vite + TypeScript interface for Vora in the HR Knowledge workspace.
+- Login, existing-session bootstrap, mandatory password-change, security-error,
+  and logout flows. Session cookies remain browser-managed and the CSRF token
+  remains in memory rather than browser storage.
 - Multi-turn transcript held in browser-session state: earlier questions and
   answers stay visible instead of being replaced.
 - Assistant header stays fixed while the transcript scrolls, with the composer
@@ -256,11 +276,12 @@ Request fields:
 | Field | Type | Description |
 |---|---|---|
 | `question` | string | The HR question to answer. Non-empty, length-bounded. |
-| `tenant_id` | string | Identifies whose approved HR content to search. |
+| `tenant_id` | string | Compatibility field that must match the authenticated principal's tenant key. |
 
-`tenant_id` is currently supplied by the caller because there is no
-authentication layer to derive it from. It is request routing, not
-authorization — it does not prove the caller may read that tenant's content.
+The route requires a valid server-side session and the `hr_chat.use`
+permission. Although the compatibility request contract still carries
+`tenant_id`, the backend does not trust it as authority: a mismatch is rejected,
+and repository retrieval uses the authenticated principal's tenant key.
 
 Response fields:
 
@@ -353,6 +374,22 @@ Edit `.env` for local development: set `DB_HOST`, `DB_PORT`, `DB_NAME`,
 `DB_USER`, and `DB_PASSWORD` for your local database and, if you intend to use
 the real providers, set `OPENAI_API_KEY`. Never commit `.env`.
 
+After applying migrations, provision the deterministic synthetic development
+identity with a one-time password supplied only through the environment:
+
+```bash
+read -rsp "Synthetic bootstrap password: " OIAP_DEV_BOOTSTRAP_PASSWORD && echo
+export APP_ENV=development OIAP_DEV_BOOTSTRAP_PASSWORD
+python -m scripts.bootstrap_dev_identity
+unset OIAP_DEV_BOOTSTRAP_PASSWORD
+```
+
+This command is intentionally limited to `development` or `test`, refuses
+suspicious staging/production and AWS RDS targets, creates no production user,
+stores only an Argon2id hash, and forces a password change at first login. It
+prints the synthetic company identifier and email but never prints the
+password. Do not reuse a real password or commit it to a file.
+
 ### Frontend
 
 ```bash
@@ -425,6 +462,11 @@ Available endpoints:
 
 - `GET /api/v1/health`
 - `GET /api/v1/ready`
+- `POST /api/v1/auth/login`
+- `GET /api/v1/auth/me`
+- `POST /api/v1/auth/csrf`
+- `POST /api/v1/auth/change-password`
+- `POST /api/v1/auth/logout`
 - `POST /api/v1/hr/ask`
 
 The API accepts a safe `X-Correlation-ID` request header or generates one.
@@ -484,9 +526,6 @@ release — but **frontend linting and unit tests are not yet wired into any
 workflow** and must be run locally before opening a pull request. Adding a
 frontend CI job is the next obvious gap to close.
 
-Latest local frontend run: `oxlint` 0 warnings and 0 errors, `tsc -b` passing,
-25 Vitest tests passing, and a successful production build.
-
 ## Configuration
 
 Backend settings are read from the environment, or from `.env` in local
@@ -512,6 +551,12 @@ fail with a clear error.
 | `RATE_LIMIT_REQUESTS` | `5` | Requests allowed per client per window on `/hr/ask`, 1–10000 |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window length in seconds, 1–3600 |
 | `RATE_LIMIT_TRUSTED_PROXY_HOPS` | `1` | Proxies appending to `X-Forwarded-For` in front of the app (CloudFront + ALB = 1) |
+| `SESSION_ABSOLUTE_TTL_SECONDS` | `28800` | Absolute opaque-session lifetime in seconds |
+| `SESSION_LAST_SEEN_UPDATE_INTERVAL_SECONDS` | `300` | Minimum interval between persisted session last-seen updates; may be unset |
+| `FAILED_LOGIN_THRESHOLD` | `5` | Failed local login attempts before temporary credential lockout |
+| `LOCKOUT_DURATION_SECONDS` | `900` | Credential lockout duration in seconds |
+| `AUTH_COOKIE_SECURE` | `false` locally | Enables a Secure session cookie; staging and production force this on |
+| `AUTH_COOKIE_SAMESITE` | `lax` | Session-cookie SameSite policy (`lax` or `strict`) |
 | `OPENAI_API_KEY` | unset | Required only for the real OpenAI providers; handled as a secret |
 | `OPENAI_MODEL` | `gpt-5-mini` | Model used for grounded generation |
 | `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Model used for embeddings |
@@ -542,20 +587,23 @@ configuration.
 This section is intentionally direct. OIAP is a deployed **demonstration**, not
 an enterprise production system, and the list below is the honest reason why.
 
-- **No authentication.** There is no login, token, session, or API key check on
-  any endpoint.
-- **`tenant_id` is request-supplied.** The caller states which tenant's content
-  to search, and nothing verifies that claim.
-- **No production tenant enforcement.** Tenant isolation is a query filter, not
-  a security boundary backed by an authenticated identity.
+- **Local credentials only.** Authentication is implemented, but there is no
+  enterprise identity provider, single sign-on, account recovery, or production
+  user-provisioning workflow yet. The repository-supported bootstrap identity
+  is synthetic and restricted to development/test environments.
+- **Compatibility tenant field remains.** `/hr/ask` still accepts `tenant_id`
+  in the request body, but rejects mismatches and derives retrieval scope from
+  the authenticated principal. Removing the redundant client field is future
+  contract cleanup.
+- **RBAC scope is currently narrow.** Roles and permissions are persisted and
+  `hr_chat.use` is enforced for the HR assistant, but per-document access rules
+  and administrative user/approval APIs are not implemented.
 - **Rate limiting is in-process only.** `/hr/ask` allows 5 requests per client
   per minute, but the counters live in each application instance, so N running
   tasks permit N times that rate and every deployment resets the windows. It is
   a cost control against casual abuse and runaway clients, not a distributed
   production limiter; that needs shared storage or an edge WAF rate rule. There
   is still no spend quota on the OpenAI account itself.
-- **No authorisation.** There are no roles, permissions, or per-document access
-  rules. Any caller who can reach the endpoint can query the whole corpus.
 - **Conversation lives in the browser only.** The transcript is React state for
   the current session. It is lost on refresh, is not stored server-side, and is
   never sent back to the API — each question is answered independently, with no
@@ -586,16 +634,20 @@ Delivered:
 3. CI/CD continuous deployment.
 4. Public-demo rate limiting.
 5. Conversational chat interface.
+6. Local authentication, opaque sessions, CSRF protection, first-login password
+   change, roles and permissions, and authenticated tenant enforcement for the
+   HR assistant.
 
 Planned, without committed dates:
 
-6. Frontend CI job covering lint and unit tests.
-7. Authentication and enforced tenant isolation.
-8. Shared or edge-level rate limiting, plus an OpenAI spend quota.
-9. LangGraph orchestration.
-10. MCP integration.
-11. Human-in-the-loop approval workflows.
-12. Broader office automation modules.
+7. Frontend CI job covering lint and unit tests.
+8. Enterprise identity integration, governed production user provisioning,
+   recovery, and broader authorization policies.
+9. Shared or edge-level rate limiting, plus an OpenAI spend quota.
+10. LangGraph orchestration.
+11. MCP integration.
+12. Human-in-the-loop approval workflows.
+13. Broader office automation modules.
 
 ## Data and Security
 
@@ -614,6 +666,11 @@ entering retrieval. Raw documents must never be sent directly to embeddings.
 - Synthetic-data rules: [docs/synthetic-data-policy.md](docs/synthetic-data-policy.md)
 - No secrets, credentials, keys, or tokens are committed to Git; configuration
   is supplied through the environment.
+- Local passwords are Argon2id-hashed. Browser sessions are opaque and
+  server-managed; persisted session and CSRF values are SHA-256 digests rather
+  than raw tokens. Authentication and `hr_chat.use` authorization are enforced
+  before HR retrieval, but this foundation has not been security-tested as a
+  production identity system.
 
 ## AI Usage
 
