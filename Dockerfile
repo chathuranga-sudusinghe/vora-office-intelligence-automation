@@ -12,6 +12,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY scripts/provision_production_demo_identity.py ./scripts/provision_production_demo_identity.py
+COPY scripts/reset_production_demo_password.py ./scripts/reset_production_demo_password.py
 COPY migrations ./migrations
 COPY alembic.ini .
 
