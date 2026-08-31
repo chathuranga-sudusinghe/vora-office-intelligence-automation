@@ -44,22 +44,44 @@ jobs:
       - name: Log in to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push backend image
+      - name: Reuse or build and push backend image
         id: image
         run: |
           set -euo pipefail
           IMAGE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}:${GITHUB_SHA}"
+          LOOKUP_ERROR="$(mktemp)"
 
-          docker build \
-            --platform linux/amd64 \
-            --file Dockerfile \
-            --tag "${IMAGE_URI}" \
-            .
+          set +e
+          aws ecr describe-images \
+            --repository-name "${ECR_REPOSITORY}" \
+            --image-ids "imageTag=${GITHUB_SHA}" \
+            --query 'imageDetails[0].imageDigest' \
+            --output text \
+            > /dev/null 2> "${LOOKUP_ERROR}"
+          LOOKUP_STATUS=$?
+          set -e
 
-          docker push "${IMAGE_URI}"
+          if [ "${LOOKUP_STATUS}" -eq 0 ]; then
+            rm -f "${LOOKUP_ERROR}"
+            echo "Reusing existing immutable image ${IMAGE_URI}"
+          elif grep -q 'ImageNotFoundException' "${LOOKUP_ERROR}"; then
+            rm -f "${LOOKUP_ERROR}"
+
+            docker build \
+              --platform linux/amd64 \
+              --file Dockerfile \
+              --tag "${IMAGE_URI}" \
+              .
+
+            docker push "${IMAGE_URI}"
+            echo "Pushed ${IMAGE_URI}"
+          else
+            cat "${LOOKUP_ERROR}" >&2
+            rm -f "${LOOKUP_ERROR}"
+            exit "${LOOKUP_STATUS}"
+          fi
 
           echo "uri=${IMAGE_URI}" >> "${GITHUB_OUTPUT}"
-          echo "Pushed ${IMAGE_URI}"
 
       - name: Resolve the task definition the service is running
         id: current
