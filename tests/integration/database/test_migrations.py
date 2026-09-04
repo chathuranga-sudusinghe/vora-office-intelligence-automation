@@ -15,6 +15,7 @@ EXPECTED_TABLES = {
     "documents",
     "embedding_sets",
     "embeddings",
+    "identity_otp_challenges",
     "permissions",
     "role_permissions",
     "roles",

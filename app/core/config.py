@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     )
     failed_login_threshold: int = Field(default=5, ge=1, le=100)
     lockout_duration_seconds: int = Field(default=900, ge=1, le=86400)
+    otp_hashing_key: SecretStr | None = Field(
+        default=None,
+        description="Server-side OTP HMAC key; required when OTP challenges are enabled.",
+    )
+    otp_max_attempts: int = Field(default=5, ge=1, le=100)
     auth_cookie_secure: bool = False
     auth_cookie_samesite: Literal["lax", "strict"] = Field(
         default="lax",
