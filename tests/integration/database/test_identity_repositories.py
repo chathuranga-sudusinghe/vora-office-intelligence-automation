@@ -360,7 +360,7 @@ def test_approved_pending_user_decision_persists_one_atomic_outcome(
         approved_role_keys=(RoleKey.EMPLOYEE, RoleKey.USER_MANAGER),
     )
 
-    assert outcome.identity.status is AccountStatus.ACTIVE
+    assert outcome.identity.status is AccountStatus.PENDING
     assert {assignment.role_key for assignment in outcome.role_assignments} == {
         RoleKey.EMPLOYEE,
         RoleKey.USER_MANAGER,

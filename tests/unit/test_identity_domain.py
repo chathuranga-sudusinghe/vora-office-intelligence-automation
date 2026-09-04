@@ -202,17 +202,17 @@ def test_user_approval_outcome_requires_consistent_atomic_records() -> None:
     )
 
     outcome = UserApprovalOutcome(
-        identity=make_identity(AccountStatus.ACTIVE),
+        identity=make_identity(AccountStatus.PENDING),
         decision=decision,
         role_assignments=(assignment,),
     )
 
-    assert outcome.identity.status is AccountStatus.ACTIVE
+    assert outcome.identity.status is AccountStatus.PENDING
     assert outcome.role_assignments == (assignment,)
 
-    with pytest.raises(ValueError, match="approved user must be active"):
+    with pytest.raises(ValueError, match="approved user must remain pending"):
         UserApprovalOutcome(
-            identity=make_identity(AccountStatus.PENDING),
+            identity=make_identity(AccountStatus.ACTIVE),
             decision=decision,
             role_assignments=(),
         )
