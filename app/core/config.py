@@ -68,6 +68,7 @@ class Settings(BaseSettings):
         description="Server-side OTP HMAC key; required when OTP challenges are enabled.",
     )
     otp_max_attempts: int = Field(default=5, ge=1, le=100)
+    activation_continuation_ttl_seconds: int = Field(default=600, ge=60, le=3600)
     auth_cookie_secure: bool = False
     auth_cookie_samesite: Literal["lax", "strict"] = Field(
         default="lax",

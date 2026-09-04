@@ -39,6 +39,32 @@ class PostgresIdentityChallengeRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
+    def get_current_challenge(
+        self,
+        *,
+        tenant_id: UUID,
+        user_id: UUID,
+        purpose: OtpChallengePurpose,
+    ) -> OtpChallenge | None:
+        row = (
+            self._session.execute(
+                text(
+                    f"{_CHALLENGE_SELECT} "
+                    "WHERE tenant_id = :tenant_id AND user_id = :user_id "
+                    "AND purpose = :purpose AND consumed_at IS NULL "
+                    "AND superseded_at IS NULL"
+                ),
+                {
+                    "tenant_id": tenant_id,
+                    "user_id": user_id,
+                    "purpose": purpose.value,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
+        return None if row is None else self._to_challenge(row)
+
     def create_challenge(
         self,
         *,

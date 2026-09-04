@@ -5,6 +5,7 @@ from alembic.config import Config
 from sqlalchemy import Engine, inspect, text
 
 EXPECTED_TABLES = {
+    "activation_continuations",
     "alembic_version",
     "approval_decisions",
     "auth_sessions",

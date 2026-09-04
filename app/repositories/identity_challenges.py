@@ -15,6 +15,14 @@ from app.domain.identity_challenges import (
 
 
 class IdentityChallengeRepository(Protocol):
+    def get_current_challenge(
+        self,
+        *,
+        tenant_id: UUID,
+        user_id: UUID,
+        purpose: OtpChallengePurpose,
+    ) -> OtpChallenge | None: ...
+
     def create_challenge(
         self,
         *,
