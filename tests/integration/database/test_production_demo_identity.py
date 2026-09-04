@@ -12,6 +12,7 @@ from app.services.production_demo_identity import (
     DEMO_USER_EMAIL,
     DEMO_USER_ID,
     PRODUCTION_CONFIRMATION,
+    REQUIRED_MIGRATION_REVISION,
     ProductionDemoProvisioningError,
     provision_production_demo_identity,
 )
@@ -83,10 +84,8 @@ def test_refuses_schema_revision_mismatch(migrated_engine: Engine) -> None:
         with pytest.raises(ProductionDemoProvisioningError, match="migration revision"):
             _provision(session, settings, "schema-mismatch")
         session.execute(
-            text(
-                "UPDATE alembic_version "
-                "SET version_num = '0002_identity_rbac_foundation'"
-            )
+            text("UPDATE alembic_version SET version_num = :revision"),
+            {"revision": REQUIRED_MIGRATION_REVISION},
         )
 
 
