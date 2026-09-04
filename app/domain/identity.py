@@ -332,8 +332,8 @@ class UserApprovalOutcome:
             raise ValueError("approval outcome must describe the target user")
 
         if self.decision.decision is UserApprovalDecisionType.APPROVED:
-            if self.identity.status is not AccountStatus.ACTIVE:
-                raise ValueError("an approved user must be active")
+            if self.identity.status is not AccountStatus.PENDING:
+                raise ValueError("an approved user must remain pending activation")
         elif self.identity.status is not AccountStatus.REJECTED:
             raise ValueError("a rejected user must have rejected status")
 

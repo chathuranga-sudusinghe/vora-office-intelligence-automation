@@ -497,6 +497,23 @@ class PostgresIdentityRepository:
                     raise InvalidIdentityTransitionError(
                         "Only a pending user can receive a terminal decision"
                     )
+                decision_exists = self._session.execute(
+                    text(
+                        """
+                        SELECT 1 FROM user_approval_decisions
+                        WHERE tenant_id = :tenant_id
+                          AND target_user_id = :target_user_id
+                        """
+                    ),
+                    {
+                        "tenant_id": tenant_id,
+                        "target_user_id": target_user_id,
+                    },
+                ).scalar_one_or_none()
+                if decision_exists is not None:
+                    raise InvalidIdentityTransitionError(
+                        "User has already received a terminal decision"
+                    )
 
                 decision_row = self._session.execute(
                     text(
@@ -537,7 +554,7 @@ class PostgresIdentityRepository:
                 ).mappings().one()
 
                 new_status = (
-                    AccountStatus.ACTIVE
+                    AccountStatus.PENDING
                     if decision is UserApprovalDecisionType.APPROVED
                     else AccountStatus.REJECTED
                 )

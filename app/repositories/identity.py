@@ -130,8 +130,8 @@ class IdentityRepository(Protocol):
         """Persist one pending-user decision and its effects atomically.
 
         The implementation must lock and require the target to be pending, then
-        persist the terminal decision, transition the account to ``active`` or
-        ``rejected``, and create approved role assignments only for an approval.
+        persist the terminal decision, retain ``pending`` after approval or
+        transition to ``rejected``, and create role assignments only for approval.
         Every write must commit or roll back together. The service remains
         responsible for permission and scope checks, separation of duties, and
         selecting any approved roles.
