@@ -13,6 +13,7 @@ from app.services.production_demo_identity import (
     DEMO_TENANT_ID,
     DEMO_USER_ID,
     PRODUCTION_CONFIRMATION,
+    REQUIRED_MIGRATION_REVISION,
     provision_production_demo_identity,
 )
 from app.services.production_demo_password_reset import (
@@ -158,8 +159,6 @@ def test_reset_refuses_schema_mismatch(migrated_engine: Engine) -> None:
         with pytest.raises(ProductionDemoPasswordResetError, match="migration revision"):
             _reset(session, settings, now=datetime.now(UTC))
         session.execute(
-            text(
-                "UPDATE alembic_version "
-                "SET version_num = '0002_identity_rbac_foundation'"
-            )
+            text("UPDATE alembic_version SET version_num = :revision"),
+            {"revision": REQUIRED_MIGRATION_REVISION},
         )
