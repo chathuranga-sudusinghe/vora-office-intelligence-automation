@@ -4,24 +4,28 @@ import { ThemeSelector } from "./ThemeSelector";
 
 interface AuthFrameProps {
   title: string;
+  showBrand?: boolean;
   subtitle: string;
   preference: ThemePreference;
   onThemeChange: (preference: ThemePreference) => void;
   children: ReactNode;
 }
 
-function AuthFrame({ title, subtitle, preference, onThemeChange, children }: AuthFrameProps) {
+function AuthFrame({ title, showBrand = true, subtitle, preference, onThemeChange, children }: AuthFrameProps) {
   return (
     <main className="auth-shell">
       <header className="auth-shell__topbar">
         <div className="brand">
-          <span className="brand__mark" aria-hidden="true">O</span>
-          <span className="brand__text"><strong>OIAP</strong><small>Intelligence workspace</small></span>
+          <img className="brand__mark" src="/brand/vora-v.png" alt="Vora Technologies" width="248" height="250" />
+          <span className="brand__text">
+            <span className="brand__heading"><strong>OIAP</strong>{" "}<span className="brand__descriptor">Intelligence workspace</span></span>
+            <small>Powered by Vora</small>
+          </span>
         </div>
         <ThemeSelector preference={preference} onChange={onThemeChange} />
       </header>
       <section className="auth-card" aria-labelledby="auth-title">
-        <div className="auth-card__brand" aria-hidden="true">✦</div>
+        {showBrand ? <img className="auth-card__brand" src="/brand/vora-v.png" alt="" width="248" height="250" /> : null}
         <h1 id="auth-title">{title}</h1>
         <p className="auth-card__subtitle">{subtitle}</p>
         {children}
@@ -50,7 +54,13 @@ export function LoginView({ preference, onThemeChange, isSubmitting, error, onLo
   }
 
   return (
-    <AuthFrame title="Sign in to Vora" subtitle="AI Assistant" preference={preference} onThemeChange={onThemeChange}>
+    <AuthFrame
+      title="Sign in to Vora"
+      showBrand={false}
+      subtitle="AI Assistant"
+      preference={preference}
+      onThemeChange={onThemeChange}
+    >
       <form className="auth-form" onSubmit={submit}>
         {error === null ? null : (
           <p className="auth-form__error" role="alert">
