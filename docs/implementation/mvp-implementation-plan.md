@@ -123,8 +123,7 @@ office-intelligence-automation-platform-oiap/
 ├── docs/                       # Architecture, ADRs, framework evidence, operations, and guides
 ├── docker-compose.yml          # Local/controlled demo topology, added only in Phase 8
 ├── .env.example                # Non-secret typed configuration names and safe examples
-├── requirements.txt
-└── requirements-dev.txt
+└── pyproject.toml  # runtime dependencies and the dev extra
 ```
 
 Dependency direction is inward: `api`, workflows, repositories, and providers may depend on domain/application contracts; domain types must not import FastAPI, LangGraph, PostgreSQL, pgvector, or vendor SDKs. The composition root selects concrete adapters. PostgreSQL and pgvector remain a single persistence service, while the `VectorStore` contract prevents storage-specific behavior from entering business logic.

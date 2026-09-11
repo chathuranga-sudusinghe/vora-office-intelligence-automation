@@ -7,11 +7,11 @@ WORKDIR /app
 
 RUN useradd --create-home --uid 10001 appuser
 
-COPY requirements.txt .
-
-RUN pip install --no-cache-dir -r requirements.txt
-
+COPY pyproject.toml .
 COPY app ./app
+
+# Install the application and runtime dependencies only (no dev extra).
+RUN python -m pip install --no-cache-dir .
 COPY scripts/provision_production_demo_identity.py ./scripts/provision_production_demo_identity.py
 COPY scripts/reset_production_demo_password.py ./scripts/reset_production_demo_password.py
 COPY migrations ./migrations

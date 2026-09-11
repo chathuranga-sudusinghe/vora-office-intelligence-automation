@@ -1,0 +1,112 @@
+name: Deploy frontend
+
+on:
+  workflow_call:
+
+concurrency:
+  group: cd-production-oiap-frontend
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  deploy-frontend:
+    name: Build and deploy frontend to S3 and CloudFront
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      FRONTEND_BUCKET: oiap-frontend-543828674554
+      CLOUDFRONT_DISTRIBUTION_ID: E34DYZI9KL86U2
+      CLOUDFRONT_URL: https://d2d2u4ttuwfwlz.cloudfront.net
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::543828674554:role/oiap-github-actions-deploy-role
+          role-session-name: oiap-cd-frontend-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build the production bundle
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ${{ env.CLOUDFRONT_URL }}
+        run: |
+          set -euo pipefail
+          npm run build
+
+      - name: Verify the build output
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          if [ ! -f dist/index.html ]; then
+            echo "::error::frontend/dist/index.html was not produced by the build"
+            exit 1
+          fi
+
+          # Vite inlines VITE_API_BASE_URL at build time. If it were missing the
+          # bundle would silently fall back to http://localhost:8000 and every
+          # browser request would fail without reaching AWS.
+          if ! grep -rq "${CLOUDFRONT_URL}" dist; then
+            echo "::error::${CLOUDFRONT_URL} was not inlined into the bundle"
+            exit 1
+          fi
+
+          echo "Build output:"
+          ls -1 dist
+
+      - name: Deploy the bundle to S3
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          aws s3 sync dist "s3://${FRONTEND_BUCKET}" --delete
+
+      - name: Invalidate the CloudFront distribution
+        id: invalidation
+        run: |
+          set -euo pipefail
+          INVALIDATION_ID="$(
+            aws cloudfront create-invalidation \
+              --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
+              --paths '/*' \
+              --query 'Invalidation.Id' \
+              --output text
+          )"
+          echo "id=${INVALIDATION_ID}" >> "${GITHUB_OUTPUT}"
+          echo "Created invalidation ${INVALIDATION_ID}"
+
+      - name: Summarise the frontend deployment
+        if: success()
+        run: |
+          {
+            echo "### Frontend deployed"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| S3 bucket | \`${FRONTEND_BUCKET}\` |"
+            echo "| CloudFront distribution | \`${CLOUDFRONT_DISTRIBUTION_ID}\` |"
+            echo "| Public URL | ${CLOUDFRONT_URL} |"
+            echo "| Invalidation | \`${{ steps.invalidation.outputs.id }}\` |"
+          } >> "${GITHUB_STEP_SUMMARY}"

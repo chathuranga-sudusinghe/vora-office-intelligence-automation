@@ -22,7 +22,6 @@ tests
 docs
 data
 
-requirements-dev.txt
 **/*.md
 
 .vscode
@@ -31,3 +30,7 @@ requirements-dev.txt
 **/*.log
 **/.DS_Store
 **/Thumbs.db
+
+build/
+dist/
+*.egg-info/
