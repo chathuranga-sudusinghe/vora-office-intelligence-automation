@@ -96,10 +96,10 @@ export function AssistantApp({ preference, onThemeChange }: AssistantAppProps) {
     <div className="app-shell">
       <aside className="sidebar" aria-label="OIAP workspace">
         <div className="brand">
-          <span className="brand__mark" aria-hidden="true">O</span>
+          <img className="brand__mark" src="/brand/vora-v.png" alt="Vora Technologies" width="248" height="250" />
           <span className="brand__text">
-            <strong>OIAP</strong>
-            <small>Intelligence workspace</small>
+            <span className="brand__heading"><strong>OIAP</strong>{" "}<span className="brand__descriptor">Intelligence workspace</span></span>
+            <small>Powered by Vora</small>
           </span>
         </div>
 
