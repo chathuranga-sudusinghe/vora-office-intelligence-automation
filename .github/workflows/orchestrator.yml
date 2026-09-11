@@ -1,0 +1,80 @@
+name: OIAP orchestration
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.scope.outputs.backend }}
+      frontend: ${{ steps.scope.outputs.frontend }}
+      rag: ${{ steps.scope.outputs.rag }}
+      deploy_backend: ${{ steps.scope.outputs.deploy_backend }}
+      deploy_frontend: ${{ steps.scope.outputs.deploy_frontend }}
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Classify the complete Git diff
+        id: scope
+        run: python3 .github/scripts/ci_scope.py
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/_backend-ci.yml
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/_frontend-ci.yml
+
+  rag:
+    needs: changes
+    if: needs.changes.outputs.rag == 'true'
+    uses: ./.github/workflows/_rag-ci.yml
+
+  quality-gate:
+    name: quality-gate
+    needs: [changes, backend, frontend, rag]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Require success from every selected workflow
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/scripts/ci_scope.py --quality-gate
+
+  deploy-backend:
+    needs: [changes, quality-gate]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.quality-gate.result == 'success' &&
+      needs.changes.outputs.deploy_backend == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/_deploy-backend.yml
+
+  deploy-frontend:
+    needs: [changes, quality-gate]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.quality-gate.result == 'success' &&
+      needs.changes.outputs.deploy_frontend == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/_deploy-frontend.yml
