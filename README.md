@@ -350,7 +350,7 @@ Commands below are for Linux or WSL, run from the repository root.
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements-dev.txt
+python -m pip install -e ".[dev]"
 cp .env.example .env
 ```
 
@@ -491,24 +491,65 @@ npm run typecheck
 npm run build
 ```
 
-### What runs where
+### CI/CD orchestration
 
-| Check | Pull request CI | Deploy (merge to `main`) | Local |
-|---|---|---|---|
-| `ruff check .` | yes | — | yes |
-| `mypy app` | yes | — | yes |
-| `pytest` (non-database) | yes | — | yes |
-| `pytest` (full, PostgreSQL + pgvector) | yes, for PRs targeting `main` | — | yes |
-| `tsc -b` (frontend types) | — | yes, via `npm run build` | yes |
-| `npm run build` | — | yes | yes |
-| `oxlint` | — | — | yes |
-| `npm test` (Vitest) | — | — | yes |
+`pyproject.toml` is the Python dependency source of truth. Runtime and dev pins
+are unchanged. Use `python -m pip install -e ".[dev]"` for development/CI;
+`python -m pip install .` installs runtime dependencies only. The Docker image
+uses the latter and packages only `app`, while retaining its existing migration
+and operational-script copies.
 
-Backend CI runs on pull requests to `dev` and `main`. The frontend is type
-checked and built during deployment, so a type error or a broken build blocks a
-release — but **frontend linting and unit tests are not yet wired into any
-workflow** and must be run locally before opening a pull request. Adding a
-frontend CI job is the next obvious gap to close.
+`.github/workflows/orchestrator.yml` is the sole entry point: PRs to `dev`/`main`
+and pushes to `main`. Five `workflow_call` workflows own implementation:
+
+| Workflow | Responsibility |
+|---|---|
+| `_backend-ci.yml` | Ruff, MyPy, all non-database tests, non-RAG database tests (including Alembic upgrade/downgrade), Docker build |
+| `_frontend-ci.yml` | npm ci, lint, typecheck, tests, production build |
+| `_rag-ci.yml` | Database `test_hr_*.py`: deterministic retrieval, citations, grounding and evaluation |
+| `_deploy-backend.yml` | Existing immutable SHA image reuse/build and ECS image-only rollout |
+| `_deploy-frontend.yml` | Existing production build, S3 sync and CloudFront invalidation |
+
+Backend and RAG database jobs each use their own disposable PostgreSQL 16 +
+pgvector service, on relevant PRs to **both** branches and relevant main pushes.
+Fast RAG unit/API tests stay in backend CI; database RAG tests run only in RAG CI.
+Together these cover the existing test suite without duplicate test execution.
+No live OpenAI calls or keys are required. Deterministic evaluation validates
+pipeline/scoring behavior, not real-model semantic Hit@K quality.
+
+`.github/scripts/ci_scope.py` classifies a full-history Git diff: merge-base to
+PR head, or push-before to push-after (all commits). It includes removed paths
+and both sides of renames, without GitHub API changed-file limits.
+
+| Paths | Checks | Main-push deployment |
+|---|---|---|
+| `app/`, `migrations/`, `scripts/`, `data/`, `alembic.ini`, `.env.example` | Backend + RAG | Backend |
+| `tests/` | Backend + RAG | None |
+| `frontend/` (excluding Markdown docs) | Frontend | Frontend |
+| `.github/`, `pyproject.toml`, `Dockerfile`, `.dockerignore` | All | Both |
+| `docs/`, Markdown outside backend/data paths, `LICENSE` | Gate only | None |
+| Other unclassified configuration | All, conservatively | None |
+
+Shared backend configuration, models, and dependency wiring justify checking
+RAG on every backend change. Data paths are checked before Markdown exclusions.
+The stable `quality-gate` fails on detection failure, failed/cancelled jobs, or
+unexpectedly skipped required checks. Only unneeded checks may be skipped.
+Configure branch protection to require **quality-gate** after the first run;
+this change does not edit repository settings.
+
+Deployments run only on relevant main pushes after the gate succeeds. CI gets
+`contents: read`; OIDC permission is granted only to deployment callers/jobs.
+Deployment lanes are serialized independently with cancellation disabled, so
+frontend-only runs do not replace pending backend deployments. The existing
+`production` environment and all AWS resource identifiers are preserved. There
+is no manual deployment entry point or duplicate legacy workflow.
+
+Concurrency prevents overlapping deployments within a lane; it does not guarantee
+chronological rollout order when separate main-push CI runs finish out of order.
+Keep main promotions serialized until deployment ordering is addressed separately.
+
+The known AWS OIDC trust issue remains unresolved. AWS/IAM changes, production
+Alembic execution, and Terraform infrastructure are explicitly outside Phase 1.
 
 ## Configuration
 
@@ -622,9 +663,9 @@ Delivered:
    change, roles and permissions, and authenticated tenant enforcement for the
    HR assistant.
 
-Planned, without committed dates:
+7. Frontend CI lint, typecheck, test, and build validation (implemented in Phase 1).
 
-7. Frontend CI job covering lint and unit tests.
+Planned, without committed dates:
 8. Enterprise identity integration, governed production user provisioning,
    recovery, and broader authorization policies.
 9. Shared or edge-level rate limiting, plus an OpenAI spend quota.

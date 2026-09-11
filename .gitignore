@@ -36,3 +36,8 @@ frontend/dist/
 frontend/coverage/
 frontend/.vite/
 docs/release/
+
+# Python packaging artifacts
+build/
+dist/
+*.egg-info/
