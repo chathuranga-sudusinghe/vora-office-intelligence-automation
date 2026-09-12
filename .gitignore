@@ -41,3 +41,15 @@ docs/release/
 build/
 dist/
 *.egg-info/
+
+# Terraform: keep provider lock files and non-secret configuration examples.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+*.tfbackend
+*.tfplan.json
