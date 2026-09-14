@@ -1,15 +1,36 @@
 # IAM boundary
 
-Design placeholder only: no Terraform resources or active module call.
+The production root now defines the OIAP-specific ECS task execution identity.
+Other IAM adoption remains deferred until ownership and policy review.
 
-- **Future ownership:** Only explicitly assigned existing roles/policies and their attachments; no OIDC trust repair in this phase.
-- **Proposed inputs:** Verified role/policy names and ARNs, complete trust/policy documents, shared ownership and dependency inventory.
-- **Proposed outputs:** Execution/task-role and policy ARNs needed by other modules.
-- **Provider wiring:** Primary AWS provider (IAM is global).
-- **Adoption constraints:** Retain oiap-github-actions-deploy-role without editing it. A Terraform execution identity is a separate approval decision. Avoid competing ownership of inline/managed policy attachments; do not broaden permissions or import shared identities by assumption.
+## ECS execution-role migration
 
-Input/output names and resource addresses are deliberately not declared until
-live inventory and ownership are approved. Modules will declare required provider
-sources and receive configured providers from the production root. They must not
-configure credentials or own remote-state storage. Apply the root naming/tagging
-conventions without renaming imported resources. See [foundation guide](../../README.md).
+Current live task definition: `oiap-backend-task:20`.
+
+Current execution role: `ecsTaskExecutionRole`.
+
+Target execution role: `vora-oiap-ecs-execution-production-role`.
+
+The target trusts only `ecs-tasks.amazonaws.com` for `sts:AssumeRole`, attaches
+the AWS-managed `AmazonECSTaskExecutionRolePolicy`, and adds only
+`secretsmanager:GetSecretValue` for the existing OIAP OpenAI API key and
+RDS-managed OIAP database credential secret ARNs.
+
+The old `ecsTaskExecutionRole` is external and remains untouched. Do not delete it
+until a separately reviewed ECS task definition revision uses the new role and the
+ECS service rollout is verified healthy. This change does not register a task
+definition or update a service.
+
+The live task has `taskRoleArn = null`. No task runtime role is created because
+the application does not currently require direct AWS API access.
+
+## Other IAM boundaries
+
+The bootstrap root separately owns
+`vora-oiap-terraform-production-role` and its state-only policy; those resources
+remain unchanged. The shared state bucket and account-level GitHub OIDC provider
+remain owned by shared platform infrastructure.
+
+Retain `oiap-github-actions-deploy-role` without editing it. Future infrastructure
+execution policies, application task roles, and adoption of existing roles require
+separate review. Avoid competing ownership or broad wildcard permissions.
