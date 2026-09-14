@@ -52,6 +52,161 @@ run "ecs_execution_role_safety" {
   }
 }
 
+run "backend_deploy_role_safety" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_iam_role.backend_deploy.name == "vora-oiap-deploy-production-role" &&
+      aws_iam_role.backend_deploy.max_session_duration == 3600
+    )
+    error_message = "The backend deployment role name and session duration must remain exact."
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role.backend_deploy.assume_role_policy) == {
+      Version = "2012-10-17"
+      Statement = [{
+        Effect = "Allow"
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Principal = {
+          Federated = "arn:aws:iam::543828674554:oidc-provider/token.actions.githubusercontent.com"
+        }
+        Condition = {
+          StringEquals = {
+            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+            "token.actions.githubusercontent.com:sub" = "repo:vora-technologies/vora-oiap-office-intelligence-automation:environment:production"
+          }
+        }
+      }]
+    }
+    error_message = "Backend deployment OIDC trust must remain restricted to the OIAP repository and production environment."
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role_policy.backend_deploy.policy) == {
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid      = "AuthenticateToECR"
+          Effect   = "Allow"
+          Action   = ["ecr:GetAuthorizationToken"]
+          Resource = "*"
+        },
+        {
+          Sid    = "PushOIAPBackendImage"
+          Effect = "Allow"
+          Action = [
+            "ecr:BatchCheckLayerAvailability",
+            "ecr:BatchGetImage",
+            "ecr:CompleteLayerUpload",
+            "ecr:DescribeImages",
+            "ecr:InitiateLayerUpload",
+            "ecr:PutImage",
+            "ecr:UploadLayerPart",
+          ]
+          Resource = "arn:aws:ecr:ap-south-1:543828674554:repository/oiap-backend"
+        },
+        {
+          Sid      = "DescribeOIAPBackendService"
+          Effect   = "Allow"
+          Action   = ["ecs:DescribeServices"]
+          Resource = "arn:aws:ecs:ap-south-1:543828674554:service/oiap-cluster/oiap-backend-task-service-9yujqa33"
+        },
+        {
+          Sid    = "ReadAndRegisterTaskDefinition"
+          Effect = "Allow"
+          Action = [
+            "ecs:DescribeTaskDefinition",
+            "ecs:RegisterTaskDefinition",
+          ]
+          Resource = "*"
+        },
+        {
+          Sid      = "DeployOIAPBackendService"
+          Effect   = "Allow"
+          Action   = ["ecs:UpdateService"]
+          Resource = "arn:aws:ecs:ap-south-1:543828674554:service/oiap-cluster/oiap-backend-task-service-9yujqa33"
+        },
+        {
+          Sid      = "PassOIAPExecutionRoleToECSTasks"
+          Effect   = "Allow"
+          Action   = ["iam:PassRole"]
+          Resource = "arn:aws:iam::543828674554:role/vora-oiap-ecs-execution-production-role"
+          Condition = {
+            StringEquals = {
+              "iam:PassedToService" = "ecs-tasks.amazonaws.com"
+            }
+          }
+        },
+      ]
+    }
+    error_message = "Backend deployment permissions must remain limited to the exact ECR, ECS, and execution-role workflow targets."
+  }
+}
+
+run "frontend_deploy_role_safety" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_iam_role.frontend_deploy.name == "vora-oiap-frontend-deploy-production-role" &&
+      aws_iam_role.frontend_deploy.max_session_duration == 3600
+    )
+    error_message = "The frontend deployment role name and session duration must remain exact."
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role.frontend_deploy.assume_role_policy) == {
+      Version = "2012-10-17"
+      Statement = [{
+        Effect = "Allow"
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Principal = {
+          Federated = "arn:aws:iam::543828674554:oidc-provider/token.actions.githubusercontent.com"
+        }
+        Condition = {
+          StringEquals = {
+            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+            "token.actions.githubusercontent.com:sub" = "repo:vora-technologies/vora-oiap-office-intelligence-automation:environment:production"
+          }
+        }
+      }]
+    }
+    error_message = "Frontend deployment OIDC trust must remain restricted to the OIAP repository and production environment."
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role_policy.frontend_deploy.policy) == {
+      Version = "2012-10-17"
+      Statement = [
+        {
+          Sid      = "ListFrontendBucket"
+          Effect   = "Allow"
+          Action   = ["s3:ListBucket"]
+          Resource = "arn:aws:s3:::oiap-frontend-543828674554"
+        },
+        {
+          Sid    = "SyncFrontendObjects"
+          Effect = "Allow"
+          Action = [
+            "s3:DeleteObject",
+            "s3:PutObject",
+          ]
+          Resource = "arn:aws:s3:::oiap-frontend-543828674554/*"
+        },
+        {
+          Sid      = "InvalidateFrontendDistribution"
+          Effect   = "Allow"
+          Action   = ["cloudfront:CreateInvalidation"]
+          Resource = "arn:aws:cloudfront::543828674554:distribution/E34DYZI9KL86U2"
+        },
+      ]
+    }
+    error_message = "Frontend deployment permissions must remain limited to exact S3 sync and CloudFront invalidation targets."
+  }
+}
+
 run "backend_adoption" {
   command = plan
 
