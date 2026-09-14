@@ -1,24 +1,32 @@
 # OIAP Terraform foundation
 
-This is a resource-free scaffold for adopting existing production infrastructure.
-It does not create, read, import, rename, or take ownership of AWS resources.
-There are no resource/data/import blocks or active module calls. No Terraform
-workflow or production apply automation is introduced.
+The application production root defines the new OIAP-specific ECS task execution
+role and manages the adopted production ECR, CloudWatch, ECS cluster, backend
+load-balancing resources, and stable ECS service configuration. It does not manage
+an ECS task-definition resource or application release revisions. The separate
+[bootstrap root](bootstrap/README.md) remains limited to the OIAP Terraform identity
+and state permissions. The shared state platform is owned by
+`vora-technologies/vora-platform-infrastructure`. Repository configuration does not
+execute imports, applies, task revisions, service updates, DNS changes, or workflow
+automation; each state or infrastructure operation requires separate authorization
+and review.
 
 ## Layout and ownership
 
 ```text
 infra/terraform/
 ├── README.md
+├── bootstrap/                       # Project identity/state policy; partial S3 backend
+│   └── README.md                    # Resources, trust, permissions, migration
 ├── environments/
-│   └── production/                  # Only executable root; default workspace
+│   └── production/                  # Application root; default workspace
 │       ├── versions.tf              # Terraform and AWS provider constraints
 │       ├── .terraform.lock.hcl      # Provider version/checksums; keep in Git
 │       ├── backend.tf               # Partial S3 backend
 │       ├── backend.tfbackend.example
 │       ├── locals.tf                # Account, regions, naming, tags
 │       ├── providers.tf             # Default AWS and aws.us_east_1
-│       └── main.tf                  # Intentionally no module calls
+│       └── main.tf                  # IAM resources and backend module
 └── modules/
     ├── dns/README.md
     ├── acm/README.md
@@ -28,10 +36,13 @@ infra/terraform/
     └── iam/README.md
 ```
 
-Module directories define proposed ownership/contracts only; they are not yet
-implemented Terraform modules. They will declare their own `required_providers`
-and receive providers from the root, never configure credentials themselves.
-Start with one isolated production state to avoid premature cross-state coupling.
+The backend directory implements the adopted ECR, log group, ECS cluster, ALB stack,
+and stable ECS service configuration.
+Other module directories remain proposed ownership boundaries until their live
+inventory and ownership are approved. Implemented modules declare their own
+`required_providers` and receive providers from the root; they never configure credentials.
+The application uses isolated production state and bootstrap has separate OIAP
+project state. Shared storage does not mean shared authorization.
 Module separation is not state separation; review blast radius before adopting
 RDS/IAM or introducing additional roots. Do not use CLI workspaces to switch
 accounts/environments; future environments get separate roots and backend keys.
@@ -40,7 +51,8 @@ Primary AWS region is `ap-south-1`. The root alias `aws.us_east_1` is reserved f
 CloudFront viewer ACM certificates. Regional ALB certificates use the primary
 provider. AWS requires CloudFront viewer ACM certificates in `us-east-1`:
 [AWS certificate requirements](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html).
-Both provider configurations restrict the account to `543828674554`.
+Both application provider configurations restrict the account to `543828674554`.
+Bootstrap uses only `ap-south-1`; it does not need an ACM provider or manage certificates.
 
 For future module calls, explicitly pass `aws = aws` for regional resources and
 `aws = aws.us_east_1` for the viewer-certificate module instance. If a child later
@@ -72,9 +84,18 @@ Names and IDs are not secret values. Preserve existing physical names on adoptio
 |---|---|
 | AWS account / primary region | `543828674554` / `ap-south-1` |
 | ECR repository | `oiap-backend` |
+| ECR configuration | Immutable tags; scan on push; AES256 encryption; no lifecycle or repository policy; no existing tags |
+| Backend log group | /ecs/oiap-backend-task; 14-day retention; STANDARD class; no KMS key; deletion protection false; no existing tags |
 | ECS cluster | `oiap-cluster` |
+| ECS cluster configuration | ACTIVE; Fargate usage; Container Insights disabled; ECS Exec logging DEFAULT with no KMS key or CloudWatch/S3 log configuration; FARGATE and FARGATE_SPOT associated; no default strategy or Service Connect defaults; no existing tags |
 | ECS service | `oiap-backend-task-service-9yujqa33` |
+| ECS service configuration | ACTIVE; task definition `oiap-backend-task:21`; desired/running 1/1; FARGATE 1.4.0; REPLICA; ECS rolling deployment 100/200 with circuit-breaker rollback; 60-second health grace; ECS managed tags enabled; propagation NONE; Availability Zone rebalancing enabled; ECS Exec disabled; no Service Connect; no tags |
 | ECS task family / container | `oiap-backend-task` / `Main` |
+| ALB security group | `sg-08eb066f65f94a581` / `oiap-alb-sg`; TCP 80 from `0.0.0.0/0`; all egress to `0.0.0.0/0`; no tags |
+| ECS task security group | `sg-0da689c3af4697290` / `oiap-ecs-sg`; TCP 8000 from `sg-08eb066f65f94a581`; all egress to `0.0.0.0/0`; no tags |
+| Backend ALB | `oiap-backend-alb`; internet-facing application ALB; IPv4; `sg-08eb066f65f94a581`; subnets `subnet-0014aded41dcc73b1`, `subnet-00f07b6c2ff0808f8`, `subnet-032ebf5040220fcd3`; no tags |
+| Backend target group | `oiap-backend-tg`; HTTP:8000; IP targets; HTTP1; `/api/v1/health`; 30s interval; 5s timeout; thresholds 5/2; matcher 200; no tags |
+| Backend listener | HTTP:80; forwards to `oiap-backend-tg`; forward weight 1; stickiness disabled; no HTTPS listener; no tags |
 | RDS identifier | `oiap-postgres` |
 | RDS engine / instance class | PostgreSQL `16.14` / `db.t4g.micro` |
 | RDS database / port | `oiap` / `5432` |
@@ -87,17 +108,25 @@ Names and IDs are not secret values. Preserve existing physical names on adoptio
 | Current OIAP CloudFront hostname | `d2d2u4ttuwfwlz.cloudfront.net` |
 | Existing Vora company website | `vora-technologies.com` and `www.vora-technologies.com` |
 | Current authoritative DNS | Hostinger |
+| Account-level GitHub OIDC provider | `arn:aws:iam::543828674554:oidc-provider/token.actions.githubusercontent.com` (external/shared; not managed/imported here) |
+| Existing application CD role | `oiap-github-actions-deploy-role`: no attached managed policies; inline policy `oiap-github-actions-deploy-rolePolicy` |
+| Existing non-OIAP-state buckets | `edip-artifacts-e57ac5e7`, `edip-terraform-state-e57ac5e7`, `vora-technologies-website-prod`; do not reuse or migrate |
+| Company website CloudFront distribution | `EBAUYQN22BW07` |
+| Company website ACM certificate | `arn:aws:acm:us-east-1:543828674554:certificate/e6a21602-8365-4099-ab84-152c0e5de0e7` |
+| Website certificate status/domains | ISSUED, DNS validated, renewable; `vora-technologies.com`, `www.vora-technologies.com` |
 
-The VPC and security-group IDs above are verified for RDS; they do not establish
-the ECS/ALB subnet or security-group configuration. Secret existence/names are
-verified, but their exact ARNs have not been supplied. Obtain approved ARNs for
-future references; never read or copy secret values into Terraform. Preserve
-RDS-managed master credentials; do not create a duplicate master-user secret.
+The ALB stack and ECS service networking are verified, including the service subnets,
+task security group, target-group attachment, container name, and container port.
+The two runtime secret ARNs used by the inspected task definition are inventoried and
+referenced only by IAM; Terraform does not read their values or manage the secret
+resources. Preserve RDS-managed master credentials and never copy secret values into
+Terraform or create a duplicate master-user secret.
 
 The owner reports that the exported Hostinger zone contains the root domain and
 `www` pointing to the **existing Vora website CloudFront distribution**, plus ACM
 validation CNAME records. The export's exact record names/values/TTLs and website
-distribution ID/hostname are not reproduced in the supplied inventory. Do not
+distribution hostname are not reproduced in the supplied inventory. The verified
+website distribution is `EBAUYQN22BW07`; its certificate above remains untouched. Do not
 substitute the OIAP distribution `E34DYZI9KL86U2` for the company website target.
 
 ### 2. Repository-derived values (not additional live verification)
@@ -111,7 +140,9 @@ Sources: `.github/workflows/_deploy-backend.yml`,
 | Existing application CD role | `arn:aws:iam::543828674554:role/oiap-github-actions-deploy-role` |
 | OIAP routing | CloudFront default behavior to S3; `/api/*` to ALB, then ECS |
 | Deployment ownership | CD registers image-only ECS task revisions, selects the service revision, uploads frontend files, and invalidates CloudFront |
-| Runtime wiring | Secrets Manager references and CloudWatch logging; exact runtime ARNs/configuration still need inventory |
+| Live task IAM | `oiap-backend-task:20` uses `ecsTaskExecutionRole`; `taskRoleArn` is null |
+| Runtime secret references | Existing OpenAI API key secret and RDS-managed database credential secret ARNs verified from task revision 20; values were not read |
+| Target execution role | `vora-oiap-ecs-execution-production-role`, defined but not applied or attached to a task revision |
 
 Preserve the existing OIAP routing and CloudFront hostname during later custom-domain
 integration. The application CD role is not an approved Terraform execution role.
@@ -122,18 +153,21 @@ integration. The application CD role is not an approved Terraform execution role
   encryption key ARN, backup retention, maintenance settings, deletion protection,
   and snapshot/recovery configuration. The DB identifier, version/class, private
   access, encryption status, VPC, and security group are already verified above.
-- Exact ARNs for the three verified Secrets Manager entries; generated name of the
-  RDS-managed master-user secret and current consumer/rotation configuration.
-- ECS/ALB subnet and security-group IDs; ALB, listeners, target groups, execution/task
-  roles, log groups, and complete policies/configuration. Shared-network ownership
-  and any existing Terraform state ownership also need confirmation.
-- Company website CloudFront distribution ID/hostname, complete Hostinger DNS export,
-  exact ACM validation CNAMEs, certificate ARNs/domains, TTLs, and DNSSEC/delegation
-  status. Website domains and current Hostinger authority are already verified.
+- Rotation and consumer configuration for the verified runtime secrets. Their two
+  base secret ARNs are now referenced by IAM only; Terraform does not read values.
+- Task-definition ownership beyond the verified execution role, null task role, and
+  runtime secret references. Application CD continues to own image and task-definition
+  revision releases; Terraform owns only the stable ECS service configuration.
+- Company website CloudFront hostname, complete Hostinger DNS export, exact ACM
+  validation CNAMEs, TTLs, and DNSSEC/delegation status. The website distribution ID
+  and its issued certificate ARN/domains are now verified above; OIAP's future
+  certificate is not managed by the current configuration.
 - Whether an applicable Route 53 hosted zone or OIAP viewer certificate already
   exists. Check before future provisioning to avoid duplicates.
-- Approved state bucket, optional state KMS key, and Terraform execution identity.
-  None are provisioned or selected by this foundation.
+- Availability of the project role name before apply, the approved bootstrap
+  operator identity, and GitHub environment protection. The shared state bucket is
+  external platform infrastructure; OIAP defines only
+  `vora-oiap-terraform-production-role` and its state policy.
 
 Synthetic test RDS hostnames are not production inventory. Missing detail is a
 reason to complete inventory, not to recreate a verified existing resource.
@@ -144,11 +178,13 @@ reason to complete inventory, not to recreate a verified existing resource.
 |---|---|
 | Route 53 public DNS for `vora-technologies.com` | Approved future DNS authority; hosted-zone existence/ID must be checked first |
 | ACM TLS | Approved future certificate management; OIAP viewer certificate must cover `oiap.vora-technologies.com` in `us-east-1`; ARN/existence not yet confirmed |
+| OIAP ECS execution identity | New project-specific role defined; keep `ecsTaskExecutionRole` until a later task revision and healthy service rollout are verified |
 | OIAP custom hostname | `oiap.vora-technologies.com`; future DNS/ACM/alias integration with existing OIAP distribution `E34DYZI9KL86U2` |
+| Shared Vora state bucket / Terraform identity | Bucket and controls owned by `vora-platform-infrastructure`; OIAP bootstrap owns only its project role and prefix-scoped state policy |
 | Future Vora subdomains | AWS/Terraform DNS and certificate/integration ownership, subject to separately reviewed changes |
 
-These are architecture approvals, not authorization to create resources, import
-state, change DNS delegation, or run apply during this documentation phase.
+These architecture approvals do not make Terraform configuration self-executing or
+authorize future resource creation, state imports, DNS changes, or applies.
 Reuse suitable existing resources when verified; do not provision duplicates.
 
 ## Approved DNS ownership and migration safety
@@ -183,7 +219,7 @@ reviewed migration, not for execution in this foundation:
    `/api/*` behavior; do not disrupt the company website's certificate or aliases.
 
 No DNS records, certificates, hosted zones, nameservers, imports, or AWS resources
-are changed by this scaffold. The existing Vora website distribution and shared
+are changed by this configuration. The existing Vora website distribution and shared
 zone require explicit ownership coordination, not implicit OIAP-only takeover.
 
 ## Tooling and offline validation
@@ -205,21 +241,28 @@ This init downloads/verifies provider packages and writes only local initializat
 metadata and the provider lock file. It does not initialize S3 or create AWS
 resources. Validation checks syntax/provider schemas, not production compatibility,
 permissions, or drift. No AWS credentials are needed for these commands.
-Do not run init from module placeholder directories.
+Do not run init from placeholder module directories. The implemented backend module
+has its own mocked contract test and may be initialized with `-backend=false`.
 
 ## Remote state: preparation only
 
-The partial backend is intentionally unusable until an existing, separately
-approved state bucket is identified and configured. Do not use the frontend
-asset bucket for state. This root must not create its own backend infrastructure.
-This bootstrap explanation remains appropriate: the newly verified application
-inventory does not establish a state bucket, state key ownership, or execution
-identity. Review backend bootstrapping separately if no approved bucket exists;
-any future bootstrap belongs outside this production root and must finish before
-this root can initialize its remote backend. Do not add a bucket resource here.
+The production backend references the existing platform-owned bucket
+`vora-terraform-state-543828674554` with the project-specific key
+`vora-oiap/production/terraform.tfstate`, region `ap-south-1`, encryption, and
+native S3 locking. The shared platform owner is
+`vora-technologies/vora-platform-infrastructure`; OIAP must not create, import,
+manage, tag, or destroy the bucket or its controls.
 
-The state bucket must have versioning, blocked public access, encryption, TLS-only
-access, least-privilege bucket/object permissions, and a recovery procedure.
+The [bootstrap root](bootstrap/README.md) owns only the OIAP role and its
+prefix-scoped state policy. Its separate project state key is
+`vora-oiap/bootstrap/terraform.tfstate`. The production role cannot access that
+bootstrap key, `vora-platform/*`, `vora-edip/*`, or other project prefixes.
+Shared storage does not mean shared authorization. Backend declarations do not
+initialize or migrate state; those operations require explicit operator action and review.
+
+The platform repository must enforce versioning, blocked public access, encryption,
+TLS-only access, and recovery controls on the shared bucket. OIAP owns only its
+least-privilege state-prefix permissions.
 Use S3 native locking (`use_lockfile = true`), not a new DynamoDB lock table.
 The execution identity needs access to the state object and lock object, including
 DeleteObject on the `.tflock` object to release locks; state-object deletion is
@@ -232,24 +275,29 @@ Only after the backend and identity are independently approved:
 ```bash
 cd infra/terraform/environments/production
 cp backend.tfbackend.example backend.local.tfbackend
-# Replace the bucket placeholder; verify account, region, key, and encryption.
+# Confirm platform storage and OIAP role access; verify account, bucket, and key.
 # Authenticate through your approved AWS SSO/role process; never paste keys here.
 terraform init -reconfigure -backend-config=backend.local.tfbackend
 ```
 
 Use the `default` workspace and the dedicated key
-`vora-oiap/production/terraform.tfstate`. Verify that this key is unused before
-first adoption. **Never point this empty scaffold at an existing populated
-Terraform state**: the missing resource configuration could propose destruction.
-If state already exists elsewhere, stop and review ownership/state migration;
+`vora-oiap/production/terraform.tfstate`. Verify the state identity and existing
+resource ownership before initialization. **Never point this root at an unrelated
+or differently owned populated Terraform state**: configuration/state mismatches
+could propose destructive changes. If state already exists elsewhere, stop and
+review ownership/state migration;
 do not blindly use `-reconfigure`, `-migrate-state`, or `terraform state push`.
 
 Backend credentials are independent of provider credentials. Provider account
 restrictions do not grant permissions; the backend example separately restricts
 the account. Do not reuse or expand the existing deployment role implicitly.
-The known CD OIDC trust issue is outside this foundation.
+The existing CD role and any CD OIDC trust issue remain outside bootstrap ownership.
+The new Terraform role has exact environment trust and state access only. Its
+proposed protected GitHub environment is `terraform-production`; reviewers and
+`main`-only deployment restrictions must be configured separately before use.
+No infrastructure execution permissions are granted until ownership/import review.
 
-## Future inventory and import workflow — do not execute yet
+## Inventory and import workflow
 
 1. Use the owner-verified inventory above as the baseline. Complete the remaining
    read-only inventory of exact ARNs/settings, dependencies, existing Terraform
@@ -263,19 +311,71 @@ The known CD OIDC trust issue is outside this foundation.
    and settings. Confirm version-specific import ID formats in AWS provider docs.
    Do not import a resource already owned by another state.
 4. Prepare the approved remote backend, then import one dependency group at a time.
-   Existing resources must never be adopted by applying a creation plan. CLI
-   `terraform import` writes state; it is not authorized in this foundation.
+   Existing resources must never be adopted by applying a creation plan. Several
+   backend resources have already completed their separately authorized import and
+   post-import review. Before any remaining or recovery import, inspect state and
+   never import an address that is already present.
 5. Review the post-import plan. Require no unintended changes, no replacements,
    no deletions, and no new infrastructure. Resolve provider defaults and tag
    differences before considering a separate change apply.
 
-Examples for a **later reviewed phase only**, once those resource addresses
-actually exist (they do not exist in this scaffold):
+Reference commands for separately authorized adoption or state recovery follow.
+Some adoptions have already occurred; always inspect the target state first and do
+not repeat an import for an address that is already managed:
 
 ```bash
 terraform import 'module.backend.aws_ecr_repository.this' 'oiap-backend'
+terraform import 'module.backend.aws_cloudwatch_log_group.this' '/ecs/oiap-backend-task'
+terraform import 'module.backend.aws_ecs_cluster.this' 'oiap-cluster'
+terraform import 'module.backend.aws_ecs_cluster_capacity_providers.this' 'oiap-cluster'
+terraform import 'module.backend.aws_security_group.alb' 'sg-08eb066f65f94a581'
+terraform import 'module.backend.aws_vpc_security_group_ingress_rule.alb_http' 'sgr-0220c954ac757504e'
+terraform import 'module.backend.aws_vpc_security_group_egress_rule.alb_all' 'sgr-0df3fbafa658f714e'
+terraform import 'module.backend.aws_security_group.ecs_tasks' 'sg-0da689c3af4697290'
+terraform import 'module.backend.aws_vpc_security_group_ingress_rule.ecs_tasks_from_alb' 'sgr-035d33d5e528fc18a'
+terraform import 'module.backend.aws_vpc_security_group_egress_rule.ecs_tasks_all' 'sgr-038bee0f0e73b6170'
+terraform import 'module.backend.aws_lb.backend' 'arn:aws:elasticloadbalancing:ap-south-1:543828674554:loadbalancer/app/oiap-backend-alb/b2961e9edf113bd3'
+terraform import 'module.backend.aws_lb_target_group.backend' 'arn:aws:elasticloadbalancing:ap-south-1:543828674554:targetgroup/oiap-backend-tg/8274124395eeaccd'
+terraform import 'module.backend.aws_lb_listener.http' 'arn:aws:elasticloadbalancing:ap-south-1:543828674554:listener/app/oiap-backend-alb/b2961e9edf113bd3/fdaa892e96ce38f9'
+terraform import 'module.backend.aws_ecs_service.backend' 'oiap-cluster/oiap-backend-task-service-9yujqa33'
 terraform import 'module.frontend.aws_s3_bucket.this' 'oiap-frontend-543828674554'
 ```
+
+Standalone VPC security-group rule resources import by their AWS `sgr-...` IDs. The
+ALB, target group, and listener import by full ARN rather than by name. Import the
+security group and both rules separately; importing only the group does not put the
+standalone rule resources into state.
+
+AWS provider v6.64.0 reads an imported forward action into both
+`target_group_arn` and `forward.target_group`. The backend module configures both
+with the same ARN, which the provider explicitly permits, while the forward block
+preserves target weight and disabled stickiness. It also declares the observed
+false values for target-group Lambda multi-value headers, proxy protocol v2, and
+security-group rule revocation on delete.
+
+The ECS task security group and both standalone task rules should likewise show
+only additive provider default tags after import.
+
+After importing the taggable backend resources, the root provider default tags are
+expected to propose adding project = vora-oiap, environment = production, and
+managed_by = terraform because the live resources have no tags. This is additive
+tag-only drift to review, not a reason to add ignore_changes. The ECS capacity
+provider association does not support tags. The imported load-balancing stack should
+otherwise preserve the existing HTTP-only behavior, rules, subnet placement, health
+check, and disabled stickiness; its next plan should therefore be tag-only.
+The ECS service should add only provider default tags after import. Terraform owns
+its stable configuration and desired count, while `ignore_changes = [task_definition]`
+delegates only revision releases to application CD. Provider v6.64.0 may retain
+computed values such as deployment bake time `"0"`, the ECS service-linked role,
+empty collections, and `wait_for_steady_state = false`; these are provider-normalized
+state, not ownership exceptions.
+The live API also returns circuit-breaker reset/threshold details that AWS provider
+v6.64.0 does not expose in its ECS service schema; the provider reads only the
+supported `enable` and `rollback` values, so those extra API fields are not plan drift.
+
+The cluster keeps Container Insights disabled and preserves ECS Exec logging DEFAULT
+without KMS encryption or a CloudWatch/S3 log destination, and omits Service Connect
+defaults.
 
 Start with inventory and the state prerequisite, then a small isolated resource
 such as ECR. Model IAM/network dependencies before ECS/RDS; handle ACM/DNS
@@ -302,9 +402,12 @@ Secrets stay in Secrets Manager; do not read secret values through Terraform dat
 sources or place them in variables/outputs. `sensitive = true` only hides display;
 it does not remove values from state. Reference approved secret ARNs instead.
 
-No apply is authorized or needed for this scaffold. Later applies require human
-review of the exact saved plan, correct identity/state/workspace, no unexplained
-replacement/deletion, and explicit approval. Apply only that reviewed plan, never
+The repository does not automate Terraform apply. An approved apply may create only
+the new IAM role and policies until a separately reviewed change says otherwise.
+Keep `ecsTaskExecutionRole` until a reviewed ECS task revision uses the target role
+and the service is verified healthy. Do not delete the old role through this
+configuration or use Terraform to register an application task definition. Applies
+require review of the exact saved plan, identity, state, and workspace. Apply only that reviewed plan, never
 `-auto-approve` or an unreviewed fresh plan. Do not use `-target` as the normal
 workflow, `-lock=false`, force-unlock, or destroy to work around an error.
 Import/adoption and intended infrastructure changes should be separate reviews.
