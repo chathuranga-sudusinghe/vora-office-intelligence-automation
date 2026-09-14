@@ -38,6 +38,23 @@ def classify(paths: list[str]) -> dict[str, bool]:
     return scope
 
 
+def classify_workflow_dispatch(event: dict[str, object]) -> dict[str, bool]:
+    inputs = event.get("inputs", {})
+    if not isinstance(inputs, dict):
+        raise SystemExit("Missing or invalid workflow_dispatch inputs")
+
+    deploy_backend = inputs.get("deploy_backend") in (True, "true")
+    deploy_frontend = inputs.get("deploy_frontend") in (True, "true")
+    return {
+        "backend": deploy_backend,
+        "frontend": deploy_frontend,
+        "rag": deploy_backend,
+        "deploy_backend": deploy_backend,
+        "deploy_frontend": deploy_frontend,
+        "docs_only": False,
+    }
+
+
 def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], text=True)
 
@@ -58,6 +75,12 @@ def changed_paths(event: dict[str, object]) -> list[str]:
     # filenames with spaces, multi-commit pushes, deletions, and both rename sides.
     output = git("diff", "--name-only", "--no-renames", "-z", base, head, "--")
     return [path for path in output.split("\0") if path]
+
+
+def classify_event(event: dict[str, object]) -> dict[str, bool]:
+    if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+        return classify_workflow_dispatch(event)
+    return classify(changed_paths(event))
 
 
 def quality_gate(needs: dict[str, dict[str, object]]) -> None:
@@ -81,7 +104,7 @@ if __name__ == "__main__":
         quality_gate(json.loads(os.environ["CI_NEEDS"]))
     else:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-        scope = classify(changed_paths(event))
+        scope = classify_event(event)
         with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
             for key, value in scope.items():
                 output.write(f"{key}={str(value).lower()}\n")
