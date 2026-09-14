@@ -23,8 +23,11 @@ Its GitHub OIDC trust requires both exact claims:
 
 ```text
 aud = sts.amazonaws.com
-sub = repo:vora-technologies/vora-oiap-office-intelligence-automation:environment:production
+sub = repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:production
 ```
+
+The numeric organization and repository IDs are required by Vora's customized
+GitHub OIDC subject template.
 
 The inline policy grants only the operations used by `_deploy-backend.yml`:
 
