@@ -3,6 +3,16 @@ output "ecs_execution_role_arn" {
   value       = aws_iam_role.ecs_execution.arn
 }
 
+output "backend_deploy_role_arn" {
+  description = "ARN of the OIAP production backend application deployment role."
+  value       = aws_iam_role.backend_deploy.arn
+}
+
+output "frontend_deploy_role_arn" {
+  description = "ARN of the OIAP production frontend application deployment role."
+  value       = aws_iam_role.frontend_deploy.arn
+}
+
 output "backend_ecr_repository_url" {
   description = "URL of the adopted OIAP backend ECR repository."
   value       = module.backend.repository_url

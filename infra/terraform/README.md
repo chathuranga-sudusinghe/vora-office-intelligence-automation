@@ -1,8 +1,8 @@
 # OIAP Terraform foundation
 
-The application production root defines the new OIAP-specific ECS task execution
-role and manages the adopted production ECR, CloudWatch, ECS cluster, backend
-load-balancing resources, and stable ECS service configuration. It does not manage
+The application production root defines the OIAP-specific ECS task execution plus
+backend and frontend application deployment roles and manages the adopted production
+ECR, CloudWatch, ECS cluster, backend load-balancing resources, and stable ECS service configuration. It does not manage
 an ECS task-definition resource or application release revisions. The separate
 [bootstrap root](bootstrap/README.md) remains limited to the OIAP Terraform identity
 and state permissions. The shared state platform is owned by
@@ -109,7 +109,7 @@ Names and IDs are not secret values. Preserve existing physical names on adoptio
 | Existing Vora company website | `vora-technologies.com` and `www.vora-technologies.com` |
 | Current authoritative DNS | Hostinger |
 | Account-level GitHub OIDC provider | `arn:aws:iam::543828674554:oidc-provider/token.actions.githubusercontent.com` (external/shared; not managed/imported here) |
-| Existing application CD role | `oiap-github-actions-deploy-role`: no attached managed policies; inline policy `oiap-github-actions-deploy-rolePolicy` |
+| Legacy application CD role | `oiap-github-actions-deploy-role` was intentionally deleted and must not be recreated |
 | Existing non-OIAP-state buckets | `edip-artifacts-e57ac5e7`, `edip-terraform-state-e57ac5e7`, `vora-technologies-website-prod`; do not reuse or migrate |
 | Company website CloudFront distribution | `EBAUYQN22BW07` |
 | Company website ACM certificate | `arn:aws:acm:us-east-1:543828674554:certificate/e6a21602-8365-4099-ab84-152c0e5de0e7` |
@@ -137,15 +137,17 @@ Sources: `.github/workflows/_deploy-backend.yml`,
 | Component | Repository evidence |
 |---|---|
 | ECR registry | `543828674554.dkr.ecr.ap-south-1.amazonaws.com` |
-| Existing application CD role | `arn:aws:iam::543828674554:role/oiap-github-actions-deploy-role` |
+| Backend application CD role | `arn:aws:iam::543828674554:role/vora-oiap-deploy-production-role`; Terraform-defined, backend-only, and referenced by `_deploy-backend.yml` |
+| Frontend application CD role | `arn:aws:iam::543828674554:role/vora-oiap-frontend-deploy-production-role`; Terraform-defined, frontend-only, and referenced by `_deploy-frontend.yml` |
 | OIAP routing | CloudFront default behavior to S3; `/api/*` to ALB, then ECS |
 | Deployment ownership | CD registers image-only ECS task revisions, selects the service revision, uploads frontend files, and invalidates CloudFront |
-| Live task IAM | `oiap-backend-task:20` uses `ecsTaskExecutionRole`; `taskRoleArn` is null |
-| Runtime secret references | Existing OpenAI API key secret and RDS-managed database credential secret ARNs verified from task revision 20; values were not read |
-| Target execution role | `vora-oiap-ecs-execution-production-role`, defined but not applied or attached to a task revision |
+| Live task IAM | `oiap-backend-task:21` uses `vora-oiap-ecs-execution-production-role`; `taskRoleArn` is null |
+| Runtime secret references | Existing OpenAI API key secret and RDS-managed database credential secret ARNs are referenced by the inspected task configuration; values were not read |
 
 Preserve the existing OIAP routing and CloudFront hostname during later custom-domain
-integration. The application CD role is not an approved Terraform execution role.
+integration. Application deployment roles are not Terraform execution identities.
+The backend CD role cannot manage infrastructure, and the Terraform production role must not deploy
+application releases.
 
 ### 3. Resources and configuration not yet inventoried
 
@@ -178,7 +180,9 @@ reason to complete inventory, not to recreate a verified existing resource.
 |---|---|
 | Route 53 public DNS for `vora-technologies.com` | Approved future DNS authority; hosted-zone existence/ID must be checked first |
 | ACM TLS | Approved future certificate management; OIAP viewer certificate must cover `oiap.vora-technologies.com` in `us-east-1`; ARN/existence not yet confirmed |
-| OIAP ECS execution identity | New project-specific role defined; keep `ecsTaskExecutionRole` until a later task revision and healthy service rollout are verified |
+| OIAP ECS execution identity | Project-specific execution role used by live task revision 21; Terraform-managed and passable only to ECS tasks |
+| OIAP backend deployment identity | New `vora-oiap-deploy-production-role`; GitHub OIDC trust restricted to this repository and the `production` environment; backend ECR/ECS release permissions only |
+| OIAP frontend deployment identity | New `vora-oiap-frontend-deploy-production-role`; the same exact repository/environment OIDC trust; permissions limited to syncing the production frontend bucket and invalidating the OIAP distribution |
 | OIAP custom hostname | `oiap.vora-technologies.com`; future DNS/ACM/alias integration with existing OIAP distribution `E34DYZI9KL86U2` |
 | Shared Vora state bucket / Terraform identity | Bucket and controls owned by `vora-platform-infrastructure`; OIAP bootstrap owns only its project role and prefix-scoped state policy |
 | Future Vora subdomains | AWS/Terraform DNS and certificate/integration ownership, subject to separately reviewed changes |
@@ -402,12 +406,12 @@ Secrets stay in Secrets Manager; do not read secret values through Terraform dat
 sources or place them in variables/outputs. `sensitive = true` only hides display;
 it does not remove values from state. Reference approved secret ARNs instead.
 
-The repository does not automate Terraform apply. An approved apply may create only
-the new IAM role and policies until a separately reviewed change says otherwise.
-Keep `ecsTaskExecutionRole` until a reviewed ECS task revision uses the target role
-and the service is verified healthy. Do not delete the old role through this
-configuration or use Terraform to register an application task definition. Applies
-require review of the exact saved plan, identity, state, and workspace. Apply only that reviewed plan, never
+The repository does not automate Terraform apply. The expected reviewed change for
+this phase creates only the backend and frontend application deployment IAM roles
+and their inline policies.
+The live task definition already uses the OIAP execution role. This configuration
+does not manage or recreate the former shared execution role and does not register
+application task definitions. Applies require review of the exact saved plan, identity, state, and workspace. Apply only that reviewed plan, never
 `-auto-approve` or an unreviewed fresh plan. Do not use `-target` as the normal
 workflow, `-lock=false`, force-unlock, or destroy to work around an error.
 Import/adoption and intended infrastructure changes should be separate reviews.
