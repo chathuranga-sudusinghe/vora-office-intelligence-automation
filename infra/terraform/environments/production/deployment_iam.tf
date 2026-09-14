@@ -12,7 +12,7 @@ resource "aws_iam_role" "backend_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${local.github_repository}:environment:${local.github_environment}"
+          "token.actions.githubusercontent.com:sub" = local.github_oidc_subject
         }
       }
     }]
@@ -102,7 +102,7 @@ resource "aws_iam_role" "frontend_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${local.github_repository}:environment:${local.github_environment}"
+          "token.actions.githubusercontent.com:sub" = local.github_oidc_subject
         }
       }
     }]

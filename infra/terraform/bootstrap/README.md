@@ -40,8 +40,11 @@ The role trust permits only `sts:AssumeRoleWithWebIdentity` with:
 
 ```text
 aud = sts.amazonaws.com
-sub = repo:vora-technologies/vora-oiap-office-intelligence-automation:environment:terraform-production
+sub = repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:terraform-production
 ```
+
+The numeric organization and repository IDs are required by Vora's customized
+GitHub OIDC subject template.
 
 The inline policy grants:
 
