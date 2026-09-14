@@ -94,6 +94,57 @@ def test_initial_push_checks_all_files(
     ]
 
 
+@pytest.mark.parametrize(
+    ("inputs", "selected", "deploy"),
+    [
+        ({}, set(), set()),
+        (
+            {"deploy_backend": "true", "deploy_frontend": "false"},
+            {"backend", "rag"},
+            {"backend"},
+        ),
+        (
+            {"deploy_backend": "false", "deploy_frontend": "true"},
+            {"frontend"},
+            {"frontend"},
+        ),
+        (
+            {"deploy_backend": True, "deploy_frontend": True},
+            {"backend", "frontend", "rag"},
+            {"backend", "frontend"},
+        ),
+    ],
+)
+def test_workflow_dispatch_uses_only_explicit_deploy_inputs(
+    scope_module: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    inputs: dict[str, object],
+    selected: set[str],
+    deploy: set[str],
+) -> None:
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setattr(
+        scope_module,
+        "git",
+        lambda *args: pytest.fail("workflow_dispatch must not inspect a Git diff"),
+    )
+
+    result = scope_module.classify_event({"inputs": inputs})
+
+    assert {key for key in ("backend", "frontend", "rag") if result[key]} == selected
+    assert {key for key in ("backend", "frontend") if result[f"deploy_{key}"]} == deploy
+    assert result["docs_only"] is False
+
+
+def test_workflow_dispatch_rejects_invalid_inputs(
+    scope_module: ModuleType, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+
+    with pytest.raises(SystemExit, match="Missing or invalid workflow_dispatch inputs"):
+        scope_module.classify_event({"inputs": "invalid"})
+
+
 @pytest.mark.parametrize("required", [True, False])
 @pytest.mark.parametrize("result", ["success", "failure", "cancelled", "skipped"])
 def test_gate_rejects_unexpected_results(

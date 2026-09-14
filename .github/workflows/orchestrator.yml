@@ -5,6 +5,18 @@ on:
     branches: [dev, main]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_backend:
+        description: Deploy the backend to production
+        required: false
+        type: boolean
+        default: false
+      deploy_frontend:
+        description: Deploy the frontend to production
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -60,9 +72,19 @@ jobs:
   deploy-backend:
     needs: [changes, quality-gate]
     if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.quality-gate.result == 'success' &&
-      needs.changes.outputs.deploy_backend == 'true'
+      (
+        (
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          needs.changes.outputs.deploy_backend == 'true'
+        ) ||
+        (
+          github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main' &&
+          inputs.deploy_backend == true
+        )
+      )
     permissions:
       contents: read
       id-token: write
@@ -71,9 +93,19 @@ jobs:
   deploy-frontend:
     needs: [changes, quality-gate]
     if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.quality-gate.result == 'success' &&
-      needs.changes.outputs.deploy_frontend == 'true'
+      (
+        (
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          needs.changes.outputs.deploy_frontend == 'true'
+        ) ||
+        (
+          github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main' &&
+          inputs.deploy_frontend == true
+        )
+      )
     permissions:
       contents: read
       id-token: write
