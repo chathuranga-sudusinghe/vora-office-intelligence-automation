@@ -24,7 +24,7 @@ jobs:
     env:
       FRONTEND_BUCKET: oiap-frontend-543828674554
       CLOUDFRONT_DISTRIBUTION_ID: E34DYZI9KL86U2
-      CLOUDFRONT_URL: https://d2d2u4ttuwfwlz.cloudfront.net
+      CLOUDFRONT_URL: https://oiap.vora-technologies.com
 
     steps:
       - name: Check out repository
@@ -51,7 +51,8 @@ jobs:
       - name: Build the production bundle
         working-directory: frontend
         env:
-          VITE_API_BASE_URL: ${{ env.CLOUDFRONT_URL }}
+          # Empty means same-origin /api requests on both supported hostnames.
+          VITE_API_BASE_URL: ""
         run: |
           set -euo pipefail
           npm run build
@@ -65,11 +66,9 @@ jobs:
             exit 1
           fi
 
-          # Vite inlines VITE_API_BASE_URL at build time. If it were missing the
-          # bundle would silently fall back to http://localhost:8000 and every
-          # browser request would fail without reaching AWS.
-          if ! grep -rq "${CLOUDFRONT_URL}" dist; then
-            echo "::error::${CLOUDFRONT_URL} was not inlined into the bundle"
+          # A production bundle must not call localhost or pin either hostname.
+          if grep -rEq 'localhost:8000|https://d2d2u4ttuwfwlz\.cloudfront\.net|https://oiap\.vora-technologies\.com' dist; then
+            echo "::error::The bundle must use same-origin API URLs"
             exit 1
           fi
 
