@@ -1,15 +1,15 @@
-# ACM certificates boundary
+# OIAP viewer certificate
 
-Design placeholder only: no Terraform resources or active module call.
+Owns `aws_acm_certificate.this` and `aws_acm_certificate_validation.this`.
+Production passes `aws.us_east_1`, requests exactly `oiap.vora-technologies.com`
+with RSA 2048 and DNS validation, and supplies DNS-owned validation FQDNs.
+The output references the validation resource so CloudFront waits for ISSUED.
+No wildcard, additional SAN, company certificate import, or regional ALB certificate.
 
-- **Future ownership:** ACM certificate configuration and validation completion, including approved future OIAP TLS for `oiap.vora-technologies.com`; DNS records belong to DNS.
-- **Proposed inputs:** Verified certificate ARN, domain/SANs, existing validation method, and DNS validation-record FQDNs.
-- **Proposed outputs:** Validated certificate ARN.
-- **Provider wiring:** Pass aws.us_east_1 as the default aws provider for CloudFront viewer certificates; use a separate primary-provider instance for regional ALB certificates.
-- **Adoption constraints:** Do not request, replace, or import certificates in this phase. OIAP viewer TLS for `oiap.vora-technologies.com` is approved for future integration in `us-east-1`, but certificate existence/ARN must be checked to avoid duplication. The Hostinger export includes existing ACM validation CNAMEs; preserve their exact values and existing company-website validation/renewal behavior during migration. The existing company website certificate is `arn:aws:acm:us-east-1:543828674554:certificate/e6a21602-8365-4099-ab84-152c0e5de0e7`, covering `vora-technologies.com` and `www.vora-technologies.com`; it is ISSUED, DNS validated, renewable, and used by `EBAUYQN22BW07`. Do not modify or import it in bootstrap. Exact DNS validation records and OIAP's future certificate still need review. The current OIAP CloudFront hostname does not itself establish a custom ACM certificate.
+The certificate uses `prevent_destroy` and `create_before_destroy`. Routine ACM
+managed renewal preserves the ARN and requires keeping the validation CNAME.
+Intentional replacement needs a separately reviewed lifecycle change; these guards
+are not a replacement/rotation workflow. Removing an entire resource block also
+removes its lifecycle protection.
 
-Input/output names and resource addresses are deliberately not declared until
-live inventory and ownership are approved. Modules will declare required provider
-sources and receive configured providers from the production root. They must not
-configure credentials or own remote-state storage. Apply the root naming/tagging
-conventions without renaming imported resources. See [foundation guide](../../README.md).
+See [custom-domain runbook](../../environments/production/CUSTOM_DOMAIN.md).
