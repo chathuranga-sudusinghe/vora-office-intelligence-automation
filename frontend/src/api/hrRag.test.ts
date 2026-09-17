@@ -82,6 +82,16 @@ describe("askHrQuestion", () => {
     );
   });
 
+  it("uses same-origin URLs when the production API base is empty", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "");
+    mockFetch(async () => jsonResponse(SUCCESS_BODY));
+
+    await askHrQuestion({ question: "q", tenant_id: "t" });
+
+    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe("/api/v1/hr/ask");
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]?.credentials).toBe("include");
+  });
+
   it.each([
     [422, "invalid_request"],
     [503, "unavailable"],

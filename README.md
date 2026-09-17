@@ -70,7 +70,9 @@ configured as a demonstration rather than as a production service.
      publish it. It is deliberately left blank here rather than copied out of
      the deployment workflow. -->
 
-**Live demo:** https://d2d2u4ttuwfwlz.cloudfront.net
+**Live demo:** https://oiap.vora-technologies.com
+
+The original https://d2d2u4ttuwfwlz.cloudfront.net URL remains supported during the transition.
 
 The demo answers questions from a small synthetic HR corpus covering leave,
 remote work, expenses, and probation. Ask something outside that corpus and it
@@ -173,8 +175,8 @@ removed from the data model or from the grounding checks.
   for the frontend). See [Quality Checks](#quality-checks) for exactly which
   checks run in CI, which run at deploy time, and which are local only.
 - Continuous delivery on merge to `main`: the backend image is built and pushed
-  to ECR, a new ECS task definition revision is registered with only the
-  container image changed, the service is updated and waited on for stability,
+  to ECR, a new ECS task definition revision is registered with the
+  container image and explicit production origin allowlist updated, the service is updated and waited on for stability,
   and the frontend bundle is built, synced to S3, and followed by a CloudFront
   invalidation.
 - GitHub Actions authenticates to AWS with an OIDC-federated IAM role. No
@@ -507,7 +509,7 @@ and pushes to `main`. Five `workflow_call` workflows own implementation:
 | `_backend-ci.yml` | Ruff, MyPy, all non-database tests, non-RAG database tests (including Alembic upgrade/downgrade), Docker build |
 | `_frontend-ci.yml` | npm ci, lint, typecheck, tests, production build |
 | `_rag-ci.yml` | Database `test_hr_*.py`: deterministic retrieval, citations, grounding and evaluation |
-| `_deploy-backend.yml` | Existing immutable SHA image reuse/build and ECS image-only rollout |
+| `_deploy-backend.yml` | Existing immutable SHA image reuse/build and ECS image/origin-allowlist rollout |
 | `_deploy-frontend.yml` | Existing production build, S3 sync and CloudFront invalidation |
 
 Backend and RAG database jobs each use their own disposable PostgreSQL 16 +
@@ -544,6 +546,37 @@ frontend-only runs do not replace pending backend deployments. The existing
 `production` environment and all AWS resource identifiers are preserved. There
 is no manual deployment entry point or duplicate legacy workflow.
 
+Production backend CD sources `CORS_ORIGINS` from `PRODUCTION_CORS_ORIGINS` in
+`.github/scripts/render_backend_task_definition.py`, rather than inheriting the
+running task's potentially stale value. The transition allowlist is exactly:
+
+```json
+["https://d2d2u4ttuwfwlz.cloudfront.net", "https://oiap.vora-technologies.com"]
+```
+
+The renderer changes only `Main`'s image and `CORS_ORIGINS`, removes AWS-managed
+registration metadata, and verifies all other task settings are preserved. It
+fails if the target container is missing/ambiguous or CORS is supplied as a secret.
+Frontend CD sets `VITE_API_BASE_URL` to an explicit empty string, producing
+relative `/api/v1/...` requests on either hostname. This avoids cross-site API
+calls to the legacy URL without relaxing SameSite cookie protection.
+Application CD still owns task-definition revisions; Terraform's stable service
+ownership is unchanged. `Settings.auth_trusted_origins` derives directly from this
+allowlist, so no separate CSRF setting is needed. Secure, HttpOnly, host-only
+session cookies and synchronizer-token checks remain unchanged. Users sign in
+separately on each hostname; cookies are not shared across domains.
+
+After the main-push deployment reaches steady state, verify each hostname in a
+separate browser session: health returns 200; valid sign-in returns 200;
+`GET /api/v1/auth/me` returns 200; `POST /api/v1/auth/csrf` returns 204 and
+`X-CSRF-Token`; logout with that token returns 204. Check that the session cookie
+is `__Host-oiap-session`, Secure, HttpOnly, Path=/, SameSite=Lax, without Domain.
+On an authenticated session, logout without a CSRF token or with a wrong token
+must return 403. An untrusted Origin must fail the CSRF bootstrap/logout with
+403 even with a valid token. CORS preflights must return the exact allowed Origin
+and `Access-Control-Allow-Credentials: true`; untrusted origins receive no
+`Access-Control-Allow-Origin`. Do not share session cookies or CSRF tokens in logs.
+
 Concurrency prevents overlapping deployments within a lane; it does not guarantee
 chronological rollout order when separate main-push CI runs finish out of order.
 Keep main promotions serialized until deployment ordering is addressed separately.
@@ -564,7 +597,7 @@ fail with a clear error.
 | `APP_VERSION` | `0.1.0` | Semantic version string |
 | `LOG_LEVEL` | `INFO` | One of `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 | `API_PREFIX` | `/api/v1` | Absolute, normalized API path prefix |
-| `CORS_ORIGINS` | `["http://localhost:3000"]` | JSON array of explicit browser origins; wildcards are rejected |
+| `CORS_ORIGINS` | `["http://localhost:3000"]` | JSON array of explicit browser origins; also supplies CSRF trusted origins; wildcards are rejected |
 | `DB_HOST` | `localhost` | Database host; the RDS endpoint in a deployed environment |
 | `DB_PORT` | `5432` | Database port, 1–65535 |
 | `DB_NAME` | `oiap` | Database name |

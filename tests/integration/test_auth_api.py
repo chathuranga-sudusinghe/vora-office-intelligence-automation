@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
@@ -750,3 +751,73 @@ async def test_rotated_csrf_rejects_old_token_and_accepts_new_token(
 
     assert old_attempt.status_code == 403
     assert new_attempt.status_code == 204
+
+
+PRODUCTION_ORIGINS = [
+    "https://d2d2u4ttuwfwlz.cloudfront.net",
+    "https://oiap.vora-technologies.com",
+]
+
+
+@pytest.mark.parametrize("origin", PRODUCTION_ORIGINS)
+async def test_production_transition_cors_csrf_and_secure_session(
+    origin: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Match ECS environment loading, not just explicit Settings constructor values.
+    monkeypatch.setenv("CORS_ORIGINS", json.dumps(PRODUCTION_ORIGINS))
+    settings = Settings(app_env="production")
+    assert settings.auth_trusted_origins == frozenset(PRODUCTION_ORIGINS)
+    application = _application(_FakeAuthenticationService(), settings=settings)
+    async with AsyncClient(
+        transport=ASGITransport(app=application), base_url=origin,
+        headers={"Origin": origin},
+    ) as client:
+        preflight = await client.options(
+            f"{AUTH_PATH}/login",
+            headers={"Access-Control-Request-Method": "POST",
+                     "Access-Control-Request-Headers": "content-type,x-csrf-token"},
+        )
+        login = await _login(client)
+        me = await client.get(f"{AUTH_PATH}/me")
+        bootstrap = await client.post(f"{AUTH_PATH}/csrf")
+        missing = await client.post(f"{AUTH_PATH}/logout")
+        wrong = await client.post(f"{AUTH_PATH}/logout", headers={"X-CSRF-Token": "wrong"})
+        logout = await client.post(f"{AUTH_PATH}/logout", headers=_csrf_header(bootstrap))
+    assert preflight.status_code == 200
+    assert login.status_code == me.status_code == 200
+    assert bootstrap.status_code == logout.status_code == 204
+    assert missing.status_code == wrong.status_code == 403
+    for response in (preflight, login, bootstrap):
+        assert response.headers["access-control-allow-origin"] == origin
+        assert response.headers["access-control-allow-credentials"] == "true"
+    assert "X-CSRF-Token" in bootstrap.headers["access-control-expose-headers"]
+    cookie = login.headers["set-cookie"]
+    assert cookie.startswith("__Host-oiap-session=")
+    assert all(flag in cookie for flag in ("Secure", "HttpOnly", "SameSite=lax", "Path=/"))
+    assert "Domain=" not in cookie
+
+
+@pytest.mark.parametrize("origin", ["https://untrusted.example.test", "null", None])
+async def test_production_transition_rejects_untrusted_or_missing_origin(
+    origin: str | None,
+) -> None:
+    settings = Settings(app_env="production", cors_origins=PRODUCTION_ORIGINS)
+    application = _application(_FakeAuthenticationService(), settings=settings)
+    async with AsyncClient(
+        transport=ASGITransport(app=application), base_url=PRODUCTION_ORIGINS[1],
+    ) as client:
+        login = await _login(client)
+        headers = {"Origin": origin} if origin is not None else {}
+        bootstrap = await client.post(f"{AUTH_PATH}/csrf", headers=headers)
+        logout = await client.post(
+            f"{AUTH_PATH}/logout", headers={**headers, **_csrf_header(login)},
+        )
+        if origin is not None:
+            preflight = await client.options(
+                f"{AUTH_PATH}/login",
+                headers={**headers, "Access-Control-Request-Method": "POST"},
+            )
+            assert preflight.status_code == 400
+            assert "access-control-allow-origin" not in preflight.headers
+    assert bootstrap.status_code == logout.status_code == 403
+    assert "access-control-allow-origin" not in bootstrap.headers

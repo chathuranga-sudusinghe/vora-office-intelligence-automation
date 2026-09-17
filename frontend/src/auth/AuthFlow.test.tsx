@@ -37,6 +37,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -74,6 +75,23 @@ describe("authentication flow", () => {
     expect(fetchMock.mock.calls.map(([input]) => urlOf(input))).toEqual([
       "http://localhost:8000/api/v1/auth/me",
       "http://localhost:8000/api/v1/auth/csrf",
+    ]);
+    expect(fetchMock.mock.calls.every(([, init]) => init?.credentials === "include")).toBe(true);
+  });
+
+  it("uses same-origin URLs for production session and CSRF bootstrap", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "");
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      if (urlOf(input).endsWith("/auth/me")) return response(ACTIVE_USER);
+      return response(null, 204, { "X-CSRF-Token": "csrf-restored" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(await screen.findByRole("log", { name: /conversation/i })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([input]) => urlOf(input))).toEqual([
+      "/api/v1/auth/me", "/api/v1/auth/csrf",
     ]);
     expect(fetchMock.mock.calls.every(([, init]) => init?.credentials === "include")).toBe(true);
   });

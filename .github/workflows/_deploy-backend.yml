@@ -108,54 +108,22 @@ jobs:
           echo "arn=${TASK_DEFINITION_ARN}" >> "${GITHUB_OUTPUT}"
           echo "Basing the new revision on ${TASK_DEFINITION_ARN}"
 
-      - name: Render a new revision changing only the container image
+      - name: Render and verify the image and production origin allowlist
+        env:
+          IMAGE_URI: ${{ steps.image.outputs.uri }}
+          CURRENT_TASK_DEFINITION_ARN: ${{ steps.current.outputs.arn }}
         run: |
           set -euo pipefail
           aws ecs describe-task-definition \
-            --task-definition "${{ steps.current.outputs.arn }}" \
+            --task-definition "${CURRENT_TASK_DEFINITION_ARN}" \
             --query 'taskDefinition' \
             --output json > raw-task-definition.json
 
-          # RegisterTaskDefinition rejects these server-managed fields.
-          jq 'del(
-                .taskDefinitionArn,
-                .revision,
-                .status,
-                .requiresAttributes,
-                .compatibilities,
-                .registeredAt,
-                .registeredBy,
-                .deregisteredAt
-              )' raw-task-definition.json > current-task-definition.json
-
-          jq --arg name "${CONTAINER_NAME}" --arg image "${{ steps.image.outputs.uri }}" \
-            '.containerDefinitions |= map(if .name == $name then .image = $image else . end)' \
-            current-task-definition.json > new-task-definition.json
-
-          MATCHES="$(jq --arg name "${CONTAINER_NAME}" \
-            '[.containerDefinitions[] | select(.name == $name)] | length' \
-            new-task-definition.json)"
-          if [ "${MATCHES}" != "1" ]; then
-            echo "::error::Expected exactly one container named ${CONTAINER_NAME}, found ${MATCHES}"
-            exit 1
-          fi
-
-      - name: Verify nothing but the image changed
-        run: |
-          set -euo pipefail
-          normalise() {
-            jq -S --arg name "${CONTAINER_NAME}" \
-              '.containerDefinitions |= map(if .name == $name then .image = "PINNED" else . end)' "$1"
-          }
-
-          if ! diff -q <(normalise current-task-definition.json) \
-                       <(normalise new-task-definition.json) > /dev/null; then
-            echo "::error::The rendered task definition differs beyond the ${CONTAINER_NAME} image"
-            exit 1
-          fi
-
-          echo "Environment, secrets, roles, networking, logging and sizing are unchanged."
-          jq -r '.containerDefinitions[] | "\(.name) -> \(.image)"' new-task-definition.json
+          python3 .github/scripts/render_backend_task_definition.py \
+            --input raw-task-definition.json \
+            --output new-task-definition.json \
+            --container "${CONTAINER_NAME}" \
+            --image "${IMAGE_URI}"
 
       - name: Register the new task definition revision
         id: register
