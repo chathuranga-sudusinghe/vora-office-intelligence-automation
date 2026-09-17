@@ -1,5 +1,11 @@
 # OIAP Terraform foundation
 
+Current custom-domain implementation: [production domain runbook](environments/production/CUSTOM_DOMAIN.md).
+The shared public Route53 zone is now confirmed as `Z1007792W7LBWTJZI5W3`, owned
+by `vora-technologies/vora-platform-infrastructure`. OIAP references it and owns
+only its own validation and alias records. The older DNS migration inventory below
+is historical; OIAP must not create or adopt the shared zone or website resources.
+
 The application production root defines the OIAP-specific ECS task execution plus
 backend and frontend application deployment roles and manages the adopted production
 ECR, CloudWatch, ECS cluster, backend load-balancing resources, and stable ECS service configuration. It does not manage
@@ -38,8 +44,9 @@ infra/terraform/
 
 The backend directory implements the adopted ECR, log group, ECS cluster, ALB stack,
 and stable ECS service configuration.
-Other module directories remain proposed ownership boundaries until their live
-inventory and ownership are approved. Implemented modules declare their own
+ACM, DNS, and frontend now implement the custom domain and existing CloudFront
+adoption described in the runbook. RDS and IAM module directories remain placeholders.
+Implemented modules declare their own
 `required_providers` and receive providers from the root; they never configure credentials.
 The application uses isolated production state and bootstrap has separate OIAP
 project state. Shared storage does not mean shared authorization.
@@ -222,8 +229,10 @@ reviewed migration, not for execution in this foundation:
    reviewed integration. Validate TLS and preserve the existing OIAP hostname and
    `/api/*` behavior; do not disrupt the company website's certificate or aliases.
 
-No DNS records, certificates, hosted zones, nameservers, imports, or AWS resources
-are changed by this configuration. The existing Vora website distribution and shared
+The original foundation phase did not define DNS/certificate resources. The current
+custom-domain configuration adds OIAP-only resources and a declarative CloudFront
+import; executing it requires separate plan review and apply approval.
+The existing Vora website distribution and shared
 zone require explicit ownership coordination, not implicit OIAP-only takeover.
 
 ## Tooling and offline validation
@@ -406,9 +415,9 @@ Secrets stay in Secrets Manager; do not read secret values through Terraform dat
 sources or place them in variables/outputs. `sensitive = true` only hides display;
 it does not remove values from state. Reference approved secret ARNs instead.
 
-The repository does not automate Terraform apply. The expected reviewed change for
-this phase creates only the backend and frontend application deployment IAM roles
-and their inline policies.
+The repository does not automate Terraform apply. The current domain plan must
+meet the custom-domain runbook acceptance gate; existing IAM/backend resources
+must remain unchanged.
 The live task definition already uses the OIAP execution role. This configuration
 does not manage or recreate the former shared execution role and does not register
 application task definitions. Applies require review of the exact saved plan, identity, state, and workspace. Apply only that reviewed plan, never

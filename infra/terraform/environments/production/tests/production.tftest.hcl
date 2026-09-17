@@ -1,5 +1,13 @@
 # Mocked plan only: tests must not create or modify AWS resources.
-mock_provider "aws" {}
+mock_provider "aws" {
+  source          = "./tests/mocks"
+  override_during = plan
+}
+mock_provider "aws" {
+  alias           = "us_east_1"
+  source          = "./tests/mocks"
+  override_during = plan
+}
 
 run "ecs_execution_role_safety" {
   command = plan
@@ -239,4 +247,14 @@ run "backend_adoption" {
     error_message = "The production backend module must retain the existing ECS service name."
   }
 
+}
+
+# Terraform requires a resource override for declarative imports under mocks.
+override_resource {
+  target = module.frontend.aws_cloudfront_distribution.this
+  values = {
+    id             = "E34DYZI9KL86U2"
+    domain_name    = "d2d2u4ttuwfwlz.cloudfront.net"
+    hosted_zone_id = "Z2FDTNDATAQYW2"
+  }
 }

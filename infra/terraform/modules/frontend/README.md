@@ -1,15 +1,20 @@
-# CloudFront / S3 frontend boundary
+# OIAP CloudFront distribution
 
-Design placeholder only: no Terraform resources or active module call.
+Owns only `aws_cloudfront_distribution.this`, adopting `E34DYZI9KL86U2` through
+production's declarative import. Live configuration was read on 2026-09-16.
+The S3 bucket, OAC `EZR17VR17QRS7`, managed cache policies, and ALB are references;
+this module does not create/import their resources or manage frontend objects.
 
-- **Future ownership:** Existing asset bucket configuration, CloudFront distribution/origins/behaviors, and verified origin-access configuration.
-- **Proposed inputs:** Existing bucket name and distribution ID; verified S3 access settings; approved future alias `oiap.vora-technologies.com` and a verified `us-east-1` viewer certificate ARN; existing ALB origin.
-- **Proposed outputs:** Bucket name, distribution ID/domain and CloudFront hosted-zone ID for DNS aliases.
-- **Provider wiring:** Primary AWS provider; accept the viewer certificate ARN from the us-east-1 ACM module.
-- **Adoption constraints:** Retain oiap-frontend-543828674554 and E34DYZI9KL86U2. Preserve `/api/*` routing to ALB and `d2d2u4ttuwfwlz.cloudfront.net`. The approved future OIAP hostname integrates with this existing distribution; it does not require a new distribution or bucket. The company website at `vora-technologies.com` and `www.vora-technologies.com` uses a separate existing CloudFront distribution `EBAUYQN22BW07`, whose exact hostname has not been supplied. Preserve that website's DNS targets, certificates and service during migration; never substitute the OIAP distribution. Do not create/import resources or add aliases in this phase. CD owns uploaded objects and invalidations; do not manage build files with aws_s3_object or set force_destroy.
+Preserves the two exact origins, default S3 behavior, `/api/*` ALB behavior,
+methods, cache and origin-request policy IDs, HTTP-only ALB connection, timeouts,
+compression, HTTP/2, IPv6, root object, price class, and absent custom errors,
+logging, WAF, edge functions, origin groups, and geographical restrictions.
+The AWS provider represents OAC-backed S3 origins without an `s3_origin_config`
+block; adding an empty OAI block would introduce unnecessary origin drift.
+The API's S3 read timeout of 30 is not configurable in provider 6.64.0's S3 block.
 
-Input/output names and resource addresses are deliberately not declared until
-live inventory and ownership are approved. Modules will declare required provider
-sources and receive configured providers from the production root. They must not
-configure credentials or own remote-state storage. Apply the root naming/tagging
-conventions without renaming imported resources. See [foundation guide](../../README.md).
+Adds the exact OIAP alias, validated ACM certificate, SNI-only TLSv1.2_2021,
+and the production provider's three standard tags; preserves `Name=oiap-frontend`.
+`prevent_destroy` protects the distribution. No `ignore_changes` is introduced.
+
+See [custom-domain runbook](../../environments/production/CUSTOM_DOMAIN.md).
