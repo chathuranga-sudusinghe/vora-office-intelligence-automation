@@ -76,6 +76,35 @@ A pull request should have:
   configuration, an endpoint, a command, or a documented limitation, update the
   affected documentation in the same pull request.
 
+## Changelog and Releases
+
+`main` receives only stable releases. Today a merge to `main` deploys directly to production
+when its changed paths require it and the quality gate passes
+([orchestrator](.github/workflows/orchestrator.yml)). From 1.0.0, releases follow the promotion
+path in D-35: a merge to `main` deploys to staging, and production receives the same image and
+frontend build only after a recorded Owner approval, with the version, smoke-test and rollback
+checks in section 13.2 of the
+[enterprise restructuring plan](docs/implementation/enterprise-restructuring-plan.md). The
+[changelog](CHANGELOG.md) records each release so it can be traced and audited.
+
+- **First release:** no release has been made yet. The first release is 1.0.0, merged to
+  `main` only after the enterprise restructuring plan is fully implemented: every roadmap
+  phase in its section 15 has passed its exit criterion, including the production readiness
+  gate (PRD). No release tag (`vX.Y.Z`) is created before 1.0.0.
+- **Every pull request to `dev`** adds a line under `Unreleased` in `CHANGELOG.md`, in the
+  matching group (Added, Changed, Deprecated, Removed, Fixed, Security), with its pull
+  request and issue links. Documentation-only and internal changes are included.
+- **Every release pull request from `dev` to `main`** moves the `Unreleased` entries to a new
+  version heading with the release date (`YYYY-MM-DD`) and adds its comparison link at the
+  bottom of the file.
+- **Versions** follow Semantic Versioning from 1.0.0, measured against the public API declared
+  in the 1.0.0 release notes (the HTTP API and documented configuration): MAJOR for
+  incompatible changes, MINOR for backward-compatible capabilities or deprecations, and PATCH
+  for backward-compatible fixes.
+- **After the release merges**, the Owner tags the `main` commit `vX.Y.Z` and creates the
+  GitHub release from its changelog entry. Contributors and AI agents do not create tags or
+  releases.
+
 ## AI-Assisted Contributions
 
 AI assistance is permitted. AI agents follow the rules in [AGENTS.md](AGENTS.md).
