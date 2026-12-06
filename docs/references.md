@@ -111,6 +111,13 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 |---|---|---|---|---|---|
 | OA-01 | [Data controls in the OpenAI platform](https://developers.openai.com/api/docs/guides/your-data) | Introduction (API data not used for training unless opted in); abuse monitoring retention (up to 30 days by default); data residency controls; Zero Data Retention (approval-gated) | Provider data handling (plan §13.2, D-17) | 2026-12-06 (review) | Regions are listed in a separate guide not read; the OIAP project's settings were not checked |
 
+## Release conventions
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| RL-01 | [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) | Guiding Principles; Types of changes; Unreleased; Confusing Dates; file name | `CHANGELOG.md` format and the release rules in `CONTRIBUTING.md` (issue #92) | 2026-12-06 | Comparison links at the bottom of the file are shown in the example, not stated as a rule. The unversioned "Development history before 1.0.0" section is a project addition, not part of the format |
+| RL-02 | [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) | Summary; items 1 and 4 to 8; FAQ on the "v" prefix | Version numbers and `vX.Y.Z` tags; the first release is 1.0.0, after the restructuring is implemented | 2026-12-06 | No `0.y.z` versions are used; history before 1.0.0 is unversioned (project rule) |
+
 ## European Union law
 
 | ID | Source | Section | Applies to | Verified | Limits |

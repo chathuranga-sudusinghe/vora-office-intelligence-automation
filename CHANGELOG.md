@@ -1,0 +1,187 @@
+# Changelog
+
+All notable changes to OIAP are recorded here. The format follows
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
+
+A release is a stable version merged from `dev` to `main`. Today a merge to `main` deploys
+directly to production when its changed paths require it and the quality gate passes
+([orchestrator](.github/workflows/orchestrator.yml)). From 1.0.0, releases follow the promotion
+path in D-35: a merge to `main` deploys to staging, and production receives the same image and
+frontend build only after a recorded Owner approval, with the version, smoke-test and rollback
+checks in section 13.2 of the
+[enterprise restructuring plan](docs/implementation/enterprise-restructuring-plan.md). The Owner
+tags each release `vX.Y.Z` on its `main` commit.
+
+No release has been made yet. The first release is 1.0.0, made only after the restructuring
+plan is fully implemented: every roadmap phase in its section 15 has passed its exit criterion,
+including the production readiness gate (PRD). No release tag (`vX.Y.Z`) is created before
+1.0.0.
+
+Work merged to `main` before this changelog existed is recorded under
+[Development history before 1.0.0](#development-history-before-100), grouped by milestone and dated
+by the last merge in each group. Those milestones are not releases and have no version or tag.
+
+## [Unreleased]
+
+### Added
+
+- Enterprise restructuring plan and reference register ([#89], issue [#88]).
+- `AGENTS.md` as the single AI agent governance file ([#89]).
+- This changelog, the release rules in `CONTRIBUTING.md`, and release convention sources
+  RL-01 and RL-02 in `docs/references.md` (issue [#92]).
+
+### Changed
+
+- AI guidance in `README.md` and `CONTRIBUTING.md` points to `AGENTS.md` ([#91], issue [#90]).
+
+### Removed
+
+- `AI_USAGE.md`, replaced by `AGENTS.md` ([#89]).
+
+### Fixed
+
+- Links to the deleted `AI_USAGE.md` removed; `AGENTS.md` workflow links now point to
+  `orchestrator.yml` ([#91], issue [#90]).
+
+## Development history before 1.0.0
+
+### Production custom domain (2026-09-17)
+
+Released in [#81].
+
+#### Added
+
+- Production custom domain.
+
+#### Fixed
+
+- Authentication on the production custom domain and the legacy origin.
+
+### Infrastructure as code and CI orchestration (2026-09-14)
+
+#### Added
+
+- Reusable CI orchestration, with dependencies declared in `pyproject.toml` ([#68]).
+- Terraform foundation and production inventory ([#70]).
+- Terraform bootstrap and adoption of the production infrastructure ([#72]).
+- Safe manual production deployment trigger ([#78]).
+
+#### Changed
+
+- Branding aligned with Vora Technologies ([#66]).
+- Least-privilege production deployments restored ([#74]).
+
+#### Fixed
+
+- GitHub OIDC subjects aligned with the Vora template ([#76]).
+
+### Authentication, RBAC and identity (2026-09-04)
+
+#### Added
+
+- Authentication and role-based access control foundation ([#54]).
+- Production demo identity provisioning and password reset ([#56], [#58]).
+- User invitation, recovery and SES architecture ([#60]).
+- One-time passcode challenge foundation ([#62]).
+- Invitation and activation services ([#64]).
+
+### Responsive interface redesign (2026-08-27)
+
+#### Changed
+
+- Responsive user interface and theme redesign ([#52]).
+
+### AWS deployment and public demo (2026-08-21)
+
+#### Added
+
+- Repository prepared for public release ([#32]).
+- Backend Docker configuration ([#34]).
+- Synthetic HR corpus seed command ([#36]).
+- Backend deployment to AWS with GitHub Actions ([#42]).
+- Automated frontend deployment in production ([#44]).
+- Public demo rate limiting ([#46]).
+- Conversational HR chat interface ([#48]).
+- Public AWS demo documentation ([#50]).
+
+#### Changed
+
+- AWS RDS database configuration ([#38]).
+- Improved seed failure diagnostics ([#40]).
+
+### HR document pipeline and grounded RAG (2026-08-17)
+
+#### Added
+
+- PostgreSQL and pgvector document foundation ([#4]).
+- Branch-aware GitHub Actions workflow ([#6]).
+- HR document schema and validation ([#8]).
+- Standardized HR Markdown renderer ([#10]).
+- HR approval and publication foundation ([#12]).
+- HR chunking, embedding and semantic retrieval foundations ([#14], [#16], [#18]).
+- Grounded HR RAG answer layer ([#20]).
+- OpenAI LLM and embedding providers ([#22], [#24]).
+- HR RAG evaluation baseline ([#26]).
+- HR RAG API endpoint and frontend ([#28], [#30]).
+
+#### Changed
+
+- Phase 1 aligned with HR document automation ([#3]).
+
+### Project foundation (2026-08-06)
+
+#### Added
+
+- Project foundation, architecture, MVP governance and MVP implementation plan ([#1]).
+- Phase 0 project and quality foundation ([#2]).
+
+[Unreleased]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/compare/main...dev
+
+[#1]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/1
+[#2]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/2
+[#3]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/3
+[#4]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/4
+[#6]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/6
+[#8]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/8
+[#10]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/10
+[#12]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/12
+[#14]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/14
+[#16]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/16
+[#18]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/18
+[#20]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/20
+[#22]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/22
+[#24]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/24
+[#26]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/26
+[#28]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/28
+[#30]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/30
+[#32]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/32
+[#34]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/34
+[#36]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/36
+[#38]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/38
+[#40]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/40
+[#42]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/42
+[#44]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/44
+[#46]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/46
+[#48]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/48
+[#50]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/50
+[#52]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/52
+[#54]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/54
+[#56]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/56
+[#58]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/58
+[#60]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/60
+[#62]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/62
+[#64]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/64
+[#66]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/66
+[#68]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/68
+[#70]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/70
+[#72]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/72
+[#74]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/74
+[#76]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/76
+[#78]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/78
+[#81]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/81
+[#88]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/88
+[#89]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/89
+[#90]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/90
+[#91]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/91
+[#92]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/92
