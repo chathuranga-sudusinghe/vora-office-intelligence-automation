@@ -1,0 +1,151 @@
+# Reference register
+
+This register records the external and cross-repository sources behind material engineering
+decisions in OIAP. Each entry gives the source, the section used, how it applies, the
+verification date and its limits. Entries marked **Unverified** are named in a plan but were
+not checked against a current source; they must be verified before the phase, gate or
+issue named in their "Required before" column.
+
+Verification method for Microsoft entries: the Markdown or HTML source of each page was read
+from the published Microsoft documentation on 2026-12-06. Permission tables on Microsoft Graph
+API pages come from shared include files; they were read from those files on the same date.
+Microsoft documentation changes without versioning, so each fact must be rechecked before the
+phase that depends on it. All Microsoft Graph entries refer to the v1.0 endpoint. Entries marked
+"2026-12-06 (review)" were added after the independent review and read from the published page on
+that date.
+
+First used by: [OIAP enterprise restructuring plan](implementation/enterprise-restructuring-plan.md)
+(issue #88).
+
+## Microsoft Graph: SharePoint and OneDrive
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| MS-01 | [Overview of Selected permissions in OneDrive and SharePoint](https://learn.microsoft.com/en-us/graph/permissions-selected-overview) | Introduction; Selected scope table; "How Selected scopes work" | Least-privilege ingestion identity (plan §7.2, §7.3) | 2026-12-06 | Does not state whether delta and permission listing work under a Selected assignment |
+| MS-02 | [driveItem: delta](https://learn.microsoft.com/en-us/graph/api/driveitem-delta) | Permissions; Response; "Retrieving the current deltaLink" (`token=latest`); `410 Gone` resync; scanning permissions hierarchies (`Prefer` headers, `Sites.FullControl.All` note) | Delta synchronization, quarantine and D-19 (plan §7.2, §7.4, P4) | 2026-12-06 | Least-privileged application permission listed as `Files.Read.All`; Selected-scope coverage unverified; permission processing requires `Sites.FullControl.All` |
+| MS-03 | [List sharing permissions on a driveItem](https://learn.microsoft.com/en-us/graph/api/driveitem-list-permissions) | Introduction (owner and non-owner results); Permissions | D-19 (plan §7.2) | 2026-12-06 | Non-owners receive only permissions that apply to them |
+| MS-20 | [Download driveItem content](https://learn.microsoft.com/en-us/graph/api/driveitem-get-content) | Response (`302 Found`, preauthenticated URL) | Egress design (plan §7.2, D-15) | 2026-12-06 (review) | The download host is not documented as fixed; URLs can expire within minutes |
+| MS-04 | [Use delta query to track changes in Microsoft Graph data](https://learn.microsoft.com/en-us/graph/delta-query-overview) | Use delta query; state tokens | Synchronization design | 2026-12-06 | General guidance; resource-specific rules take precedence |
+
+## Microsoft Graph: Outlook mail and calendar
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| MS-05 | [user: sendMail](https://learn.microsoft.com/en-us/graph/api/user-sendmail) | Response (`202 Accepted` note) | Uncertain send outcome and `Mail.Send` (plan §7.2, §7.3, §8.2) | 2026-12-06 | Delivery is subject to Exchange Online limits; this page's permission table was not read, and `Mail.Send` is recorded from MS-06 |
+| MS-06 | [message: send](https://learn.microsoft.com/en-us/graph/api/message-send) | Permissions (`Mail.Send`); Response (`202 Accepted`) | D-20 (plan §7.2) | 2026-12-06 | Sends an existing mailbox draft; not used under D-20 |
+| MS-21 | [Create message](https://learn.microsoft.com/en-us/graph/api/user-post-messages) | Permissions (`Mail.ReadWrite` for delegated and application) | D-20 (plan §7.2) | 2026-12-06 (review) | Creates a mailbox draft; not used under D-20 |
+| MS-22 | [Immutable identifiers for Outlook resources](https://learn.microsoft.com/en-us/graph/outlook-immutable-id) | "Immutable ID with sending mail"; "Lifetime of immutable IDs" | Unresolved send handling (plan §7.2, §8.2) | 2026-12-06 (review) | The sent copy may appear later; the page does not give a time bound |
+| MS-07 | [List messages](https://learn.microsoft.com/en-us/graph/api/user-list-messages) | Permissions | Delegated mail read (plan §7.3) | 2026-12-06 | Scope choice between `Mail.ReadBasic` and `Mail.Read` depends on whether bodies are needed |
+| MS-08 | [calendar: getSchedule](https://learn.microsoft.com/en-us/graph/api/calendar-getschedule) | Permissions (delegated `Calendars.ReadBasic`); request body (`availabilityViewInterval` 5–1440); Response (1000-entry limit) | Availability lookup (plan §7.2, §7.3) | 2026-12-06 | No stated maximum number of schedules or time range |
+| MS-09 | [user: findMeetingTimes](https://learn.microsoft.com/en-us/graph/api/user-findmeetingtimes) | Permissions (delegated `Calendars.Read.Shared`) | Meeting suggestions as the signed-in user (plan §7.2, §7.3) | 2026-12-06 | Application permissions not supported |
+| MS-10 | [Create event](https://learn.microsoft.com/en-us/graph/api/user-post-events) | Example 1 (`transactionId`) | Event creation retry (plan §7.2, §8.2, P7) | 2026-12-06 | Reduces duplicate creation on retries; not a general idempotency guarantee; the least-privileged permission was not recorded |
+| MS-24 | [Get free/busy schedule of users and resources](https://learn.microsoft.com/en-us/graph/outlook-get-free-busy-schedule) | Limits (reported as 20 entities and a period shorter than 62 days) | P7 availability (plan §15) | Unverified | Named by the final independent review; not read by the author |
+| MS-25 | [Send Outlook messages from another user](https://learn.microsoft.com/graph/outlook-send-mail-from-other-user) | Overview | Why shared mailboxes are out of scope (plan §7.3, D-33) | Unverified | Named by the final independent review; not read by the author |
+
+## Microsoft Graph: Teams and platform behavior
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| MS-11 | [Send chatMessage in a chat](https://learn.microsoft.com/en-us/graph/api/chat-post-messages) | Permissions (delegated `ChatMessage.Send`; application migration only) | D-16 (plan §7.2) | 2026-12-06 | Personal accounts not supported |
+| MS-12 | [Send chatMessage in a channel](https://learn.microsoft.com/en-us/graph/api/channel-post-messages) | Permissions (delegated `ChannelMessage.Send`); migration example (`Teamwork.Migrate.All`) | D-16 (plan §7.2) | 2026-12-06 | As MS-11 |
+| MS-13 | [Microsoft Graph throttling guidance](https://learn.microsoft.com/en-us/graph/throttling) | Best practices; `Retry-After` ("except where indicated"); batch throttling | Graph client retry policy (plan §7.2) | 2026-12-06 | Some resources do not return `Retry-After`; service-specific limits vary |
+| MS-14 | [Paging Microsoft Graph data](https://learn.microsoft.com/en-us/graph/paging) | How paging works; custom headers for directory resources | Page links and headers (plan §7.2) | 2026-12-06 | Header reapplication is documented for directory resources |
+| MS-15 | [Change notifications overview](https://learn.microsoft.com/en-us/graph/change-notifications-overview) | Subscription lifetime; lifecycle notifications | Delta first, notifications later (plan §7.2) | 2026-12-06 | Maximum lifetimes differ per resource |
+| MS-16 | [Best practices for working with the Excel API](https://learn.microsoft.com/en-us/graph/workbook-best-practice) | Sessions; throttling | Deferred Excel work (P8) | 2026-12-06 | Not used by any proposed decision yet |
+
+## Microsoft Exchange Online and Entra ID
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| MS-17 | [Role Based Access Control for Applications in Exchange Online](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac) | Overview; limitations (30 minutes to 2 hours cache); migration from Application Access Policies; combination with Entra grants | Application mailbox scoping (plan §7.2, D-08) | 2026-12-06 | Entra tenant-wide grants must be removed for scoping to be effective |
+| MS-18 | [ID token claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference) | `groups` claim and overage | App roles instead of group claims (plan §7.2, D-09) | 2026-12-06 | Overage threshold stated for JWT tokens (200 groups) |
+| MS-19 | [OAuth 2.0 authorization code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow) | Overview; PKCE; refresh tokens | Entra sign-in and token custody (plan §7.5, §7.6, P4a) | 2026-12-06 | Single-tenant registration accepted (D-10) |
+| MS-23 | [Secure applications and APIs by validating claims](https://learn.microsoft.com/en-us/entra/identity-platform/claims-validation) | Validate the audience, tenant, subject and actor | Sign-in validation (plan §7.5) | 2026-12-06 (review) | Does not list signature, issuer or lifetime checks; see UV-06 |
+
+## PostgreSQL
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| PG-01 | [PostgreSQL 16: Row Security Policies](https://www.postgresql.org/docs/16/ddl-rowsecurity.html) | §5.8: bypass by superusers, `BYPASSRLS` and owners; `FORCE ROW LEVEL SECURITY`; default deny; `USING` and `WITH CHECK`; referential integrity checks bypass row security | Plan §10, P2 | 2026-12-06 (review) | The RDS engine minor version was not checked |
+| PG-02 | [PostgreSQL 16: Privileges](https://www.postgresql.org/docs/16/ddl-priv.html) | Default privileges granted to `PUBLIC` (database `CONNECT` and `TEMPORARY`) | Shared-instance demo option (plan §12.2, D-23) | Unverified | Named by the second independent review; not read by the author |
+| PG-03 | [PostgreSQL 16: SELECT](https://www.postgresql.org/docs/16/sql-select.html) | The locking clause (`FOR UPDATE`, `SKIP LOCKED`) | Work queue claim (plan §4, P3) | Unverified | Named by the final independent review; not read by the author |
+
+## AWS
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| AWS-01 | [Access AWS services through AWS PrivateLink](https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html) | Overview | Interface endpoints serve AWS services only (plan §11) | 2026-12-06 (review) | Does not cover Entra or Graph |
+| AWS-02 | [Amazon ECS service auto scaling](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html) | Overview | Scale-to-zero metric source (plan §11) | Unverified | Named by the independent review; not read by the author |
+| AWS-03 | [AWS Fargate pricing](https://aws.amazon.com/fargate/pricing/), [VPC pricing](https://aws.amazon.com/vpc/pricing/), [RDS for PostgreSQL pricing](https://aws.amazon.com/rds/postgresql/pricing/), [CloudWatch pricing](https://aws.amazon.com/cloudwatch/pricing/), [Secrets Manager pricing](https://aws.amazon.com/secrets-manager/pricing/), [KMS pricing](https://aws.amazon.com/kms/pricing/) | Pricing dimensions | Cost drivers and inputs (plan §11) | Unverified | No price or ranking is taken from these pages; see UV-04 |
+| AWS-04 | [Restrict access to Application Load Balancers](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html) | Overview | Origin restriction (plan G13, §12.2, D-34) | Unverified | Named by the final independent review; not read by the author |
+| AWS-05 | [Use managed cache policies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html) | Caching disabled policy | No shared caching of session responses (plan §12.2) | Unverified | Named by the final independent review; not read by the author |
+| AWS-06 | [Introduction to RDS backups](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html) | Introduction to backups | Automated backups (plan §13.2, D-37) | 2026-12-06 (review) | Retention limits are not stated on this page; live settings are UV-16 |
+| AWS-07 | [Best practices for AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html) | Update frequency (at least daily); setting budget alerts (actual alerts once per period); advanced options (include or exclude credits) | Cost control (plan §13.2) | 2026-12-06 (review) | Alerts notify only; they do not stop spending |
+| AWS-08 | [Restoring a DB instance to a specified time](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html) | Introduction (transaction logs uploaded every five minutes; restore creates a new instance) | Recovery point and drill (plan §13.2, D-37) | 2026-12-06 (review) | Upload cadence does not by itself prove a five-minute recovery point |
+| AWS-09 | [Multi-AZ DB instance deployments](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html) | Introduction (synchronous standby in another zone) | Failover option (plan §13.2, D-37) | 2026-12-06 (review) | Typical failover time not stated |
+| AWS-10 | [ECS deployment circuit breaker](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html) | How the circuit breaker detects failures (rollback to the most recent `COMPLETED` deployment; stalls if none) | Release management (plan §13.1, §13.2) | 2026-12-06 (review) | Rolling update controller only |
+| AWS-11 | [Using AWS WAF with Amazon CloudFront](https://docs.aws.amazon.com/waf/latest/developerguide/cloudfront-features.html) | How AWS WAF works with distribution types | WAF on CloudFront (plan §13.2) | 2026-12-06 (review) | Web ACL region requirement not stated on this page |
+| AWS-12 | [AWS WAF pricing](https://aws.amazon.com/waf/pricing/) | Pricing through January 31, 2027; "AWS WAF pricing is changing on February 1, 2027"; pricing from February 1, 2027 | Demo cost inputs (plan §11, D-27) | 2026-12-06 (review) | Through 31 January 2027, CAPTCHA is billed per submitted attempt, plus web ACL, rule and request charges; from 1 February 2027, web ACL, rule, CAPTCHA and Challenge charges are removed and usage is billed by protected resource and request. No price is used in the plan (UV-04) |
+| AWS-13 | [CAPTCHA and Challenge in AWS WAF](https://docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge-actions.html) | CAPTCHA and Challenge action behavior | Session admission (plan §12.2, §12.3) | 2026-12-06 (review) | A matching request with a valid token continues evaluation; a missing, invalid or expired token is blocked (CAPTCHA: HTTP 405). Token immunity times are on a separate page not read |
+| AWS-14 | [Resources that you can protect with AWS WAF](https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html) | Amazon CloudFront distributions | Web ACL region for CloudFront (plan §15 RC gate, D-17) | 2026-12-06 (review) | The web ACL and its rule groups and sets are created in US East (N. Virginia), `us-east-1` |
+| AWS-15 | [CAPTCHA JavaScript API](https://docs.aws.amazon.com/waf/latest/developerguide/waf-js-captcha-api.html) | Using the CAPTCHA JavaScript API | Browser integration (plan §12.2) | 2026-12-06 (review) | The page loads `jsapi.js` from the integration URL and needs an encrypted API key listing valid client domains; a web ACL CAPTCHA rule verifies the token |
+
+## Python packaging
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| PY-01 | [uv: Locking and syncing](https://docs.astral.sh/uv/concepts/projects/sync/) | `--locked`; editable installs; default groups | P0 exit criterion | 2026-12-06 | The migration itself needs a separate issue and approval |
+| PY-02 | [uv: Managing dependencies](https://docs.astral.sh/uv/concepts/projects/dependencies/) | Dependency groups | P0 | 2026-12-06 | As PY-01 |
+| PY-03 | [uv: Using uv in Docker](https://docs.astral.sh/uv/guides/integration/docker/) | Non-editable installs; dev dependencies | P0 image build | 2026-12-06 | As PY-01 |
+| PY-04 | [uv: Using uv in GitHub Actions](https://docs.astral.sh/uv/guides/integration/github/) and [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) | Installation; caching | P0 CI | 2026-12-06 | Action version and commit to be pinned in the migration issue |
+
+## GitHub
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| GH-01 | [Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) | Deployment protection rules; required reviewers (on GitHub Free, Pro or Team plans, only for public repositories); administrators can bypass by default and bypass can be disallowed | Production promotion (plan §13.2, D-35) | 2026-12-06 (review) | The repository's visibility, plan and live settings were not checked |
+
+## OpenAI
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| OA-01 | [Data controls in the OpenAI platform](https://developers.openai.com/api/docs/guides/your-data) | Introduction (API data not used for training unless opted in); abuse monitoring retention (up to 30 days by default); data residency controls; Zero Data Retention (approval-gated) | Provider data handling (plan §13.2, D-17) | 2026-12-06 (review) | Regions are listed in a separate guide not read; the OIAP project's settings were not checked |
+
+## European Union law
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| EU-01 | [Regulation (EU) 2016/679 (General Data Protection Regulation)](https://eur-lex.europa.eu/eli/reg/2016/679/oj) | Chapter V (Articles 44–49), transfers of personal data to third countries | Data-protection baseline and transfers (plan D-17) | Unverified | Not read by the author |
+
+## Unverified items
+
+| ID | Item | Named in | Candidate source | Required before |
+|---|---|---|---|---|
+| UV-01 | LangGraph PostgreSQL checkpointer package, version and API | Plan §9, D-05 | LangGraph persistence documentation | ADR-013 |
+| UV-02 | OpenAI Python SDK default timeout and retry values | Plan §2, G2 | openai-python documentation for the pinned version (`openai==3.1.0`) | ADR-007 |
+| UV-03 | OWASP Top 10 for LLM Applications and OWASP ASVS: current versions | Plan §14 | OWASP project pages | Security test plan in P1 |
+| UV-04 | AWS prices for every cost driver | Plan §11 | AWS-03 pages | Issue 19 budget approval |
+| UV-05 | Microsoft 365 developer or test tenant eligibility and licensing | Plan §11, D-11 | [Developer Program FAQ](https://learn.microsoft.com/en-us/office/developer-program/microsoft-365-developer-program-faq) | TT |
+| UV-06 | Full list of ID token checks (signature, issuer, lifetime) | Plan §7.5 | [Entra OpenID Connect documentation](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc) | ADR-010 |
+| UV-07 | Selected-scope coverage of `driveItem` delta and content download | Plan §7.2 | Not settled by MS-01 or MS-02; needs a test on the test tenant | ADR-012 |
+| UV-08 | Least-privileged permission for creating events through the write client | Plan §7.3 | MS-10 permission table | ADR-011 |
+| UV-09 | Hosts used by SharePoint preauthenticated download URLs | Plan §7.2 | Not documented (MS-20); needs observation on the test tenant | Issue 7 and EG for the worker |
+| UV-10 | Disclosure, privacy-notice, cookie and bot-check rules for the public demo in each market served | Plan §12.2 | No single source; needs an Owner-approved privacy assessment | PD launch acceptance |
+| UV-11 | Deduplication window of the event `transactionId` | Plan §8.2 | Graph event resource documentation | ADR-013 |
+| UV-12 | Exchange permission propagation and mailbox scoping on the test tenant | Plan §19 | MS-17 plus a test-tenant check | P6 |
+| UV-13 | Live use of the deterministic demo identity, runbook execution and password distribution | Plan §12.1 | Owner operational evidence | PD cutover |
+| UV-14 | Database identity used by each live process | Plan G5 | Owner operational evidence (task definitions and secrets) | P2 |
+| UV-15 | Network topology beyond the ALB ingress, public IP and egress rules | Plan §19 | Owner operational evidence (Terraform state or AWS configuration) | Issue 7 and EG |
+| UV-16 | RDS backup retention, point-in-time recovery and Multi-AZ settings | Plan §13.1 | Owner operational evidence (RDS configuration), then Terraform import (D-30) | PRD |
+| UV-17 | Live AWS WAF configuration, CAPTCHA behaviour on the deployed path and actual cost | Plan §12, D-27 | Documented behaviour and pricing verified in AWS-12 to AWS-15; deployed checks in plan §12.3 | PD launch acceptance |
+
+## Cross-repository sources
+
+These sources are private Vora repositories, cited by commit. Links open only for people with
+access.
+
+| ID | Source | Section | Applies to | Read | Limits |
+|---|---|---|---|---|---|
+| IN-01 | [AI Agent Governance Framework `v3.0.1`, `docs/governance-core.md`](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/ff14ec65e23bdb44577a995c3c21a4aef453d753/docs/governance-core.md), commit `ff14ec65e23bdb44577a995c3c21a4aef453d753` | §8.1 status terms; §8.5 reference records | Status terms and this register | 2026-12-06 | Private repository |
+| IN-02 | [Vora AIP, `docs/project-plan.md`](https://github.com/chathuranga-sudusinghe/vora-academic-intelligence-platform/blob/7e73c59678165ac192302c1c55a3aa52cfb19387/docs/project-plan.md), commit `7e73c59678165ac192302c1c55a3aa52cfb19387` | "Current status" (lines 607–624); "Institution context" (lines 342–350); "Public demo"; decisions D11, D18, D22, D25, D26, D33, D37 | Plan §1, §4, §10 and §12 | 2026-12-06 | Private repository; design evidence only, since AIP lists these designs as Target design, not implemented |
+| IN-03 | [Vora company operating system, `policies/responsible-ai-use.md`](https://github.com/chathuranga-sudusinghe/vora-company-operating-system/blob/91901ad8e5b779d5a70b1ba901d2ca26407f3d22/policies/responsible-ai-use.md), commit `91901ad8e5b779d5a70b1ba901d2ca26407f3d22` | AI-assisted work and tool approval rules | Plan review process | 2026-12-06 | Private repository |
