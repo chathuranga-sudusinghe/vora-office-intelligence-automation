@@ -31,13 +31,17 @@ by the last merge in each group. Those milestones are not releases and have no v
 - This changelog, the release rules in `CONTRIBUTING.md`, and release convention sources
   RL-01 and RL-02 in `docs/references.md` ([#93], issue [#92]).
 - Review-handling rule, root `tmp/` rule and protected-path list in `AGENTS.md`; `/tmp/` in
-  `.gitignore`; adoption record in `docs/framework/agent-governance-adoption.md` (issue [#94]).
+  `.gitignore`; adoption record in `docs/framework/agent-governance-adoption.md`
+  ([#96], issue [#94]).
+- Clause map, tool inventory, fresh-session check results and per-path verification in the
+  adoption record; framework and GitHub sources IN-04 to IN-06 and GH-02 to GH-04, and
+  unverified item UV-18, in `docs/references.md` (issue [#95]).
 
 ### Changed
 
 - AI guidance in `README.md` and `CONTRIBUTING.md` points to `AGENTS.md` ([#91], issue [#90]).
 - `AGENTS.md` adoption accepted by the Owner; dependency guidance now points to
-  `pyproject.toml` (issue [#94]).
+  `pyproject.toml` ([#96], issue [#94]).
 
 ### Removed
 
@@ -191,3 +195,5 @@ Released in [#81].
 [#92]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/92
 [#93]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/93
 [#94]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/94
+[#95]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/95
+[#96]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/96
