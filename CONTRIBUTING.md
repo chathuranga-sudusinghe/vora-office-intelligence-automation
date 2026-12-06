@@ -78,8 +78,7 @@ A pull request should have:
 
 ## AI-Assisted Contributions
 
-AI assistance is permitted. See [`AI_USAGE.md`](AI_USAGE.md) for how AI tools
-have been used in this project and the standards that apply to them.
+AI assistance is permitted. AI agents follow the rules in [AGENTS.md](AGENTS.md).
 
 AI-assisted changes still require human review and validation. You are
 responsible for any code you submit: understand it, test it, and be able to
