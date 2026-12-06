@@ -53,3 +53,6 @@ crash.*.log
 *.tfvars.json
 *.tfbackend
 *.tfplan.json
+
+# Agent temporary files (AI Agent Governance Framework core §7.1)
+/tmp/
