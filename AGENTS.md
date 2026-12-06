@@ -102,7 +102,8 @@ and [tool guidance][tools] for the affected workflow.
   are prohibited by [CONTRIBUTING.md](CONTRIBUTING.md). The Owner approves issue
   completion criteria and handles closure. Use manual closure until the actual
   default branch, merge rules, and closure behavior are verified. Check the
-  [CD workflow](.github/workflows/cd.yml) before recommending a release action.
+  [CD workflow](.github/workflows/orchestrator.yml) before recommending a
+  release action.
 - The backend is under `app/`, migrations under `migrations/`, and the frontend
   under `frontend/`. See [README.md](README.md) for setup. Existing Python tool
   settings live in [pyproject.toml](pyproject.toml), while dependency lists still
@@ -112,20 +113,22 @@ and [tool guidance][tools] for the affected workflow.
 - Select checks after inspecting their execution paths. For backend changes,
   start with targeted `python -m pytest` paths using synthetic fixtures and
   stubs. The fast CI commands are `python -m pytest --ignore=tests/integration/database`,
-  `ruff check .`, and `mypy app`. Database integration tests require a disposable
-  synthetic PostgreSQL/pgvector database and per-run approval. The existing
-  [CI workflow](.github/workflows/ci.yml) also starts database tests on PRs to
-  `main`. Record and resolve that policy gap with the Owner before accepting
-  adoption. For frontend changes, inspect `frontend/package.json` and run
+  `ruff check .`, and `mypy app`. Database integration tests that agents run
+  outside CI require a disposable synthetic PostgreSQL/pgvector database and
+  per-run approval. In CI, the [orchestrator](.github/workflows/orchestrator.yml)
+  runs the backend and RAG database tests automatically on relevant PRs to
+  `dev` and `main`, against disposable synthetic pgvector services (D-18 in the
+  [restructuring plan](docs/implementation/enterprise-restructuring-plan.md)).
+  For frontend changes, inspect `frontend/package.json` and run
   relevant `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`
   commands from `frontend/` with installed dependencies. Use document checks
   for documentation-only edits.
-- [AI_USAGE.md](AI_USAGE.md) records historical AI use. Codex Desktop is observed
-  for this draft. Record other tool surfaces and versions when the Owner assigns
-  them. Fresh-session instruction discovery and budgets, sandbox and connector
-  coverage, GitHub protections, independent review, and final Owner acceptance
-  are pending. Record the evidence and limitations for each enabled path under
-  the [adoption procedure][adoption] before claiming enforcement.
+- Codex Desktop is observed for this draft. Record other tool surfaces and
+  versions when the Owner assigns them. Fresh-session instruction discovery
+  and budgets, sandbox and connector coverage, GitHub protections, independent
+  review, and final Owner acceptance are pending. Record the evidence and
+  limitations for each enabled path under the [adoption procedure][adoption]
+  before claiming enforcement.
 
 [core]: https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/ff14ec65e23bdb44577a995c3c21a4aef453d753/docs/governance-core.md
 [adoption]: https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/ff14ec65e23bdb44577a995c3c21a4aef453d753/docs/project-adoption.md

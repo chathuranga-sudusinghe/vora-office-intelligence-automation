@@ -187,8 +187,8 @@ removed from the data model or from the grounding checks.
 - Explicit CORS allowlist; wildcard origins are rejected by configuration
   validation.
 - Governance documents: [LICENSE](LICENSE), [SECURITY.md](SECURITY.md),
-  [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md),
-  and [AI_USAGE.md](AI_USAGE.md).
+  [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and
+  [AGENTS.md](AGENTS.md).
 
 ## Architecture
 
@@ -733,9 +733,8 @@ entering retrieval. Raw documents must never be sent directly to embeddings.
 ## AI Usage
 
 AI tools were used selectively during development, with maintainer review and
-validation of AI-assisted changes before acceptance. See
-[AI_USAGE.md](AI_USAGE.md) for what was used, where, and the standards
-applied.
+validation of AI-assisted changes before acceptance. AI agents working in this
+repository follow [AGENTS.md](AGENTS.md).
 
 ## Contributing
 
