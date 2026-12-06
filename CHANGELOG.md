@@ -29,11 +29,15 @@ by the last merge in each group. Those milestones are not releases and have no v
 - Enterprise restructuring plan and reference register ([#89], issue [#88]).
 - `AGENTS.md` as the single AI agent governance file ([#89]).
 - This changelog, the release rules in `CONTRIBUTING.md`, and release convention sources
-  RL-01 and RL-02 in `docs/references.md` (issue [#92]).
+  RL-01 and RL-02 in `docs/references.md` ([#93], issue [#92]).
+- Review-handling rule, root `tmp/` rule and protected-path list in `AGENTS.md`; `/tmp/` in
+  `.gitignore`; adoption record in `docs/framework/agent-governance-adoption.md` (issue [#94]).
 
 ### Changed
 
 - AI guidance in `README.md` and `CONTRIBUTING.md` points to `AGENTS.md` ([#91], issue [#90]).
+- `AGENTS.md` adoption accepted by the Owner; dependency guidance now points to
+  `pyproject.toml` (issue [#94]).
 
 ### Removed
 
@@ -185,3 +189,5 @@ Released in [#81].
 [#90]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/90
 [#91]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/91
 [#92]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/92
+[#93]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/93
+[#94]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/94

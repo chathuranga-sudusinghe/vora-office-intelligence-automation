@@ -1,9 +1,10 @@
 # Vora OIAP agent instructions
 
-This file is the proposed repository-wide adoption of the AI Agent Governance
-Framework `v3.0.1` at `ff14ec65e23bdb44577a995c3c21a4aef453d753`. The tag and commit
-were verified on 2026-12-06. Owner acceptance and enforcement verification are
-pending. Follow the applicable safeguards below and escalate uncertainties to the
+This file is the repository-wide adoption of the AI Agent Governance Framework
+`v3.0.1` at `ff14ec65e23bdb44577a995c3c21a4aef453d753`. The tag and commit were
+verified on 2026-12-06. The Owner accepted this adoption on 2026-12-06.
+Enforcement verification is pending (see the last item under Repository and
+checks). Follow the applicable safeguards below and escalate uncertainties to the
 Owner. Consult the pinned [governance core][core], [adoption procedure][adoption],
 and [tool guidance][tools] for the affected workflow.
 
@@ -59,7 +60,14 @@ and [tool guidance][tools] for the affected workflow.
    independent findings separate until each review is complete. Self-review
    cannot substitute for independent review. Give the Owner a handoff prompt
    when another AI tool is needed. Apply review findings only within scope the
-   Owner has approved. Consult [core §§2, 8 and 9][core].
+   Owner has approved. When the Owner hands a review to the coding agent, the
+   agent checks each finding against the source and, before editing, shows the
+   Owner a comparison table with the columns Finding, Source reviewer,
+   Assessment (agree, partly agree or disagree), Supporting evidence and
+   Proposed action (the exact change, marking any values the agent introduces).
+   The agent applies only the findings the Owner approves in that review round;
+   approval of an issue's scope does not approve its review findings. Consult
+   [core §§2, 8 and 9][core].
 5. Report the outcome, changed files, preserved work, actual check results,
    limitations, and the commands and Git actions for the Owner. Include the
    current branch, relevant issue and PR details, and one next command and
@@ -100,16 +108,24 @@ and [tool guidance][tools] for the affected workflow.
 - GitHub is the issue tracker. Feature work targets `dev`, and stable releases
   go from `dev` to `main` through separate PRs. Direct pushes to either branch
   are prohibited by [CONTRIBUTING.md](CONTRIBUTING.md). The Owner approves issue
-  completion criteria and handles closure. Use manual closure until the actual
-  default branch, merge rules, and closure behavior are verified. Check the
+  completion criteria and handles closure. The default branch is `dev`
+  (verified 2026-12-06). `Closes #n` in a PR to `dev` closed issues #88, #90 and
+  #92 at merge (PRs #89, #91 and #93). A PR that completes an issue therefore
+  uses `Closes #n`, with every acceptance criterion met before merge.
+  Intermediate PRs and PRs to `main` use `Refs #n`, and the Owner closes those
+  issues manually. Before recommending a merge that must leave an issue open,
+  check the PR description, incoming commit messages, the generated merge
+  message and existing closing links; if a closing trigger is found or cannot
+  be ruled out, stop and refer it to the Owner. Check the
   [CD workflow](.github/workflows/orchestrator.yml) before recommending a
   release action.
 - The backend is under `app/`, migrations under `migrations/`, and the frontend
-  under `frontend/`. See [README.md](README.md) for setup. Existing Python tool
-  settings live in [pyproject.toml](pyproject.toml), while dependency lists still
-  live in `requirements*.txt`. Record this layout as an adoption gap and use the
-  current configurations for routine work. Any move to a single Python manifest
-  needs separate scope and approval.
+  under `frontend/`. See [README.md](README.md) for setup. Python dependencies
+  and tool settings are declared in [pyproject.toml](pyproject.toml). Local
+  setup and CI install them with `python -m pip install -e ".[dev]"`, and the
+  image installs runtime dependencies only. There is no Python dependency
+  lockfile yet; the move to locked uv install profiles (D-29) needs separate
+  scope and approval.
 - Select checks after inspecting their execution paths. For backend changes,
   start with targeted `python -m pytest` paths using synthetic fixtures and
   stubs. The fast CI commands are `python -m pytest --ignore=tests/integration/database`,
@@ -123,12 +139,30 @@ and [tool guidance][tools] for the affected workflow.
   relevant `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`
   commands from `frontend/` with installed dependencies. Use document checks
   for documentation-only edits.
-- Codex Desktop is observed for this draft. Record other tool surfaces and
-  versions when the Owner assigns them. Fresh-session instruction discovery
-  and budgets, sandbox and connector coverage, GitHub protections, independent
-  review, and final Owner acceptance are pending. Record the evidence and
-  limitations for each enabled path under the [adoption procedure][adoption]
-  before claiming enforcement.
+- Keep agent files inside the repository root. Before first use of the root
+  `tmp/` directory, confirm that `.gitignore` excludes `/tmp/`. Before creating,
+  writing, moving or deleting a path, state its project-relative path and
+  confirm that it resolves inside the root (no `..` or symbolic link leading
+  outside, including existing link targets), is not a protected path and fits
+  the layout; for a move, check both ends. Put temporary files in `tmp/` and
+  create only what the task needs; deleting them follows the Tier 2 deletion
+  approval. Keep drafts for Owner review in the chat rather than in files.
+- Protected paths: `.env` and `.env.*` (except `.env.example`); Terraform
+  state, plan, variable and backend files (`*.tfstate*`, `*.tfplan*`,
+  `*.tfvars*`, `*.tfbackend`); raw data under `data/`; applied migrations in
+  `migrations/versions/`; and live enforcement settings (`.github/workflows/`
+  and repository settings). Agents never read secrets or plan files, and change
+  other protected paths only when the approved scope names them.
+- Tool surfaces in use: Codex Desktop and Claude Code (desktop app), recorded in
+  the [adoption record](docs/framework/agent-governance-adoption.md). The Owner
+  assigns coding and independent review roles per task; record each tool's
+  version when it is assigned. Fresh-session instruction discovery and budgets,
+  sandbox and connector coverage, and GitHub protections are not yet verified.
+  Record the evidence and limitations for each enabled path under the
+  [adoption procedure][adoption] before claiming enforcement. If an operation
+  depends on a required safeguard that is not yet verified for that path, stop
+  the operation and report it, or use an Owner-approved, verified isolated
+  path.
 
 [core]: https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/ff14ec65e23bdb44577a995c3c21a4aef453d753/docs/governance-core.md
 [adoption]: https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/ff14ec65e23bdb44577a995c3c21a4aef453d753/docs/project-adoption.md
