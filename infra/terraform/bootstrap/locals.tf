@@ -13,7 +13,7 @@ locals {
 
   terraform_role_name = "vora-oiap-terraform-production-role"
   github_environment  = "terraform-production"
-  github_oidc_subject = "repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:${local.github_environment}"
+  github_oidc_subject = "repo:chathuranga-sudusinghe@231587889/vora-office-intelligence-automation@1323163268:environment:${local.github_environment}"
 
   # Existing account-level provider owned by shared platform infrastructure.
   github_oidc_arn = "arn:aws:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"

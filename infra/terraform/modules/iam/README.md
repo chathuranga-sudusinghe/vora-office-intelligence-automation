@@ -19,15 +19,12 @@ Terraform defines `vora-oiap-deploy-production-role` directly in the production
 root because active project IAM currently follows the root convention; this
 placeholder module does not own resources yet.
 
-Its GitHub OIDC trust requires both exact claims:
+The backend and frontend deployment roles in the production root require exact
+matches for the `sts.amazonaws.com` audience and the renamed repository's
+default immutable GitHub OIDC subject for the `production` environment. Live
+role assumption remains to be verified.
 
-```text
-aud = sts.amazonaws.com
-sub = repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:production
-```
-
-The numeric organization and repository IDs are required by Vora's customized
-GitHub OIDC subject template.
+[GitHub OIDC subject format](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims)
 
 The inline policy grants only the operations used by `_deploy-backend.yml`:
 

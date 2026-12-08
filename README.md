@@ -18,23 +18,29 @@ The longer-term goal is governed office automation: document ingestion with
 human approval, workflow orchestration, and assistive automation that keeps a
 person in the decision loop rather than acting autonomously.
 
-**Current status: a deployed portfolio demo running on AWS, with an
-authentication and role-based access control (RBAC) foundation implemented in
-this repository.** Vora answers questions against a synthetic HR corpus. The
-current code supports tenant-scoped local login, opaque server-side sessions,
-first-login password change, roles and permissions, and authenticated HR
-assistant access. It remains a demonstration system rather than an enterprise
-product, and the HR content is synthetic throughout. See
-[Current Limitations](#current-limitations) for the deliberate boundaries.
+**Current status:** The authentication and role-based access control (RBAC)
+foundation is implemented in this repository. The portfolio demo previously
+ran on AWS. Current availability is unverified, and live verification is
+deferred until cloud resources are available. The current code supports
+tenant-scoped local login, opaque server-side sessions, first-login password
+change, roles and permissions, and authenticated access to the synthetic HR
+assistant. See [Current Limitations](#current-limitations).
+
+## About Vora
+
+Vora is an independent engineering portfolio brand created by Chathuranga Sudusinghe, focusing on applied AI, machine learning, and production-oriented software engineering.
+
+Vora is not a registered company or commercial entity. Business environments and organizational scenarios represented in its projects are simulated for engineering and demonstration purposes.
+
+The underlying software systems are real engineering implementations designed with production-oriented architecture, security, testing, scalability, maintainability, and cloud deployment practices.
 
 ## Current Milestone
 
-**Authentication/RBAC foundation for the deployed AWS portfolio demo.** Vora's
-grounded HR flow runs end to end on AWS infrastructure served from CloudFront
-and backed by ECS Fargate, RDS PostgreSQL with pgvector, and the OpenAI APIs.
-The current implementation adds authenticated browser access and server-side tenant and
-permission enforcement. Deployment is automated after merge to `main`: GitHub
-Actions builds and ships both the backend image and the frontend bundle.
+The portfolio demo ran its grounded HR flow end to end on AWS, served through
+CloudFront and backed by ECS Fargate, RDS PostgreSQL with pgvector, and the
+OpenAI APIs. The current implementation adds authenticated browser access and
+server-side tenant and permission enforcement. GitHub Actions defines the
+backend and frontend deployment paths from `main`.
 
 The grounded answer flow behind it:
 
@@ -61,22 +67,17 @@ transcript for the session, but no prior turn is sent to the backend and the
 model holds no memory between questions — every answer is grounded solely in
 the sources retrieved for that one question.
 
-The deployment has not been load-tested or security-tested, and is sized and
-configured as a demonstration rather than as a production service.
+The AWS deployment was sized for demonstration. Load and security testing of
+that deployment remain pending.
 
-## Public Demo
+## AWS Demo History
 
-<!-- MAINTAINER: paste the public CloudFront URL below when you are ready to
-     publish it. It is deliberately left blank here rather than copied out of
-     the deployment workflow. -->
+The demo used `oiap.vora-technologies.com` and previously used a CloudFront
+hostname. Current endpoint availability is unverified.
 
-**Live demo:** https://oiap.vora-technologies.com
-
-The original https://d2d2u4ttuwfwlz.cloudfront.net URL remains supported during the transition.
-
-The demo answers questions from a small synthetic HR corpus covering leave,
-remote work, expenses, and probation. Ask something outside that corpus and it
-will say so rather than guess.
+The demo used a small synthetic HR corpus covering leave, remote work, expenses,
+and probation. The application returns an insufficient-evidence response for
+questions the corpus cannot support.
 
 `POST /api/v1/hr/ask` is rate limited to **5 requests per minute per client**;
 exceeding that returns `429` and the interface shows a dedicated rate-limit
@@ -581,8 +582,12 @@ Concurrency prevents overlapping deployments within a lane; it does not guarante
 chronological rollout order when separate main-push CI runs finish out of order.
 Keep main promotions serialized until deployment ordering is addressed separately.
 
-The known AWS OIDC trust issue remains unresolved. AWS/IAM changes, production
-Alembic execution, and Terraform infrastructure are explicitly outside Phase 1.
+The Terraform configuration uses the renamed repository's verified immutable
+GitHub OIDC identity. Live IAM trust reconciliation and deployment verification
+are deferred until cloud resources are available.
+
+AWS/IAM changes, production Alembic execution, and Terraform infrastructure are
+explicitly outside Phase 1.
 
 ## Configuration
 
@@ -642,8 +647,7 @@ configuration.
 
 ## Current Limitations
 
-This section is intentionally direct. OIAP is a deployed **demonstration**, not
-an enterprise production system, and the list below is the honest reason why.
+OIAP is an engineering demonstration with the following implementation limits.
 
 - **Local credentials only.** Authentication is implemented, but there is no
   enterprise identity provider, single sign-on, account recovery, or production
@@ -669,9 +673,9 @@ an enterprise production system, and the list below is the honest reason why.
 - **Synthetic HR data only.** Every document is authored demonstration content.
   No real company, employee, or customer information is present, and none
   belongs in this repository.
-- **Portfolio-scale deployment.** It is sized and configured to demonstrate the
-  architecture, not to meet production availability, capacity, backup, or
-  incident-response expectations.
+- **Portfolio-scale deployment.** The historical AWS environment demonstrated
+  the architecture. Production availability, capacity, backup, and
+  incident-response capabilities remain unverified.
 - **No ANN vector index yet.** Retrieval performs an exact scan, which is
   correct but does not scale to large corpora.
 - **`/ready` is configuration-level only.** It confirms that application

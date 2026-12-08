@@ -113,13 +113,13 @@ Names and IDs are not secret values. Preserve existing physical names on adoptio
 | Frontend S3 bucket | `oiap-frontend-543828674554` |
 | OIAP CloudFront distribution | `E34DYZI9KL86U2` |
 | Current OIAP CloudFront hostname | `d2d2u4ttuwfwlz.cloudfront.net` |
-| Existing Vora company website | `vora-technologies.com` and `www.vora-technologies.com` |
+| Existing Vora portfolio website | `vora-technologies.com` and `www.vora-technologies.com` |
 | Current authoritative DNS | Hostinger |
 | Account-level GitHub OIDC provider | `arn:aws:iam::543828674554:oidc-provider/token.actions.githubusercontent.com` (external/shared; not managed/imported here) |
 | Legacy application CD role | `oiap-github-actions-deploy-role` was intentionally deleted and must not be recreated |
 | Existing non-OIAP-state buckets | `edip-artifacts-e57ac5e7`, `edip-terraform-state-e57ac5e7`, `vora-technologies-website-prod`; do not reuse or migrate |
-| Company website CloudFront distribution | `EBAUYQN22BW07` |
-| Company website ACM certificate | `arn:aws:acm:us-east-1:543828674554:certificate/e6a21602-8365-4099-ab84-152c0e5de0e7` |
+| Portfolio website CloudFront distribution | `EBAUYQN22BW07` |
+| Portfolio website ACM certificate | `arn:aws:acm:us-east-1:543828674554:certificate/e6a21602-8365-4099-ab84-152c0e5de0e7` |
 | Website certificate status/domains | ISSUED, DNS validated, renewable; `vora-technologies.com`, `www.vora-technologies.com` |
 
 The ALB stack and ECS service networking are verified, including the service subnets,
@@ -134,7 +134,7 @@ The owner reports that the exported Hostinger zone contains the root domain and
 validation CNAME records. The export's exact record names/values/TTLs and website
 distribution hostname are not reproduced in the supplied inventory. The verified
 website distribution is `EBAUYQN22BW07`; its certificate above remains untouched. Do not
-substitute the OIAP distribution `E34DYZI9KL86U2` for the company website target.
+substitute the OIAP distribution `E34DYZI9KL86U2` for the portfolio website target.
 
 ### 2. Repository-derived values (not additional live verification)
 
@@ -167,7 +167,7 @@ application releases.
 - Task-definition ownership beyond the verified execution role, null task role, and
   runtime secret references. Application CD continues to own image and task-definition
   revision releases; Terraform owns only the stable ECS service configuration.
-- Company website CloudFront hostname, complete Hostinger DNS export, exact ACM
+- Portfolio website CloudFront hostname, complete Hostinger DNS export, exact ACM
   validation CNAMEs, TTLs, and DNSSEC/delegation status. The website distribution ID
   and its issued certificate ARN/domains are now verified above; OIAP's future
   certificate is not managed by the current configuration.
@@ -207,7 +207,7 @@ owns Route 53 DNS, ACM, CloudFront integration, and future subdomains including
 Registrar-side nameserver/delegation changes remain a coordinated Hostinger action.
 Route 53 owns DNS records; the ACM module owns certificate/validation completion.
 
-The company website must remain operational throughout migration. For the later
+The portfolio website must remain operational throughout migration. For the later
 reviewed migration, not for execution in this foundation:
 
 1. Preserve the full Hostinger zone export and verify the exact current website
@@ -221,13 +221,13 @@ reviewed migration, not for execution in this foundation:
    records. Coordinate any existing DNSSEC/DS configuration before delegation.
 3. Verify root and `www` resolution, existing website HTTPS, certificate validation,
    and all exported services against the prepared zone before changing delegation.
-   Do not point the company website at the OIAP distribution.
+   Do not point the portfolio website at the OIAP distribution.
 4. Change authoritative nameservers at Hostinger only after approval and successful
    checks. Keep the old zone/service available through DNS cache propagation,
    record the prior delegation for rollback, and monitor both root and `www`.
 5. Handle OIAP's ACM certificate, CloudFront alias, and Route 53 record as a separately
    reviewed integration. Validate TLS and preserve the existing OIAP hostname and
-   `/api/*` behavior; do not disrupt the company website's certificate or aliases.
+   `/api/*` behavior; do not disrupt the portfolio website's certificate or aliases.
 
 The original foundation phase did not define DNS/certificate resources. The current
 custom-domain configuration adds OIAP-only resources and a declarative CloudFront

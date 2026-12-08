@@ -83,7 +83,7 @@ run "backend_deploy_role_safety" {
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:sub" = "repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:production"
+            "token.actions.githubusercontent.com:sub" = "repo:chathuranga-sudusinghe@231587889/vora-office-intelligence-automation@1323163268:environment:production"
           }
         }
       }]
@@ -176,7 +176,7 @@ run "frontend_deploy_role_safety" {
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:sub" = "repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:production"
+            "token.actions.githubusercontent.com:sub" = "repo:chathuranga-sudusinghe@231587889/vora-office-intelligence-automation@1323163268:environment:production"
           }
         }
       }]

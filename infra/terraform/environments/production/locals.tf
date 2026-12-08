@@ -13,7 +13,7 @@ locals {
   frontend_deploy_role_name = "vora-oiap-frontend-deploy-production-role"
 
   github_environment       = "production"
-  github_oidc_subject      = "repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:${local.github_environment}"
+  github_oidc_subject      = "repo:chathuranga-sudusinghe@231587889/vora-office-intelligence-automation@1323163268:environment:${local.github_environment}"
   github_oidc_provider_arn = "arn:aws:iam::${local.production_account_id}:oidc-provider/token.actions.githubusercontent.com"
 
   backend_ecr_repository_arn = "arn:aws:ecr:${local.primary_region}:${local.production_account_id}:repository/oiap-backend"

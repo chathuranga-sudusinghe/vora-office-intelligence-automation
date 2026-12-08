@@ -25,7 +25,7 @@ run "oiap_bootstrap_safety" {
       jsondecode(aws_iam_role.terraform_production.assume_role_policy).Statement[0].Principal.Federated == "arn:aws:iam::543828674554:oidc-provider/token.actions.githubusercontent.com" &&
       jsondecode(aws_iam_role.terraform_production.assume_role_policy).Statement[0].Condition.StringEquals == {
         "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-        "token.actions.githubusercontent.com:sub" = "repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:terraform-production"
+        "token.actions.githubusercontent.com:sub" = "repo:chathuranga-sudusinghe@231587889/vora-office-intelligence-automation@1323163268:environment:terraform-production"
       }
     )
     error_message = "OIDC trust and OIAP ownership tags must remain exact."

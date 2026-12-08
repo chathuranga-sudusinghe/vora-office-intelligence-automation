@@ -36,15 +36,13 @@ It is not created or imported here.
 
 ## Trust and permissions
 
-The role trust permits only `sts:AssumeRoleWithWebIdentity` with:
+The role trust permits `sts:AssumeRoleWithWebIdentity` with exact matches for
+the `sts.amazonaws.com` audience and the renamed repository's default immutable
+GitHub OIDC subject for the `terraform-production` environment. The subject binds
+the owner and repository names and IDs to the environment. Live role assumption
+remains to be verified.
 
-```text
-aud = sts.amazonaws.com
-sub = repo:vora-technologies@325160595/vora-oiap-office-intelligence-automation@1323163268:environment:terraform-production
-```
-
-The numeric organization and repository IDs are required by Vora's customized
-GitHub OIDC subject template.
+[GitHub OIDC subject format](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims)
 
 The inline policy grants:
 

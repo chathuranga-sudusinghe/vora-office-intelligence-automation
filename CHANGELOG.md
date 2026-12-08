@@ -42,6 +42,9 @@ by the last merge in each group. Those milestones are not releases and have no v
 - AI guidance in `README.md` and `CONTRIBUTING.md` points to `AGENTS.md` ([#91], issue [#90]).
 - `AGENTS.md` adoption accepted by the Owner; dependency guidance now points to
   `pyproject.toml` ([#96], issue [#94]).
+- Aligned repository links and Terraform OIDC trust with the renamed repository,
+  rebuilt the local Python environment, and clarified Vora's portfolio identity
+  and AWS demo history (issue [#100]).
 
 ### Removed
 
@@ -144,56 +147,57 @@ Released in [#81].
 - Project foundation, architecture, MVP governance and MVP implementation plan ([#1]).
 - Phase 0 project and quality foundation ([#2]).
 
-[Unreleased]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/compare/main...dev
+[Unreleased]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/compare/main...dev
 
-[#1]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/1
-[#2]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/2
-[#3]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/3
-[#4]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/4
-[#6]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/6
-[#8]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/8
-[#10]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/10
-[#12]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/12
-[#14]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/14
-[#16]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/16
-[#18]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/18
-[#20]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/20
-[#22]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/22
-[#24]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/24
-[#26]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/26
-[#28]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/28
-[#30]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/30
-[#32]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/32
-[#34]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/34
-[#36]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/36
-[#38]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/38
-[#40]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/40
-[#42]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/42
-[#44]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/44
-[#46]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/46
-[#48]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/48
-[#50]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/50
-[#52]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/52
-[#54]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/54
-[#56]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/56
-[#58]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/58
-[#60]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/60
-[#62]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/62
-[#64]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/64
-[#66]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/66
-[#68]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/68
-[#70]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/70
-[#72]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/72
-[#74]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/74
-[#76]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/76
-[#78]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/78
-[#81]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/81
-[#88]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/88
-[#89]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/89
-[#90]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/90
-[#91]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/91
-[#92]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/92
-[#93]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/93
-[#94]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/94
-[#95]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/issues/95
-[#96]: https://github.com/chathuranga-sudusinghe/vora-oiap-office-intelligence-automation/pull/96
+[#1]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/1
+[#2]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/2
+[#3]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/3
+[#4]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/4
+[#6]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/6
+[#8]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/8
+[#10]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/10
+[#12]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/12
+[#14]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/14
+[#16]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/16
+[#18]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/18
+[#20]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/20
+[#22]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/22
+[#24]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/24
+[#26]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/26
+[#28]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/28
+[#30]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/30
+[#32]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/32
+[#34]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/34
+[#36]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/36
+[#38]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/38
+[#40]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/40
+[#42]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/42
+[#44]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/44
+[#46]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/46
+[#48]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/48
+[#50]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/50
+[#52]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/52
+[#54]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/54
+[#56]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/56
+[#58]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/58
+[#60]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/60
+[#62]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/62
+[#64]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/64
+[#66]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/66
+[#68]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/68
+[#70]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/70
+[#72]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/72
+[#74]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/74
+[#76]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/76
+[#78]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/78
+[#81]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/81
+[#88]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/88
+[#89]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/89
+[#90]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/90
+[#91]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/91
+[#92]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/92
+[#93]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/93
+[#94]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/94
+[#95]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/95
+[#96]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/96
+[#100]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/100
