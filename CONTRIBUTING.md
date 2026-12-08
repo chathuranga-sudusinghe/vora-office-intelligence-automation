@@ -4,6 +4,9 @@ Thank you for your interest in the Office Intelligence Automation Platform
 (OIAP). This is a maintainer-run project, so please open an issue to discuss a
 change before investing significant effort in it.
 
+External code contributions require separate signed terms before acceptance. See
+[License](#license).
+
 ## Development Model
 
 Work flows through short-lived branches and pull requests:
@@ -137,6 +140,7 @@ Participation in this project is subject to the
 
 ## License
 
-Contributions are submitted under the terms of this repository's Apache License
-2.0. By opening a pull request, you confirm that you have the right to submit
-the work and that it may be distributed under [`LICENSE`](LICENSE).
+Technical feedback and bug reports are welcome. Follow [SECURITY.md](SECURITY.md) for
+private vulnerability reporting. External code contributions require separate signed terms
+before acceptance. See [LICENSE](LICENSE) for the terms governing eligible original OIAP
+material. Separately licensed material remains subject to its own terms and notices.

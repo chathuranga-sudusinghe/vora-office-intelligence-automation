@@ -123,6 +123,17 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 | RL-01 | [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) | Guiding Principles; Types of changes; Unreleased; Confusing Dates; file name | `CHANGELOG.md` format and the release rules in `CONTRIBUTING.md` (issue #92) | 2026-12-06 | Comparison links at the bottom of the file are shown in the example, not stated as a rule. The unversioned "Development history before 1.0.0" section is a project addition, not part of the format |
 | RL-02 | [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) | Summary; items 1 and 4 to 8; FAQ on the "v" prefix | Version numbers and `vX.Y.Z` tags; the first release is 1.0.0, after the restructuring is implemented | 2026-12-06 | No `0.y.z` versions are used; history before 1.0.0 is unversioned (project rule) |
 
+## Project licensing
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| LIC-01 | [Central intellectual property policy, release v1.1.0](https://github.com/chathuranga-sudusinghe/.github/blob/v1.1.0/docs/intellectual-property.md#proprietary-portfolio-licensing-standard-v10) | Proprietary Portfolio Licensing Standard v1.0; project adoption and relicensing | Scope, reservations, and preserved permissions in the OIAP license (issue #102) | 2026-12-08 | Project policy. The linked central reference register records the underlying legal sources and their limits |
+| LIC-02 | [Sri Lanka Intellectual Property Act No. 36 of 2003, WIPO Lex](https://www.wipo.int/wipolex/en/legislation/details/6705) | §§6–16 and 160 | Protected material, ownership, exceptions, signed agreements, and undisclosed information | 2026-12-08 | Enacted text. Applicability depends on the facts and jurisdiction |
+| LIC-03 | [GitHub Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) | §§D and J | Public technical inspection, platform permissions, and AI-related rights | 2026-12-08 | Published terms. The applicable account agreement governs |
+| LIC-04 | [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0) | §§2–6 and 7–8 | Preservation of valid historical grants and third-party obligations. Warranty and liability drafting reference | 2026-12-08 | The Apache terms apply where that license validly covers the material or revision |
+| LIC-05 | [Sri Lanka Unfair Contract Terms Act No. 26 of 1997](https://www.parliament.lk/uploads/acts/gbills/english/3517.pdf) | §§2–4 and 10 | Limits on exclusions for negligence and breach of contract, and the reasonableness test for LICENSE §6 | 2026-12-08 | Application depends on the circumstances, including statutory scope and the nature of the liability |
+| LIC-06 | [Sri Lanka Consumer Affairs Authority Act No. 9 of 2003](https://caa.gov.lk/web/images/Act/CAA_Act_E.pdf#page=18) | §32 | Preservation of applicable implied consumer warranties in LICENSE §6 | 2026-12-08 | Applies to qualifying supply of goods or services to consumers in the course of business |
+
 ## European Union law
 
 | ID | Source | Section | Applies to | Verified | Limits |
