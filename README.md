@@ -776,3 +776,10 @@ Eligible original OIAP material is covered by the [Proprietary Software License 
 Rights Reserved](LICENSE). OIAP is available for technical inspection and engineering
 evaluation under applicable law and the GitHub Terms of Service. Separately licensed
 material remains subject to its own terms and notices.
+
+OIAP is a sole-owned project with respect to its original material. Chathuranga
+Sudusinghe has confirmed that he holds the copyright economic rights in that
+material. Before accepting external original contributions, OIAP requires a
+written assignment of the applicable copyright economic rights to Chathuranga
+Sudusinghe, signed by both parties. See [CONTRIBUTING.md](CONTRIBUTING.md#license)
+for the assignment terms.

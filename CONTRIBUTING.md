@@ -141,6 +141,15 @@ Participation in this project is subject to the
 ## License
 
 Technical feedback and bug reports are welcome. Follow [SECURITY.md](SECURITY.md) for
-private vulnerability reporting. External code contributions require separate signed terms
-before acceptance. See [LICENSE](LICENSE) for the terms governing eligible original OIAP
-material. Separately licensed material remains subject to its own terms and notices.
+private vulnerability reporting.
+
+Before accepting a new external original contribution, OIAP requires a written
+assignment of the applicable copyright economic rights in that contribution to
+Chathuranga Sudusinghe. The contributor and Chathuranga Sudusinghe must both sign
+the assignment before acceptance. The assignment preserves contributor attribution
+and applicable moral rights and excludes third-party and pre-existing material.
+Contributors must comply with the applicable licensing obligations for any
+third-party material they submit.
+
+See [LICENSE](LICENSE) for the terms governing eligible original OIAP material.
+Separately licensed material remains subject to its own terms and notices.
