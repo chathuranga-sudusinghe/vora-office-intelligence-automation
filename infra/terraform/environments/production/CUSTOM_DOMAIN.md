@@ -2,7 +2,7 @@
 
 Implement `https://oiap.vora-technologies.com` on the existing OIAP distribution.
 This configuration does not authorize an apply. No application, ECS, RDS,
-deployment-role, company website, or shared-zone resource changes are included.
+deployment-role, portfolio website, or shared-zone resource changes are included.
 
 ## Architecture and addresses
 

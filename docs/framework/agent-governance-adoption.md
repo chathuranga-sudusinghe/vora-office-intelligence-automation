@@ -18,16 +18,18 @@ under [project adoption §5][adoption]. The operational rules are in [AGENTS.md]
 
 ## Project profile and risk
 
-- FastAPI backend, React/TypeScript frontend, PostgreSQL with pgvector, deployed on AWS.
+- OIAP is a production-oriented AI engineering system for controlled internal knowledge
+  retrieval. It uses FastAPI, React/TypeScript, and PostgreSQL with pgvector. It has
+  deployment paths to AWS and prior AWS deployment evidence. Current availability is
+  unverified.
 - Security-sensitive areas: authentication, sessions, CSRF, RBAC, tenant isolation, audit
   logging and secrets.
 - Data: synthetic only, under the [synthetic data policy](../synthetic-data-policy.md). Real data,
   trained project models and model evaluation runs are Owner-only.
 - Planned integrations (Entra ID, Microsoft Graph) are Target design in the
   [enterprise restructuring plan](../implementation/enterprise-restructuring-plan.md).
-- Working model: a production team workflow. A coding agent implements approved scope, a
-  separate AI tool reviews it read-only, and the Owner approves, merges and releases. Team
-  controls apply even while the Owner is the only person with write access.
+- Change control: a coding agent implements approved scope, a separate AI tool performs
+  read-only review, and the Owner approves, merges and releases.
 
 ## Risk profile
 
@@ -63,8 +65,22 @@ Tools and enabled paths.
 | §9 Reviews | Common mandatory | Work and review, item 4 | Applied in the GA and GR rounds of issue #94 |
 | §10 Writing and communication | Common mandatory | Not yet in `AGENTS.md` | Gap: writing and no-AI-attribution rules are added in issue #97 |
 | §11 Project profile | Project-specific | `AGENTS.md` (Owner, branches, layout, checks, protected paths) and this record | Recorded |
-| §12 Project-type rules | Applicable: general software engineering, AI agent and LLM features, production service, Python projects. Inapplicable: data science and analytics, scientific research, and personal or learning projects (company product); portfolio presentation (private company repository) | OIAP boundaries; Repository and checks | Python: `pyproject.toml` is the single source; dependency lockfile pending (D-29) |
+| §12 Project-type rules | General software engineering, AI agent and LLM features, production service, and Python project rules apply. See the technical applicability notes below | OIAP boundaries; Repository and checks | Python: `pyproject.toml` is the single source. Dependency lockfile pending (D-29) |
 | §13 Enforcement layers | Common mandatory | Repository and checks, tool surfaces | Partly verified; repository files and host controls incomplete (see below) |
+
+### §12 technical applicability
+
+- The application stack and interfaces require engineering verification and maintainability
+  safeguards. The retrieval assistant requires AI input, authorization, and audit safeguards.
+  Cloud deployment paths and database migrations require production change control and recovery
+  safeguards. Python packaging and tool configuration follow the Python project rules.
+- Data science and analytics and scientific research rule sets do not apply to the current
+  implementation scope. OIAP implements application retrieval and does not run analytics,
+  train models, or conduct research. The planned retrieval evaluation remains subject to the
+  applicable evidence and test-seal safeguards recorded under §6.3.
+- Apply §12 documentation and evidence checks to project-facing material: use §8.1 status
+  terms, verify references, and substantiate results. Supporting controls are governed by
+  actual system risk, with permission, evidence, and confidentiality safeguards in force.
 
 Core §5.4 commit rules (Conventional Commits with the issue number, explicit staging paths) are
 followed in practice and are added to `AGENTS.md` in issue #97.

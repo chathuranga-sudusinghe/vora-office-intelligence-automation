@@ -15,6 +15,6 @@ is false as required for CloudFront. Validation uses TTL 60. The validation reco
 is independent of the aliases, avoiding a certificate/CloudFront dependency cycle.
 Keep it for ACM renewal. Existing-record conflicts require ownership review and
 explicit adoption rather than overwriting. Root, www, NS, SOA, delegation, DNSSEC,
-and company website validation records are outside OIAP ownership.
+and portfolio website validation records are outside OIAP ownership.
 
 See [custom-domain runbook](../../environments/production/CUSTOM_DOMAIN.md).
