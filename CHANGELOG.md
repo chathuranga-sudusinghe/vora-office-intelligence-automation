@@ -44,7 +44,7 @@ by the last merge in each group. Those milestones are not releases and have no v
   `pyproject.toml` ([#96], issue [#94]).
 - Aligned repository links and Terraform OIDC trust with the renamed repository,
   rebuilt the local Python environment, and clarified Vora's portfolio identity
-  and AWS demo history (issue [#100]).
+  and AWS demo history ([#101], issue [#100]).
 
 ### Removed
 
@@ -201,3 +201,4 @@ Released in [#81].
 [#95]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/95
 [#96]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/96
 [#100]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/100
+[#101]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/101
