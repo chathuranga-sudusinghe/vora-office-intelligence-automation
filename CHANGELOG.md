@@ -46,7 +46,7 @@ by the last merge in each group. Those milestones are not releases and have no v
   rebuilt the local Python environment, and clarified Vora's portfolio identity
   and AWS demo history ([#101], issue [#100]).
 - Adopted a project-specific proprietary software license for eligible original OIAP material
-  and aligned the README and contribution terms (issue [#102]).
+  and aligned the README and contribution terms ([#103], issue [#102]).
 
 ### Removed
 
@@ -205,3 +205,4 @@ Released in [#81].
 [#100]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/100
 [#101]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/101
 [#102]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/102
+[#103]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/103
