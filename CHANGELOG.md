@@ -47,6 +47,7 @@ by the last merge in each group. Those milestones are not releases and have no v
   and AWS demo history ([#101], issue [#100]).
 - Adopted a project-specific proprietary software license for eligible original OIAP material
   and aligned the README and contribution terms ([#103], issue [#102]).
+- Reorganized the README around implementation status, architecture, deployment, and local setup.
 
 ### Removed
 
