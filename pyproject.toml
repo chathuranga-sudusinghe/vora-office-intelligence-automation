@@ -1,12 +1,10 @@
-[build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
-
 [project]
-name = "vora-oiap-office-intelligence-automation"
+name = "vora-oiap"
 version = "0.1.0"
 description = "Vora Office Intelligence Automation Platform"
 requires-python = ">=3.12,<3.13"
+# Blocks an accidental upload to the Python Package Index.
+classifiers = ["Private :: Do Not Upload"]
 dependencies = [
     "fastapi==0.141.1",
     "uvicorn[standard]==0.52.1",
@@ -20,7 +18,7 @@ dependencies = [
     "openai==3.1.0",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "pytest==9.1.1",
     "pytest-asyncio==1.4.0",
@@ -29,9 +27,14 @@ dev = [
     "mypy==2.3.0",
 ]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["vora_oiap*"]
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.13.0,<0.14"
+# Use ready-built packages only, so that no third-party build script runs.
+no-build = true
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
@@ -40,6 +43,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
+src = ["src", "tests"]
 target-version = "py312"
 
 [tool.ruff.lint]

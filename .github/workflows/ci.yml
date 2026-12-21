@@ -1,0 +1,248 @@
+# Runs the checks listed in AGENTS.md. Keep the commands the same in both files.
+# It uses no secrets, no cloud credentials and no dependency cache, and it deploys nothing.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+# Each job asks for what it needs.
+permissions: {}
+
+# A new push to a pull request cancels its older run. Every push to dev or main
+# has its own group, so its run is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # Use the runner's Python 3.12 and stop if it is missing.
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          require-checksums: true
+          enable-cache: false
+
+      - name: Install from uv.lock
+        run: uv sync --locked
+
+      - name: Show the commit and tool versions
+        run: |
+          git rev-parse HEAD
+          uv --version
+          uv run --no-sync python --version
+
+      - name: Lint
+        run: uv run --no-sync ruff check .
+
+      - name: Check the types
+        run: uv run --no-sync mypy
+
+      - name: Test without a database
+        run: uv run --no-sync pytest --ignore=tests/integration/database
+
+  database:
+    name: Database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      postgres:
+        # The digest fixes the exact image. Update the tag and the digest together.
+        image: pgvector/pgvector:1.0.0-pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+        env:
+          POSTGRES_USER: oiap_test
+          POSTGRES_PASSWORD: oiap_test
+          POSTGRES_DB: oiap_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oiap_test -d oiap_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      UV_PYTHON_DOWNLOADS: never
+      # A disposable database with synthetic data only (D-18).
+      TEST_DATABASE_URL: postgresql+psycopg://oiap_test:oiap_test@localhost:5432/oiap_test
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          require-checksums: true
+          enable-cache: false
+
+      - name: Install from uv.lock
+        run: uv sync --locked
+
+      # Includes the Alembic upgrade and downgrade checks and the deterministic RAG tests.
+      # Hash embeddings and stub models only: no API key and no live model calls.
+      - name: Test with PostgreSQL and pgvector
+        run: uv run --no-sync pytest tests/integration/database
+
+  frontend:
+    name: Front end
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          # Stays off even if a package.json that names npm is added at the root.
+          package-manager-cache: false
+
+      - name: Show the commit and tool versions
+        run: |
+          git rev-parse HEAD
+          node --version
+          npm --version
+
+      - name: Install from package-lock.json
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check the types
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  container:
+    name: Container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image without pushing it
+        run: docker build --platform linux/amd64 --tag oiap-backend:ci .
+
+      # The package must come from site-packages, not from the copied source folder.
+      - name: Import the installed package from /
+        run: >-
+          docker run --rm --network none --workdir / oiap-backend:ci
+          python -c "import vora_oiap.main as m; print(m.__file__); assert '/site-packages/' in m.__file__"
+
+      - name: Render the migrations as SQL without a database
+        run: docker run --rm --network none oiap-backend:ci alembic upgrade head --sql > /dev/null
+
+  # Looks up the locked package versions in public vulnerability databases. It
+  # installs no project package. The job fails when a scanner returns an error.
+  scan:
+    name: Dependency scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          require-checksums: true
+          enable-cache: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          package-manager-cache: false
+
+      - name: Show the commit and tool versions
+        run: |
+          git rev-parse HEAD
+          uv --version
+          node --version
+          npm --version
+
+      # Fails on any known vulnerability.
+      - name: Scan uv.lock
+        run: uv audit --locked --preview-features audit-command
+
+      # Lists every known vulnerability and fails on a high or critical one.
+      # It also runs when the scan above fails, so that one run shows both results.
+      - name: Scan package-lock.json
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: npm audit --package-lock-only --audit-level=high
+
+  # The one check the rulesets on dev and main require. It always runs, because
+  # a skipped job counts as passed.
+  gate:
+    name: CI gate
+    if: always()
+    needs: [python, database, frontend, container, scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Confirm that every check passed
+        env:
+          PYTHON_RESULT: ${{ needs.python.result }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          CONTAINER_RESULT: ${{ needs.container.result }}
+          SCAN_RESULT: ${{ needs.scan.result }}
+        run: |
+          echo "Python: $PYTHON_RESULT"
+          echo "Database: $DATABASE_RESULT"
+          echo "Front end: $FRONTEND_RESULT"
+          echo "Container: $CONTAINER_RESULT"
+          echo "Dependency scan: $SCAN_RESULT"
+          test "$PYTHON_RESULT" = "success"
+          test "$DATABASE_RESULT" = "success"
+          test "$FRONTEND_RESULT" = "success"
+          test "$CONTAINER_RESULT" = "success"
+          test "$SCAN_RESULT" = "success"
