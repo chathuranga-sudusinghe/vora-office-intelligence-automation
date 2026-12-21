@@ -5,14 +5,14 @@ from typing import Any
 
 import pytest
 
-from app.schemas.hr_documents import HRDocumentMetadata
-from app.services.hr_chunking import (
+from vora_oiap.schemas.hr_documents import HRDocumentMetadata
+from vora_oiap.services.hr_chunking import (
     HEADING_PATH_DELIMITER,
     HRChunkingError,
     HRChunkingErrorCode,
     chunk_hr_markdown,
 )
-from app.services.hr_markdown import (
+from vora_oiap.services.hr_markdown import (
     SYNTHETIC_DOCUMENT_NOTICE,
     render_hr_document_markdown,
 )

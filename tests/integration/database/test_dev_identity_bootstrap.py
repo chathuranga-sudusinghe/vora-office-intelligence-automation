@@ -1,15 +1,15 @@
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
-from app.services.dev_identity_bootstrap import (
+from vora_oiap.core.config import Settings
+from vora_oiap.services.dev_identity_bootstrap import (
     SYNTHETIC_DEPARTMENT_ID,
     SYNTHETIC_TENANT_ID,
     SYNTHETIC_USER_EMAIL,
     SYNTHETIC_USER_ID,
     bootstrap_dev_identity,
 )
-from app.services.passwords import Argon2idPasswordHasher
+from vora_oiap.services.passwords import Argon2idPasswordHasher
 
 
 def test_bootstrap_creates_hashed_first_login_identity_idempotently(

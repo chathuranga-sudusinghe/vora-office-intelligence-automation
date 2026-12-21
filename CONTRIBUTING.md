@@ -44,7 +44,7 @@ Backend, from the repository root with the virtual environment active:
 ```bash
 python -m pytest
 ruff check .
-mypy app
+mypy src
 ```
 
 Frontend, from the `frontend/` directory:
@@ -56,7 +56,7 @@ npm run typecheck
 npm run build
 ```
 
-Run the backend checks for any change under `app/`, `tests/`, `scripts/`, or
+Run the backend checks for any change under `src/`, `tests/`, or
 `migrations/`, and the frontend checks for any change under `frontend/`. A
 change that touches both needs both.
 

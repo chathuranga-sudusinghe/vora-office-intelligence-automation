@@ -12,10 +12,10 @@ import httpx
 import pytest
 from openai import APIConnectionError, OpenAIError
 
-from app.core.config import DEFAULT_OPENAI_MODEL, Settings
-from app.domain.retrieval import SemanticSearchRecord
-from app.providers.llm import LLMProvider
-from app.providers.openai_llm import (
+from vora_oiap.core.config import DEFAULT_OPENAI_MODEL, Settings
+from vora_oiap.domain.retrieval import SemanticSearchRecord
+from vora_oiap.providers.llm import LLMProvider
+from vora_oiap.providers.openai_llm import (
     DEFAULT_MAX_OUTPUT_TOKENS,
     OPENAI_PROVIDER_NAME,
     OpenAILLMError,
@@ -23,8 +23,8 @@ from app.providers.openai_llm import (
     OpenAILLMProvider,
     openai_llm_provider_from_settings,
 )
-from app.repositories.embeddings import EmbeddingRepository
-from app.services.hr_rag import INSUFFICIENT_EVIDENCE_ANSWER, answer_hr_question
+from vora_oiap.repositories.embeddings import EmbeddingRepository
+from vora_oiap.services.hr_rag import INSUFFICIENT_EVIDENCE_ANSWER, answer_hr_question
 
 API_KEY = "test-api-key-not-a-real-secret"
 MODEL = "gpt-5-mini"

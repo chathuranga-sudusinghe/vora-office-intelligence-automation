@@ -4,7 +4,7 @@ import pytest
 from pydantic import SecretStr, ValidationError
 from sqlalchemy.engine import make_url
 
-from app.core.config import DATABASE_DRIVERNAME, Settings
+from vora_oiap.core.config import DATABASE_DRIVERNAME, Settings
 
 DB_SETTING_NAMES = ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD")
 

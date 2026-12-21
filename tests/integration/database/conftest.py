@@ -12,7 +12,7 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 
-from app.core.config import get_settings
+from vora_oiap.core.config import get_settings
 
 
 def _test_database_url() -> str:

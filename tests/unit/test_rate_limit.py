@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.core.rate_limit import (
+from vora_oiap.core.rate_limit import (
     UNKNOWN_CLIENT,
     FixedWindowRateLimiter,
     RateLimitPolicy,

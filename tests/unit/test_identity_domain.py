@@ -3,7 +3,7 @@ from uuid import UUID
 
 import pytest
 
-from app.domain.identity import (
+from vora_oiap.domain.identity import (
     AccountStatus,
     CsrfTokenHash,
     LocalCredentialRecord,

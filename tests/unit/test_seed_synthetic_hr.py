@@ -17,19 +17,19 @@ from typing import Any
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.config import Settings
-from app.core.logging import configure_logging
-from app.providers.openai_embeddings import (
-    OpenAIEmbeddingError,
-    OpenAIEmbeddingErrorCode,
-)
-from app.seed_synthetic_hr import (
+from vora_oiap.cli.seed_synthetic_hr import (
     EXIT_CONFIGURATION_ERROR,
     EXIT_FAILURE,
     EXIT_INCONSISTENT_STATE,
     EXIT_SUCCESS,
     SyntheticSeedStateError,
     main,
+)
+from vora_oiap.core.config import Settings
+from vora_oiap.core.logging import configure_logging
+from vora_oiap.providers.openai_embeddings import (
+    OpenAIEmbeddingError,
+    OpenAIEmbeddingErrorCode,
 )
 
 # Shaped like a credential but deliberately not one.
@@ -91,11 +91,11 @@ def _run_main(
     events: list[str] = []
 
     monkeypatch.setattr(
-        "app.seed_synthetic_hr.get_settings",
+        "vora_oiap.cli.seed_synthetic_hr.get_settings",
         lambda: Settings(_env_file=None),  # type: ignore[call-arg]
     )
     monkeypatch.setattr(
-        "app.seed_synthetic_hr.configure_logging",
+        "vora_oiap.cli.seed_synthetic_hr.configure_logging",
         lambda level: configure_logging(level, stream=stream),
     )
 
@@ -105,13 +105,14 @@ def _run_main(
         return object()
 
     monkeypatch.setattr(
-        "app.seed_synthetic_hr.openai_embedding_provider_from_settings", _provider
+        "vora_oiap.cli.seed_synthetic_hr.openai_embedding_provider_from_settings", _provider
     )
     monkeypatch.setattr(
-        "app.seed_synthetic_hr.create_database_engine", lambda _settings: engine
+        "vora_oiap.cli.seed_synthetic_hr.create_database_engine", lambda _settings: engine
     )
     monkeypatch.setattr(
-        "app.seed_synthetic_hr.create_session_factory", lambda _engine: "session-factory"
+        "vora_oiap.cli.seed_synthetic_hr.create_session_factory",
+        lambda _engine: "session-factory",
     )
 
     @contextmanager
@@ -124,8 +125,8 @@ def _run_main(
             raise
         events.append("commit")
 
-    monkeypatch.setattr("app.seed_synthetic_hr.session_scope", _session_scope)
-    monkeypatch.setattr("app.seed_synthetic_hr.seed_synthetic_hr_corpus", seed)
+    monkeypatch.setattr("vora_oiap.cli.seed_synthetic_hr.session_scope", _session_scope)
+    monkeypatch.setattr("vora_oiap.cli.seed_synthetic_hr.seed_synthetic_hr_corpus", seed)
 
     exit_code = main()
     return _SeedRun(exit_code, stream.getvalue(), engine, events)

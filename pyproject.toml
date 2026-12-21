@@ -30,7 +30,8 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["app", "app.*"]
+where = ["src"]
+include = ["vora_oiap*"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
@@ -49,7 +50,7 @@ select = ["B", "E", "F", "I", "N", "UP"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["app"]
+files = ["src"]
 strict = true
 pretty = true
 show_error_codes = true

@@ -14,24 +14,24 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from app.api.dependencies import (
+from vora_oiap.api.dependencies import (
     get_current_session,
     get_embedding_provider,
     get_embedding_repository,
     get_llm_provider,
 )
-from app.core.config import Settings
-from app.core.rate_limit import RATE_LIMITED_MESSAGE, RETRY_AFTER_HEADER
-from app.domain.identity import (
+from vora_oiap.core.config import Settings
+from vora_oiap.core.rate_limit import RATE_LIMITED_MESSAGE, RETRY_AFTER_HEADER
+from vora_oiap.domain.identity import (
     AccountStatus,
     PermissionKey,
     Principal,
     RoleKey,
     UserIdentity,
 )
-from app.domain.retrieval import SemanticSearchRecord
-from app.main import create_app
-from app.repositories.embeddings import EmbeddingRepository
+from vora_oiap.domain.retrieval import SemanticSearchRecord
+from vora_oiap.main import create_app
+from vora_oiap.repositories.embeddings import EmbeddingRepository
 
 ASK_PATH = "/api/v1/hr/ask"
 HEALTH_PATH = "/api/v1/health"

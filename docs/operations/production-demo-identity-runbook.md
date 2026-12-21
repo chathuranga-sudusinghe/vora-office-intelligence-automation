@@ -17,7 +17,7 @@ used for this procedure.
 
 ## Preconditions
 
-- Deploy an image containing `scripts/provision_production_demo_identity.py`.
+- Deploy an image containing `src/vora_oiap/cli/provision_production_demo_identity.py`.
 - Confirm the selected ECS cluster, task family, container name, VPC subnets, and
   security groups are those used by the Vora backend service.
 - Confirm the task role can read the existing application secrets and the temporary
@@ -57,7 +57,7 @@ temporary task-definition revision and override only the container command and t
 non-secret environment values:
 
 ```text
-command: python -m scripts.provision_production_demo_identity
+command: python -m vora_oiap.cli.provision_production_demo_identity
 APP_ENV=production
 OIAP_PRODUCTION_DEMO_CONFIRMATION=PROVISION-OIAP-PRODUCTION-DEMO-IDENTITY
 OIAP_PRODUCTION_DEMO_EXPECTED_DB_HOST=<exact-rds-endpoint-from-approved-config>

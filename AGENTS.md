@@ -119,7 +119,7 @@ and [tool guidance][tools] for the affected workflow.
   be ruled out, stop and refer it to the Owner. Check the
   [CD workflow](.github/workflows/orchestrator.yml) before recommending a
   release action.
-- The backend is under `app/`, migrations under `migrations/`, and the frontend
+- The backend is under `src/vora_oiap/`, migrations under `migrations/`, and the frontend
   under `frontend/`. See [README.md](README.md) for setup. Python dependencies
   and tool settings are declared in [pyproject.toml](pyproject.toml). Local
   setup and CI install them with `python -m pip install -e ".[dev]"`, and the
@@ -129,7 +129,7 @@ and [tool guidance][tools] for the affected workflow.
 - Select checks after inspecting their execution paths. For backend changes,
   start with targeted `python -m pytest` paths using synthetic fixtures and
   stubs. The fast CI commands are `python -m pytest --ignore=tests/integration/database`,
-  `ruff check .`, and `mypy app`. Database integration tests that agents run
+  `ruff check .`, and `mypy src`. Database integration tests that agents run
   outside CI require a disposable synthetic PostgreSQL/pgvector database and
   per-run approval. In CI, the [orchestrator](.github/workflows/orchestrator.yml)
   runs the backend and RAG database tests automatically on relevant PRs to

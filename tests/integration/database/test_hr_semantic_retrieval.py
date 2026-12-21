@@ -8,20 +8,20 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from app.core.database import create_session_factory, session_scope
-from app.domain.documents import DocumentVersionStatus, EmbeddingSetStatus
-from app.domain.retrieval import SemanticSearchRecord
-from app.models.documents import (
+from vora_oiap.core.database import create_session_factory, session_scope
+from vora_oiap.domain.documents import DocumentVersionStatus, EmbeddingSetStatus
+from vora_oiap.domain.retrieval import SemanticSearchRecord
+from vora_oiap.models.documents import (
     ChunkModel,
     DocumentModel,
     DocumentVersionModel,
     EmbeddingSetModel,
 )
-from app.providers.deterministic_embeddings import DeterministicEmbeddingProvider
-from app.repositories.postgres.embeddings import PostgresEmbeddingRepository
-from app.services.hr_chunking import HRDocumentChunk
-from app.services.hr_embedding import embed_hr_chunks, persist_hr_chunk_embeddings
-from app.services.hr_retrieval import retrieve_hr_chunks
+from vora_oiap.providers.deterministic_embeddings import DeterministicEmbeddingProvider
+from vora_oiap.repositories.postgres.embeddings import PostgresEmbeddingRepository
+from vora_oiap.services.hr_chunking import HRDocumentChunk
+from vora_oiap.services.hr_embedding import embed_hr_chunks, persist_hr_chunk_embeddings
+from vora_oiap.services.hr_retrieval import retrieve_hr_chunks
 
 MODEL_NAME = "synthetic-retrieval-model"
 MODEL_VERSION = "1.0.0"

@@ -48,6 +48,9 @@ by the last merge in each group. Those milestones are not releases and have no v
 - Adopted a project-specific proprietary software license for eligible original OIAP material
   and aligned the README and contribution terms ([#103], issue [#102]).
 - Reorganized the README around implementation status, architecture, deployment, and local setup.
+- Moved the backend from `app/` to the installable `vora_oiap` package under `src/`, and the
+  commands from `scripts/` into `vora_oiap.cli` and `vora_oiap.evaluation`, with no behavior
+  change; `python -m vora_oiap` starts the local server (issue [#107]).
 
 ### Removed
 
@@ -207,3 +210,4 @@ Released in [#81].
 [#101]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/101
 [#102]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/102
 [#103]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/103
+[#107]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/107

@@ -7,8 +7,8 @@ from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
-from app.core.config import Settings
-from app.core.database import (
+from vora_oiap.core.config import Settings
+from vora_oiap.core.database import (
     DatabaseUnavailableError,
     create_database_engine,
     verify_database_connection,

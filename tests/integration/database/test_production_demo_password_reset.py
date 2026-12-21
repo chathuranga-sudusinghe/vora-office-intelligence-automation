@@ -4,19 +4,19 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
-from app.domain.identity import CsrfTokenHash, SessionTokenHash
-from app.repositories.postgres.identity import PostgresIdentityRepository
-from app.repositories.postgres.sessions import PostgresSessionRepository
-from app.services.passwords import Argon2idPasswordHasher
-from app.services.production_demo_identity import (
+from vora_oiap.core.config import Settings
+from vora_oiap.domain.identity import CsrfTokenHash, SessionTokenHash
+from vora_oiap.repositories.postgres.identity import PostgresIdentityRepository
+from vora_oiap.repositories.postgres.sessions import PostgresSessionRepository
+from vora_oiap.services.passwords import Argon2idPasswordHasher
+from vora_oiap.services.production_demo_identity import (
     DEMO_TENANT_ID,
     DEMO_USER_ID,
     PRODUCTION_CONFIRMATION,
     REQUIRED_MIGRATION_REVISION,
     provision_production_demo_identity,
 )
-from app.services.production_demo_password_reset import (
+from vora_oiap.services.production_demo_password_reset import (
     PASSWORD_RESET_CONFIRMATION,
     ProductionDemoPasswordResetError,
     reset_production_demo_password,

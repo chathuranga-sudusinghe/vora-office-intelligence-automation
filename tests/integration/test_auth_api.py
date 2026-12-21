@@ -11,9 +11,9 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from app.api.dependencies import get_authentication_service
-from app.core.config import Settings
-from app.domain.identity import (
+from vora_oiap.api.dependencies import get_authentication_service
+from vora_oiap.core.config import Settings
+from vora_oiap.domain.identity import (
     AccountStatus,
     CsrfTokenHash,
     PermissionKey,
@@ -22,15 +22,15 @@ from app.domain.identity import (
     SessionRecord,
     UserIdentity,
 )
-from app.main import create_app
-from app.services.authentication import (
+from vora_oiap.main import create_app
+from vora_oiap.services.authentication import (
     AuthenticatedSession,
     AuthenticationFailure,
     InvalidSessionError,
     ResolvedPrincipal,
     RotatedCsrfToken,
 )
-from app.services.tokens import hash_csrf_token, hash_session_token
+from vora_oiap.services.tokens import hash_csrf_token, hash_session_token
 
 AUTH_PATH = "/api/v1/auth"
 TENANT_ID = UUID("10000000-0000-0000-0000-000000000001")
@@ -593,7 +593,7 @@ async def test_csrf_validation_uses_constant_time_comparisons(
     auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.api.dependencies as dependencies
+    import vora_oiap.api.dependencies as dependencies
 
     settings, _, application = auth_setup
     original_compare = dependencies.secrets.compare_digest

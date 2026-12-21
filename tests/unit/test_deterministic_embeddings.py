@@ -4,13 +4,13 @@ from math import isfinite, sqrt
 
 import pytest
 
-from app.providers.deterministic_embeddings import (
+from vora_oiap.providers.deterministic_embeddings import (
     DEFAULT_DETERMINISTIC_EMBEDDING_DIMENSION,
     DETERMINISTIC_EMBEDDING_MODEL_NAME,
     DETERMINISTIC_EMBEDDING_MODEL_VERSION,
     DeterministicEmbeddingProvider,
 )
-from app.providers.embeddings import EmbeddingProvider
+from vora_oiap.providers.embeddings import EmbeddingProvider
 
 
 def test_provider_satisfies_the_embedding_provider_contract() -> None:

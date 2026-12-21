@@ -6,13 +6,13 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.domain.authorization import (
+from vora_oiap.domain.authorization import (
     AccessContext,
     FirstLoginAction,
     can_perform_first_login_action,
     evaluate_permission,
 )
-from app.domain.identity import (
+from vora_oiap.domain.identity import (
     AccountStatus,
     CsrfTokenHash,
     LocalCredentialRecord,
@@ -23,7 +23,7 @@ from app.domain.identity import (
     SessionTokenHash,
     UserIdentity,
 )
-from app.services.authentication import (
+from vora_oiap.services.authentication import (
     GENERIC_AUTHENTICATION_FAILURE_MESSAGE,
     AuthenticatedSession,
     AuthenticationFailure,
@@ -31,8 +31,12 @@ from app.services.authentication import (
     AuthenticationService,
     InvalidSessionError,
 )
-from app.services.passwords import PasswordVerification
-from app.services.tokens import IssuedOpaqueTokens, hash_csrf_token, hash_session_token
+from vora_oiap.services.passwords import PasswordVerification
+from vora_oiap.services.tokens import (
+    IssuedOpaqueTokens,
+    hash_csrf_token,
+    hash_session_token,
+)
 
 NOW = datetime(2026, 8, 29, 10, 0, tzinfo=UTC)
 TENANT_ID = UUID("00000000-0000-0000-0000-000000000101")

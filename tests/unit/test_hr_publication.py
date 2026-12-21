@@ -6,15 +6,15 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.domain.documents import (
+from vora_oiap.domain.documents import (
     ApprovalDecisionType,
     DocumentVersionRecord,
     DocumentVersionStatus,
 )
-from app.repositories.documents import DocumentRepository
-from app.schemas.hr_documents import HRDocumentMetadata
-from app.services.document_validation import DocumentValidationErrorCode
-from app.services.hr_publication import (
+from vora_oiap.repositories.documents import DocumentRepository
+from vora_oiap.schemas.hr_documents import HRDocumentMetadata
+from vora_oiap.services.document_validation import DocumentValidationErrorCode
+from vora_oiap.services.hr_publication import (
     HRPublicationError,
     HRPublicationErrorCode,
     check_hr_publication_eligibility,

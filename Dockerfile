@@ -8,12 +8,10 @@ WORKDIR /app
 RUN useradd --create-home --uid 10001 appuser
 
 COPY pyproject.toml .
-COPY app ./app
+COPY src ./src
 
 # Install the application and runtime dependencies only (no dev extra).
 RUN python -m pip install --no-cache-dir .
-COPY scripts/provision_production_demo_identity.py ./scripts/provision_production_demo_identity.py
-COPY scripts/reset_production_demo_password.py ./scripts/reset_production_demo_password.py
 COPY migrations ./migrations
 COPY alembic.ini .
 
@@ -21,4 +19,4 @@ USER appuser
 
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "vora_oiap.main:app", "--host", "0.0.0.0", "--port", "8000"]

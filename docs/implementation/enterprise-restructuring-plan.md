@@ -3,12 +3,14 @@
 **Status: Reviewed by the Owner on 2026-12-06.** This plan records how the Office Intelligence
 Automation Platform (OIAP) could evolve from the HR retrieval demonstration
 into a secure enterprise agentic AI platform integrated with Microsoft 365. Individual decisions
-are recorded in [Decision record](#16-decision-record): 37 accepted and one deferred (D-37).
+are recorded in [Decision record](#16-decision-record): 38 accepted and one deferred (D-37).
 Capabilities described here are Target design until built and checked; nothing in this plan is
 implemented by being written here.
 
 Tracking issue: #88. Evidence base: branch `dev` at commit
-`98b211b38c9fe2001b2fd896d36cae81d192ed6b`. Line numbers refer to that commit. External sources
+`98b211b38c9fe2001b2fd896d36cae81d192ed6b`. Line numbers refer to that commit,
+where the backend package was `app/`; links use its current location, `src/vora_oiap/`
+(D-39). External sources
 and their verification dates are in the [reference register](../references.md). The independent
 review and its disposition are in [Review record](#20-review-record).
 
@@ -46,7 +48,7 @@ Short identifiers used in this plan and in the [reference register](../reference
 | P0–P8, P4a, PD, PRD | Roadmap phase; PD is the Public Demo phase, PRD the Production Readiness phase | P4a (Phase 4a: Entra ID sign-in) | [Roadmap](#15-roadmap) |
 | G1–G13 | Gap in the current system | G8 (Gap 8: demo shares the system with future tenants) | [Gaps and risks](#3-gaps-and-risks) |
 | DA1–DA4 | Demo Access risk | DA1 (Demo Access risk 1: shared account) | [Current demo access](#121-current-demo-access) |
-| D-01–D-38 | Decision | D-23 (Decision 23: demo data placement) | [Decision record](#16-decision-record) |
+| D-01–D-39 | Decision | D-23 (Decision 23: demo data placement) | [Decision record](#16-decision-record) |
 | R01–R14 | Review finding from the first independent review | R01 (Review finding 1: SharePoint permissions) | [Review record](#20-review-record) |
 | DM01–DM12 | Demo review finding from the follow-up independent review | DM03 (Demo review finding 3: demo budget) | [Follow-up review](#201-follow-up-review-public-demo-access) |
 | FR01–FR14 | Final review finding from the final independent review | FR05 (Final review finding 5: demo origin trust) | [Final review](#202-final-review) |
@@ -93,25 +95,25 @@ flowchart LR
 
 | Capability | Status | Evidence at `98b211b` |
 |---|---|---|
-| Grounded HR answers: question embedding, pgvector cosine search, bounded context, model answer, explicit insufficient-evidence result | Implemented. Deployment reported in [README.md](../../README.md); the deployed revision was not verified for this plan | [hr_rag.py](../../app/services/hr_rag.py), [hr_retrieval.py](../../app/services/hr_retrieval.py), [embeddings.py](../../app/repositories/postgres/embeddings.py), [hr_rag route](../../app/api/routes/hr_rag.py) |
-| Citation check: every recognized citation marker (`[S<number>]`) must refer to a supplied prompt source; an answer with no recognized marker returns the insufficient-evidence result. This is a source-level invariant, not a check that the text supports the answer | Implemented | [hr_rag.py](../../app/services/hr_rag.py) lines 66, 228–253 and 283–322 |
-| Retrieval filters: tenant, active version, active embedding set, embedding model, model version, dimension and version consistency | Implemented. No filter for the caller's document access (G1) | [embeddings.py](../../app/repositories/postgres/embeddings.py) lines 115–124 |
-| Document lifecycle services: validation, standardized Markdown, chunking, embedding sets, eligibility and approval decisions | Implemented as services; no document administration API route | [documents.py](../../app/models/documents.py), [document_validation.py](../../app/services/document_validation.py), [hr_publication.py](../../app/services/hr_publication.py) |
-| Synthetic seed | Implemented. Rerun-safe for a complete corpus; writes active versions and chunks directly, outside the approval path | [seed_synthetic_hr.py](../../app/seed_synthetic_hr.py) lines 107–137; [corpus.py](../../app/evaluation/corpus.py) lines 55–105 |
+| Grounded HR answers: question embedding, pgvector cosine search, bounded context, model answer, explicit insufficient-evidence result | Implemented. Deployment reported in [README.md](../../README.md); the deployed revision was not verified for this plan | [hr_rag.py](../../src/vora_oiap/services/hr_rag.py), [hr_retrieval.py](../../src/vora_oiap/services/hr_retrieval.py), [embeddings.py](../../src/vora_oiap/repositories/postgres/embeddings.py), [hr_rag route](../../src/vora_oiap/api/routes/hr_rag.py) |
+| Citation check: every recognized citation marker (`[S<number>]`) must refer to a supplied prompt source; an answer with no recognized marker returns the insufficient-evidence result. This is a source-level invariant, not a check that the text supports the answer | Implemented | [hr_rag.py](../../src/vora_oiap/services/hr_rag.py) lines 66, 228–253 and 283–322 |
+| Retrieval filters: tenant, active version, active embedding set, embedding model, model version, dimension and version consistency | Implemented. No filter for the caller's document access (G1) | [embeddings.py](../../src/vora_oiap/repositories/postgres/embeddings.py) lines 115–124 |
+| Document lifecycle services: validation, standardized Markdown, chunking, embedding sets, eligibility and approval decisions | Implemented as services; no document administration API route | [documents.py](../../src/vora_oiap/models/documents.py), [document_validation.py](../../src/vora_oiap/services/document_validation.py), [hr_publication.py](../../src/vora_oiap/services/hr_publication.py) |
+| Synthetic seed | Implemented. Rerun-safe for a complete corpus; writes active versions and chunks directly, outside the approval path | [seed_synthetic_hr.py](../../src/vora_oiap/cli/seed_synthetic_hr.py) lines 107–137; [corpus.py](../../src/vora_oiap/evaluation/corpus.py) lines 55–105 |
 | Tenants, departments, users, roles, permissions, role assignments | Implemented | [0002_identity_rbac_foundation.py](../../migrations/versions/0002_identity_rbac_foundation.py) |
-| Repository tenant scoping | Implemented for identity lookups. Document repository reads and writes by UUID without a tenant argument (G11) | [identity.py](../../app/repositories/postgres/identity.py) lines 110–122; [documents.py](../../app/repositories/postgres/documents.py) lines 50–76 |
-| Opaque server-side sessions, CSRF, Argon2id, first-login password change, one-time codes, invitations and activation | Implemented | [ADR-003](../decisions/ADR-003-authentication-and-session-management.md), [ADR-004](../decisions/ADR-004-user-invitation-and-account-recovery.md), [authentication.py](../../app/services/authentication.py) |
-| Permission (`hr_chat.use`) and tenant check before retrieval | Implemented | [hr_rag route](../../app/api/routes/hr_rag.py) lines 116–134; rate limiter attached at lines 91–96 |
-| Model and embedding provider interfaces with deterministic test providers; output token cap | Implemented. Client built with SDK default timeout and retries (G2) | [llm.py](../../app/providers/llm.py), [openai_llm.py](../../app/providers/openai_llm.py) lines 87 and 112–116 |
-| Rate limit on the answer endpoint | Implemented, held in process memory; the module states the limitation | [rate_limit.py](../../app/core/rate_limit.py) lines 1–12 |
-| Audit events | Implemented for invitation and activation events only | [invitations service](../../app/services/invitations.py) lines 130, 173, 229 and 250; [invitations repository](../../app/repositories/postgres/invitations.py) lines 255–262 |
+| Repository tenant scoping | Implemented for identity lookups. Document repository reads and writes by UUID without a tenant argument (G11) | [identity.py](../../src/vora_oiap/repositories/postgres/identity.py) lines 110–122; [documents.py](../../src/vora_oiap/repositories/postgres/documents.py) lines 50–76 |
+| Opaque server-side sessions, CSRF, Argon2id, first-login password change, one-time codes, invitations and activation | Implemented | [ADR-003](../decisions/ADR-003-authentication-and-session-management.md), [ADR-004](../decisions/ADR-004-user-invitation-and-account-recovery.md), [authentication.py](../../src/vora_oiap/services/authentication.py) |
+| Permission (`hr_chat.use`) and tenant check before retrieval | Implemented | [hr_rag route](../../src/vora_oiap/api/routes/hr_rag.py) lines 116–134; rate limiter attached at lines 91–96 |
+| Model and embedding provider interfaces with deterministic test providers; output token cap | Implemented. Client built with SDK default timeout and retries (G2) | [llm.py](../../src/vora_oiap/providers/llm.py), [openai_llm.py](../../src/vora_oiap/providers/openai_llm.py) lines 87 and 112–116 |
+| Rate limit on the answer endpoint | Implemented, held in process memory; the module states the limitation | [rate_limit.py](../../src/vora_oiap/core/rate_limit.py) lines 1–12 |
+| Audit events | Implemented for invitation and activation events only | [invitations service](../../src/vora_oiap/services/invitations.py) lines 130, 173, 229 and 250; [invitations repository](../../src/vora_oiap/repositories/postgres/invitations.py) lines 255–262 |
 | Amazon SES for system email | Accepted provider decision; no application adapter yet | [ADR-005](../decisions/ADR-005-amazon-ses-transactional-email.md) |
-| Deterministic retrieval evaluation with synthetic cases | Implemented; configured to run in CI | [app/evaluation](../../app/evaluation/), [_rag-ci.yml](../../.github/workflows/_rag-ci.yml) |
+| Deterministic retrieval evaluation with synthetic cases | Implemented; configured to run in CI | [vora_oiap/evaluation](../../src/vora_oiap/evaluation/), [_rag-ci.yml](../../.github/workflows/_rag-ci.yml) |
 | CI with a fail-closed quality gate; OIDC deployment on qualifying `main` pushes and on manual dispatch from `main` | Deployment code present | [orchestrator.yml](../../.github/workflows/orchestrator.yml) lines 3–19, [_deploy-backend.yml](../../.github/workflows/_deploy-backend.yml) |
 | Terraform for CloudFront and S3 (with `/api/*` forwarded to the ALB), ALB, ECS service (desired count 1, up to 200% during deployment), DNS, certificates and deployment roles | Deployment code present; the RDS and IAM modules are placeholders | [frontend module](../../infra/terraform/modules/frontend/main.tf) lines 32–78, [service.tf](../../infra/terraform/modules/backend/service.tf) lines 5–11, [rds module](../../infra/terraform/modules/rds/README.md) |
 | Python dependencies | Runtime list and a `dev` extra in `pyproject.toml`; CI installs `-e ".[dev]"`; the image installs runtime dependencies only | [pyproject.toml](../../pyproject.toml) lines 5–30, [_backend-ci.yml](../../.github/workflows/_backend-ci.yml) line 22, [Dockerfile](../../Dockerfile) lines 10–14 |
-| Public demo access | One deterministic demo identity provisioned by hand; live use unverified; see section 12.1 | [production_demo_identity.py](../../app/services/production_demo_identity.py) |
-| LangGraph, MCP, work queue, workers, model gateway, row-level security, LangSmith, Anthropic, Microsoft Graph, Entra ID | Not present. [ADR-002](../decisions/ADR-002-hr-first-document-automation.md) lines 23–34 records LangGraph and an OIAP MCP server as Phase 1 targets | No occurrence in `app/` or `migrations/` |
+| Public demo access | One deterministic demo identity provisioned by hand; live use unverified; see section 12.1 | [production_demo_identity.py](../../src/vora_oiap/services/production_demo_identity.py) |
+| LangGraph, MCP, work queue, workers, model gateway, row-level security, LangSmith, Anthropic, Microsoft Graph, Entra ID | Not present. [ADR-002](../decisions/ADR-002-hr-first-document-automation.md) lines 23–34 records LangGraph and an OIAP MCP server as Phase 1 targets | No occurrence in `src/` or `migrations/` |
 
 The layering (`api`, `services`, `domain`, `repositories` with PostgreSQL implementations, and
 `providers`) already separates business rules from frameworks and providers. The integration
@@ -121,18 +123,18 @@ work below extends that structure; it does not require a rewrite.
 
 | ID | Severity | Finding | Evidence | Proposed correction |
 |---|---|---|---|---|
-| G1 | High | Retrieval has lifecycle and vector-compatibility filters but no filter for the caller's document access. Access rules are validated at ingestion only. | [hr_documents.py](../../app/schemas/hr_documents.py) line 112; [document_validation.py](../../app/services/document_validation.py) lines 115 and 131; [embeddings.py](../../app/repositories/postgres/embeddings.py) lines 115–124 | Access descriptor per document version, filtered in SQL before ranking, with negative tests for every access level |
-| G2 | High | Model calls have an output token cap but no explicit timeout, request deadline, retry policy or cost budget; the SDK defaults are unverified (UV-02) | [openai_llm.py](../../app/providers/openai_llm.py) lines 87 and 112–116 | A model gateway that sets these in one place |
-| G3 | Medium | The rate limit is per process, so it multiplies with each added task | [rate_limit.py](../../app/core/rate_limit.py) lines 1–12 | Shared counter in PostgreSQL, or a load-balancer or WAF rule, before running more than one task |
-| G4 | Medium | Audit events cover invitation and activation only; answers and retrieval are not audited | [invitations service](../../app/services/invitations.py) lines 130, 173, 229 and 250 | Redacted audit events for each answer, retrieval and administrative action |
+| G1 | High | Retrieval has lifecycle and vector-compatibility filters but no filter for the caller's document access. Access rules are validated at ingestion only. | [hr_documents.py](../../src/vora_oiap/schemas/hr_documents.py) line 112; [document_validation.py](../../src/vora_oiap/services/document_validation.py) lines 115 and 131; [embeddings.py](../../src/vora_oiap/repositories/postgres/embeddings.py) lines 115–124 | Access descriptor per document version, filtered in SQL before ranking, with negative tests for every access level |
+| G2 | High | Model calls have an output token cap but no explicit timeout, request deadline, retry policy or cost budget; the SDK defaults are unverified (UV-02) | [openai_llm.py](../../src/vora_oiap/providers/openai_llm.py) lines 87 and 112–116 | A model gateway that sets these in one place |
+| G3 | Medium | The rate limit is per process, so it multiplies with each added task | [rate_limit.py](../../src/vora_oiap/core/rate_limit.py) lines 1–12 | Shared counter in PostgreSQL, or a load-balancer or WAF rule, before running more than one task |
+| G4 | Medium | Audit events cover invitation and activation only; answers and retrieval are not audited | [invitations service](../../src/vora_oiap/services/invitations.py) lines 130, 173, 229 and 250 | Redacted audit events for each answer, retrieval and administrative action |
 | G5 | Medium | Runtime and migrations read the same database setting; one secret is listed. This is a configuration pattern; the identity used by each live process was not verified (UV-14) | [infra/terraform/README.md](../../infra/terraform/README.md) line 112 | Separate owner, migration and runtime roles |
 | G6 | Medium | The ECS task has a public IP and its security group allows all IPv4 egress | [service.tf](../../infra/terraform/modules/backend/service.tf) line 36; [load_balancing.tf](../../infra/terraform/modules/backend/load_balancing.tf) lines 57–60 | Private subnets with an egress allow-list before any runtime holds Microsoft Graph credentials |
 | G7 | Medium | Architecture documents and ADR-002 describe a pre-implementation design, including LangGraph and an OIAP MCP server in Phase 1 | [system-architecture.md](../architecture/system-architecture.md) sections 1, 7, 15.1 and 27; [ADR-002](../decisions/ADR-002-hr-first-document-automation.md) lines 23–34; [hr-document-automation-phase1.md](../architecture/hr-document-automation-phase1.md) | New ADRs amend ADR-002; documents revised in place (section 18) |
 | G8 | High | The public demonstration is built around one deterministic account (live use unverified), and would share one service, database and model budget with any future enterprise tenant | Single ECS service and RDS instance; section 12.1 | Anonymous demo sessions in a separate demo runtime and database (section 12) before enterprise or real data |
 | G9 | Low | RDS is not managed by Terraform | [rds module](../../infra/terraform/modules/rds/README.md) | Import RDS before database role changes |
 | G10 | Low | `SECURITY.md` states that OIAP is not a deployed service; README line 339 names retired workflows; README line 547 says there is no manual deployment entry point | [SECURITY.md](../../SECURITY.md) lines 5–13; [README.md](../../README.md) | Correct the statements |
-| G11 | Medium | Document repository operations take a UUID without a tenant argument, so tenant isolation depends on callers | [documents.py](../../app/repositories/postgres/documents.py) lines 50–76 | Tenant-scoped signatures, tenant-consistent foreign keys and row-level security (phase 2) |
-| G12 | Low | The synthetic seed writes active versions outside the approval path | [corpus.py](../../app/evaluation/corpus.py) lines 55–105 | Keep it limited to synthetic tenants; real and SharePoint content must use the approval path |
+| G11 | Medium | Document repository operations take a UUID without a tenant argument, so tenant isolation depends on callers | [documents.py](../../src/vora_oiap/repositories/postgres/documents.py) lines 50–76 | Tenant-scoped signatures, tenant-consistent foreign keys and row-level security (phase 2) |
+| G12 | Low | The synthetic seed writes active versions outside the approval path | [corpus.py](../../src/vora_oiap/evaluation/corpus.py) lines 55–105 | Keep it limited to synthetic tenants; real and SharePoint content must use the approval path |
 | G13 | High | The ALB is internet-facing with HTTP open to all IPv4 addresses, and CloudFront reaches it over HTTP only, so the origin can be called directly and edge-to-origin traffic is unencrypted | [load_balancing.tf](../../infra/terraform/modules/backend/load_balancing.tf) lines 12–17 and 69; [frontend module](../../infra/terraform/modules/frontend/main.tf) lines 32–45 | Restrict the origin to CloudFront and use HTTPS to the origin (D-34) before the demo launch |
 
 ## 4. Patterns from Vora AIP
@@ -166,7 +168,7 @@ decision are not carried over.
 1. The grounded answer contract: cited identifiers restricted to the bounded prompt sources,
    the insufficient-evidence result returned as a normal response, and curated error messages.
 2. The publication rule: only an approved version can be activated for retrieval
-   ([hr_publication.py](../../app/services/hr_publication.py) lines 171–202). Requiring approval
+   ([hr_publication.py](../../src/vora_oiap/services/hr_publication.py) lines 171–202). Requiring approval
    before chunking and embedding is PROPOSED for SharePoint candidates (section 7.4). The
    synthetic seed exception (G12) is not extended to any other content.
 3. Embedding-set versioning and the lifecycle and vector-compatibility filters in retrieval.
@@ -250,7 +252,7 @@ flowchart TB
         PORTS["ports: DocumentSource, MailReader, MailSender,<br/>CalendarReader, CalendarWriter, IdentityProvider"]
         SVC --> PORTS
     end
-    subgraph MS["app/integrations/microsoft"]
+    subgraph MS["vora_oiap/integrations/microsoft"]
         AUTH["token providers<br/>delegated and app-only"]
         HTTP["Graph client: paging, delta, 410 resync,<br/>429 and backoff, error mapping"]
         ADP["SharePoint, Outlook mail,<br/>Outlook calendar, Entra adapters"]
@@ -442,14 +444,14 @@ sequenceDiagram
 
 ## 9. Module structure
 
-Additions within the existing `app/` package. Existing paths stay where they are.
+Additions within the `vora_oiap` package under `src/` (D-39, issue #107).
 
 ```text
-app/
+src/vora_oiap/
   domain/            existing; adds access descriptors, approvals, jobs, dispatch states
   services/          existing; adds drafting, approvals, synchronization
   ports/             new: interfaces for document sources, mail, calendar, identity
-  gateway/           new: model gateway over app/providers
+  gateway/           new: model gateway over providers/
   integrations/
     microsoft/       new: token providers, token custody, Graph client, adapters
   workers/           new (phase 3): job runner, leases, recovery
@@ -548,14 +550,14 @@ Repository capability at `98b211b`:
 
 | Item | Status | Evidence |
 |---|---|---|
-| One deterministic demo identity, `employee@example.test` in `tenant-synthetic`, role `employee`, permissions `hr_chat.use` and `profile.read_own`, password change required at first login | Implemented | [production_demo_identity.py](../../app/services/production_demo_identity.py) lines 16–42, 145–152 and 198–206 |
-| Provisioning and password reset by one-off ECS tasks with a temporary Secrets Manager password; reset and a normal password change revoke the account's sessions | Implemented; both runbooks state that their procedures had not been run against AWS when written | [identity runbook](../operations/production-demo-identity-runbook.md), [reset runbook](../operations/production-demo-password-reset-runbook.md), [production_demo_password_reset.py](../../app/services/production_demo_password_reset.py), [authentication.py](../../app/services/authentication.py) |
-| Account lockout after failed sign-ins (default 5 failures, 15 minutes) | Implemented | [config.py](../../app/core/config.py) lines 64–65 |
-| Request-rate limit on the HR answer endpoint, per process | Implemented | [rate_limit.py](../../app/core/rate_limit.py) lines 1–12 |
-| Fixed tenant value sent by the interface and checked against the session tenant | Implemented | [AssistantApp.tsx](../../frontend/src/components/AssistantApp.tsx) lines 13–17; [hr_rag route](../../app/api/routes/hr_rag.py) |
+| One deterministic demo identity, `employee@example.test` in `tenant-synthetic`, role `employee`, permissions `hr_chat.use` and `profile.read_own`, password change required at first login | Implemented | [production_demo_identity.py](../../src/vora_oiap/services/production_demo_identity.py) lines 16–42, 145–152 and 198–206 |
+| Provisioning and password reset by one-off ECS tasks with a temporary Secrets Manager password; reset and a normal password change revoke the account's sessions | Implemented; both runbooks state that their procedures had not been run against AWS when written | [identity runbook](../operations/production-demo-identity-runbook.md), [reset runbook](../operations/production-demo-password-reset-runbook.md), [production_demo_password_reset.py](../../src/vora_oiap/services/production_demo_password_reset.py), [authentication.py](../../src/vora_oiap/services/authentication.py) |
+| Account lockout after failed sign-ins (default 5 failures, 15 minutes) | Implemented | [config.py](../../src/vora_oiap/core/config.py) lines 64–65 |
+| Request-rate limit on the HR answer endpoint, per process | Implemented | [rate_limit.py](../../src/vora_oiap/core/rate_limit.py) lines 1–12 |
+| Fixed tenant value sent by the interface and checked against the session tenant | Implemented | [AssistantApp.tsx](../../frontend/src/components/AssistantApp.tsx) lines 13–17; [hr_rag route](../../src/vora_oiap/api/routes/hr_rag.py) |
 | Conversation held in browser memory only; no server-side conversation store | Implemented | [AssistantApp.tsx](../../frontend/src/components/AssistantApp.tsx) |
 | "AI Assistant" subtitle on the assistant and sign-in screens | Implemented | [AssistantApp.tsx](../../frontend/src/components/AssistantApp.tsx) line 134; [AuthViews.tsx](../../frontend/src/components/AuthViews.tsx) line 60 |
-| Anonymous demo sessions, bot check, demo model budget, demo banner, separate demo database | Not present | No occurrence in `app/`, `frontend/src` or `infra/` |
+| Anonymous demo sessions, bot check, demo model budget, demo banner, separate demo database | Not present | No occurrence in `src/`, `frontend/src` or `infra/` |
 
 Reported deployment: [README.md](../../README.md) lines 67–83 report a public site answering from
 the synthetic HR corpus. Unverified (UV-13): whether the live site uses the deterministic identity,
@@ -960,6 +962,7 @@ Every decision is PROPOSED until accepted. Acceptance is recorded here with its 
 | D-36 | Initial availability target of 99.5% per month for the answer endpoint | ACCEPTED 2026-12-06 |
 | D-37 | Recovery point objective 5 minutes, recovery time objective 4 hours, and whether production RDS is Multi-AZ. Decide after the issue 16 restore drill measures point-in-time restore time on a synthetic database. The chosen recovery time objective must fit the D-36 monthly allowance (3 hours 36 minutes), or an exclusion for declared disasters must be recorded | DEFERRED 2026-12-06 |
 | D-38 | External penetration test before the first enterprise tenant | ACCEPTED 2026-12-06 |
+| D-39 | Move the backend from `app/` to one installable package, `src/vora_oiap/`, before the D-29 uv migration and P1 (issue #107). Replaces the section 9 rule that existing paths stay where they are | ACCEPTED 2026-12-16 |
 
 ## 17. Proposed issues and ADRs
 

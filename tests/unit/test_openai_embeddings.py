@@ -13,24 +13,24 @@ import httpx
 import pytest
 from openai import APIConnectionError, OpenAIError
 
-from app.core.config import DEFAULT_OPENAI_EMBEDDING_MODEL, Settings
-from app.domain.retrieval import SemanticSearchRecord
-from app.providers.deterministic_embeddings import (
+from vora_oiap.core.config import DEFAULT_OPENAI_EMBEDDING_MODEL, Settings
+from vora_oiap.domain.retrieval import SemanticSearchRecord
+from vora_oiap.providers.deterministic_embeddings import (
     DETERMINISTIC_EMBEDDING_MODEL_NAME,
     DeterministicEmbeddingProvider,
 )
-from app.providers.embeddings import EmbeddingProvider
-from app.providers.openai_embeddings import (
+from vora_oiap.providers.embeddings import EmbeddingProvider
+from vora_oiap.providers.openai_embeddings import (
     OPENAI_PROVIDER_NAME,
     OpenAIEmbeddingError,
     OpenAIEmbeddingErrorCode,
     OpenAIEmbeddingProvider,
     openai_embedding_provider_from_settings,
 )
-from app.repositories.embeddings import EmbeddingRepository
-from app.services.hr_chunking import HRDocumentChunk
-from app.services.hr_embedding import embed_hr_chunks
-from app.services.hr_retrieval import retrieve_hr_chunks
+from vora_oiap.repositories.embeddings import EmbeddingRepository
+from vora_oiap.services.hr_chunking import HRDocumentChunk
+from vora_oiap.services.hr_embedding import embed_hr_chunks
+from vora_oiap.services.hr_retrieval import retrieve_hr_chunks
 
 API_KEY = "test-api-key-not-a-real-secret"
 MODEL = "text-embedding-3-small"

@@ -7,20 +7,20 @@ from sqlalchemy import Engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.database import create_session_factory, session_scope
-from app.domain.documents import ApprovalDecisionType, DocumentVersionStatus
-from app.models.documents import (
+from vora_oiap.core.database import create_session_factory, session_scope
+from vora_oiap.domain.documents import ApprovalDecisionType, DocumentVersionStatus
+from vora_oiap.models.documents import (
     ChunkModel,
     DocumentModel,
     DocumentVersionModel,
     EmbeddingModel,
     EmbeddingSetModel,
 )
-from app.repositories.postgres.documents import (
+from vora_oiap.repositories.postgres.documents import (
     InvalidLifecycleTransitionError,
     PostgresDocumentRepository,
 )
-from app.repositories.postgres.embeddings import (
+from vora_oiap.repositories.postgres.embeddings import (
     EmbeddingCompatibilityError,
     PostgresEmbeddingRepository,
 )

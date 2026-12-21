@@ -1,14 +1,14 @@
 from inspect import signature
 from typing import get_type_hints
 
-from app.domain.identity import (
+from vora_oiap.domain.identity import (
     CsrfTokenHash,
     LocalCredentialRecord,
     SessionTokenHash,
     UserApprovalOutcome,
 )
-from app.repositories.identity import IdentityRepository
-from app.repositories.sessions import SessionRepository
+from vora_oiap.repositories.identity import IdentityRepository
+from vora_oiap.repositories.sessions import SessionRepository
 
 
 def test_repository_contracts_are_importable_protocols() -> None:

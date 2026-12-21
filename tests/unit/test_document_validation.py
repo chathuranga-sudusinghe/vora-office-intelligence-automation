@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from app.schemas.hr_documents import HRDocumentMetadata
-from app.services.document_validation import (
+from vora_oiap.schemas.hr_documents import HRDocumentMetadata
+from vora_oiap.services.document_validation import (
     DocumentValidationErrorCode,
     validate_hr_document,
 )

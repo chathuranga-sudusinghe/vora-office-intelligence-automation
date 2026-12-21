@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 
-from app.schemas.hr_documents import HRDocumentMetadata
-from app.services.document_validation import DocumentValidationErrorCode
-from app.services.hr_markdown import (
+from vora_oiap.schemas.hr_documents import HRDocumentMetadata
+from vora_oiap.services.document_validation import DocumentValidationErrorCode
+from vora_oiap.services.hr_markdown import (
     SYNTHETIC_DOCUMENT_NOTICE,
     HRMarkdownValidationError,
     render_hr_document_markdown,

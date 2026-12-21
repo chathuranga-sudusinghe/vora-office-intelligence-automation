@@ -4,9 +4,10 @@ from typing import cast
 import pytest
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
-from app.domain.identity import RoleKey
-from app.services.production_demo_identity import (
+from vora_oiap.cli import provision_production_demo_identity as command
+from vora_oiap.core.config import Settings
+from vora_oiap.domain.identity import RoleKey
+from vora_oiap.services.production_demo_identity import (
     DEMO_TENANT_ID,
     DEMO_TENANT_KEY,
     DEMO_USER_EMAIL,
@@ -16,7 +17,6 @@ from app.services.production_demo_identity import (
     ProductionDemoProvisioningResult,
     validate_production_demo_environment,
 )
-from scripts import provision_production_demo_identity as command
 
 
 def _production_settings() -> Settings:

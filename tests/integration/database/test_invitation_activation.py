@@ -11,21 +11,25 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.domain.identity import AccountStatus, PermissionKey, Principal, RoleKey
-from app.domain.identity_challenges import PlaintextOtp
-from app.repositories.postgres.identity import (
+from vora_oiap.domain.identity import AccountStatus, PermissionKey, Principal, RoleKey
+from vora_oiap.domain.identity_challenges import PlaintextOtp
+from vora_oiap.repositories.postgres.identity import (
     IdentityConflictError,
     PostgresIdentityRepository,
 )
-from app.repositories.postgres.identity_challenges import PostgresIdentityChallengeRepository
-from app.repositories.postgres.invitations import PostgresInvitationActivationRepository
-from app.services.identity_challenges import KeyedOtpHasher, OtpChallengeService
-from app.services.invitations import (
+from vora_oiap.repositories.postgres.identity_challenges import (
+    PostgresIdentityChallengeRepository,
+)
+from vora_oiap.repositories.postgres.invitations import (
+    PostgresInvitationActivationRepository,
+)
+from vora_oiap.services.identity_challenges import KeyedOtpHasher, OtpChallengeService
+from vora_oiap.services.invitations import (
     BoundedPasswordPolicy,
     InvitationActivationError,
     InvitationActivationService,
 )
-from app.services.passwords import Argon2idPasswordHasher
+from vora_oiap.services.passwords import Argon2idPasswordHasher
 
 TENANT_ID = UUID("8a2a1bd7-c66e-5aae-8ef3-616e351ffd75")
 OTP_KEY = b"invitation-integration-test-key-material-32-bytes"
