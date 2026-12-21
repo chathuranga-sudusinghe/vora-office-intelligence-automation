@@ -4,9 +4,9 @@ All notable changes to OIAP are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
-A release is a stable version merged from `dev` to `main`. Today a merge to `main` deploys
-directly to production when its changed paths require it and the quality gate passes
-([orchestrator](.github/workflows/orchestrator.yml)). From 1.0.0, releases follow the promotion
+A release is a stable version merged from `dev` to `main`. Today no workflow deploys: a merge to
+`main` runs the [CI workflow](.github/workflows/ci.yml) only, because the AWS deployment
+workflows were removed while AWS is unavailable (issue [#107]). From 1.0.0, releases follow the promotion
 path in D-35: a merge to `main` deploys to staging, and production receives the same image and
 frontend build only after a recorded Owner approval, with the version, smoke-test and rollback
 checks in section 13.2 of the
@@ -51,10 +51,18 @@ by the last merge in each group. Those milestones are not releases and have no v
 - Moved the backend from `app/` to the installable `vora_oiap` package under `src/`, and the
   commands from `scripts/` into `vora_oiap.cli` and `vora_oiap.evaluation`, with no behavior
   change; `python -m vora_oiap` starts the local server (issue [#107]).
+- Python dependencies are locked in `uv.lock` and installed with uv (D-29); the project is named
+  `vora-oiap`, and the image installs the locked runtime dependencies only (issue [#107]).
+- One CI workflow, `ci.yml`, replaces the orchestrator and its five reusable workflows. It pins
+  every action to a full commit SHA, scans both lock files, builds the image without pushing it,
+  and ends in the `CI gate` check that the branch rulesets require (issue [#107]).
 
 ### Removed
 
 - `AI_USAGE.md`, replaced by `AGENTS.md` ([#89]).
+- The backend and frontend deployment workflows, the changed-path classifier and the
+  task-definition renderer, with their tests. No workflow deploys until deployment returns under
+  D-35 (issue [#107]).
 
 ### Fixed
 

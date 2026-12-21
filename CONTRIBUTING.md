@@ -39,12 +39,12 @@ production database.
 Run the relevant checks locally before opening a pull request, and make sure
 they pass.
 
-Backend, from the repository root with the virtual environment active:
+Backend, from the repository root after `uv sync --locked`:
 
 ```bash
-python -m pytest
-ruff check .
-mypy src
+uv run --no-sync pytest
+uv run --no-sync ruff check .
+uv run --no-sync mypy
 ```
 
 Frontend, from the `frontend/` directory:
@@ -81,9 +81,9 @@ A pull request should have:
 
 ## Changelog and Releases
 
-`main` receives only stable releases. Today a merge to `main` deploys directly to production
-when its changed paths require it and the quality gate passes
-([orchestrator](.github/workflows/orchestrator.yml)). From 1.0.0, releases follow the promotion
+`main` receives only stable releases. Today no workflow deploys: a merge to `main` runs the
+[CI workflow](.github/workflows/ci.yml) only, because the AWS deployment workflows were
+removed while AWS is unavailable (issue #107). From 1.0.0, releases follow the promotion
 path in D-35: a merge to `main` deploys to staging, and production receives the same image and
 frontend build only after a recorded Owner approval, with the version, smoke-test and rollback
 checks in section 13.2 of the
