@@ -20,7 +20,5 @@ export default defineConfig({
     globals: false,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
-    // Node turns on its own localStorage by default, which hides the one from jsdom.
-    execArgv: ["--no-experimental-webstorage"],
   },
 });
