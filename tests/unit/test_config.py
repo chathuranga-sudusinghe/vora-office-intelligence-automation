@@ -54,9 +54,7 @@ def test_settings_load_safe_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.log_level == "INFO"
     assert settings.api_prefix == "/api/v1"
     assert settings.cors_origins == ["http://localhost:3000"]
-    assert settings.database_url.get_secret_value().startswith(
-        "postgresql+psycopg://"
-    )
+    assert settings.database_url.get_secret_value().startswith("postgresql+psycopg://")
     assert settings.database_pool_size == 5
     assert settings.database_connect_timeout_seconds == 5
     assert settings.embedding_dimension == 1536

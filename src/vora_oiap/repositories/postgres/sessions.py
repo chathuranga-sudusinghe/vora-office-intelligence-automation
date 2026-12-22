@@ -58,9 +58,10 @@ class PostgresSessionRepository:
     ) -> SessionRecord:
         session_id = uuid4()
         try:
-            row = self._session.execute(
-                text(
-                    """
+            row = (
+                self._session.execute(
+                    text(
+                        """
                     INSERT INTO auth_sessions (
                         id,
                         tenant_id,
@@ -81,17 +82,20 @@ class PostgresSessionRepository:
                     )
                     RETURNING *
                     """
-                ),
-                {
-                    "id": session_id,
-                    "tenant_id": tenant_id,
-                    "user_id": user_id,
-                    "token_hash": token_hash.digest,
-                    "csrf_token_hash": csrf_token_hash.digest,
-                    "authorization_version": authorization_version,
-                    "expires_at": expires_at,
-                },
-            ).mappings().one()
+                    ),
+                    {
+                        "id": session_id,
+                        "tenant_id": tenant_id,
+                        "user_id": user_id,
+                        "token_hash": token_hash.digest,
+                        "csrf_token_hash": csrf_token_hash.digest,
+                        "authorization_version": authorization_version,
+                        "expires_at": expires_at,
+                    },
+                )
+                .mappings()
+                .one()
+            )
         except IntegrityError:
             raise SessionConflictError("Session could not be created") from None
         return self._to_session_record(row)
@@ -101,10 +105,14 @@ class PostgresSessionRepository:
         *,
         token_hash: SessionTokenHash,
     ) -> SessionRecord | None:
-        row = self._session.execute(
-            text(f"{_SESSION_SELECT} WHERE token_hash = :token_hash"),
-            {"token_hash": token_hash.digest},
-        ).mappings().one_or_none()
+        row = (
+            self._session.execute(
+                text(f"{_SESSION_SELECT} WHERE token_hash = :token_hash"),
+                {"token_hash": token_hash.digest},
+            )
+            .mappings()
+            .one_or_none()
+        )
         return None if row is None else self._to_session_record(row)
 
     def rotate_csrf_token(
@@ -117,9 +125,10 @@ class PostgresSessionRepository:
     ) -> SessionRecord | None:
         """Atomically replace the digest only while the session remains usable."""
         try:
-            row = self._session.execute(
-                text(
-                    """
+            row = (
+                self._session.execute(
+                    text(
+                        """
                     UPDATE auth_sessions
                     SET csrf_token_hash = :csrf_token_hash
                     WHERE tenant_id = :tenant_id
@@ -128,18 +137,19 @@ class PostgresSessionRepository:
                       AND expires_at > :rotated_at
                     RETURNING *
                     """
-                ),
-                {
-                    "tenant_id": tenant_id,
-                    "session_id": session_id,
-                    "csrf_token_hash": csrf_token_hash.digest,
-                    "rotated_at": rotated_at,
-                },
-            ).mappings().one_or_none()
+                    ),
+                    {
+                        "tenant_id": tenant_id,
+                        "session_id": session_id,
+                        "csrf_token_hash": csrf_token_hash.digest,
+                        "rotated_at": rotated_at,
+                    },
+                )
+                .mappings()
+                .one_or_none()
+            )
         except IntegrityError:
-            raise SessionConflictError(
-                "Session CSRF token could not be rotated"
-            ) from None
+            raise SessionConflictError("Session CSRF token could not be rotated") from None
         return None if row is None else self._to_session_record(row)
 
     def update_last_seen(
@@ -150,21 +160,25 @@ class PostgresSessionRepository:
         last_seen_at: datetime,
     ) -> SessionRecord:
         try:
-            row = self._session.execute(
-                text(
-                    """
+            row = (
+                self._session.execute(
+                    text(
+                        """
                     UPDATE auth_sessions
                     SET last_seen_at = :last_seen_at
                     WHERE tenant_id = :tenant_id AND id = :session_id
                     RETURNING *
                     """
-                ),
-                {
-                    "tenant_id": tenant_id,
-                    "session_id": session_id,
-                    "last_seen_at": last_seen_at,
-                },
-            ).mappings().one_or_none()
+                    ),
+                    {
+                        "tenant_id": tenant_id,
+                        "session_id": session_id,
+                        "last_seen_at": last_seen_at,
+                    },
+                )
+                .mappings()
+                .one_or_none()
+            )
         except IntegrityError:
             raise SessionConflictError("Session activity could not be updated") from None
         if row is None:
@@ -180,9 +194,10 @@ class PostgresSessionRepository:
         reason: str | None,
     ) -> SessionRecord:
         try:
-            row = self._session.execute(
-                text(
-                    """
+            row = (
+                self._session.execute(
+                    text(
+                        """
                     UPDATE auth_sessions
                     SET revoked_at = COALESCE(revoked_at, :revoked_at),
                         revocation_reason = CASE
@@ -192,14 +207,17 @@ class PostgresSessionRepository:
                     WHERE tenant_id = :tenant_id AND id = :session_id
                     RETURNING *
                     """
-                ),
-                {
-                    "tenant_id": tenant_id,
-                    "session_id": session_id,
-                    "revoked_at": revoked_at,
-                    "reason": reason,
-                },
-            ).mappings().one_or_none()
+                    ),
+                    {
+                        "tenant_id": tenant_id,
+                        "session_id": session_id,
+                        "revoked_at": revoked_at,
+                        "reason": reason,
+                    },
+                )
+                .mappings()
+                .one_or_none()
+            )
         except IntegrityError:
             raise SessionConflictError("Session could not be revoked") from None
         if row is None:

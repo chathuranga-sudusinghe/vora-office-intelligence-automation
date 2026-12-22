@@ -43,9 +43,7 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
         request: Request,
         call_next: RequestResponseEndpoint,
     ) -> Response:
-        correlation_id = normalize_correlation_id(
-            request.headers.get(CORRELATION_ID_HEADER)
-        )
+        correlation_id = normalize_correlation_id(request.headers.get(CORRELATION_ID_HEADER))
         request.state.correlation_id = correlation_id
         token: Token[str | None] = _correlation_id.set(correlation_id)
         try:

@@ -106,10 +106,13 @@ def _approved_invitation(
         correlation_id="invitation-create",
     )
     assert invitation.identity.status is AccountStatus.PENDING
-    assert identities.get_local_credential(
-        tenant_id=TENANT_ID,
-        user_id=invitation.identity.user_id,
-    ) is None
+    assert (
+        identities.get_local_credential(
+            tenant_id=TENANT_ID,
+            user_id=invitation.identity.user_id,
+        )
+        is None
+    )
     approved = service.approve_and_issue_activation(
         actor=approver,
         target_user_id=invitation.identity.user_id,
@@ -152,17 +155,23 @@ def test_invitation_activation_creates_normal_credential_without_session(
         assert credential.password_hash.startswith("$argon2id$")
         assert "chosen-first-password" not in credential.password_hash
         assert credential.must_change_password is False
-        assert session.scalar(
-            text("SELECT count(*) FROM auth_sessions WHERE user_id = :user_id"),
-            {"user_id": activated.identity.user_id},
-        ) == 0
-        assert session.scalar(
-            text(
-                "SELECT count(*) FROM user_role_assignments "
-                "WHERE user_id = :user_id AND revoked_at IS NULL"
-            ),
-            {"user_id": activated.identity.user_id},
-        ) == 1
+        assert (
+            session.scalar(
+                text("SELECT count(*) FROM auth_sessions WHERE user_id = :user_id"),
+                {"user_id": activated.identity.user_id},
+            )
+            == 0
+        )
+        assert (
+            session.scalar(
+                text(
+                    "SELECT count(*) FROM user_role_assignments "
+                    "WHERE user_id = :user_id AND revoked_at IS NULL"
+                ),
+                {"user_id": activated.identity.user_id},
+            )
+            == 1
+        )
         with pytest.raises(InvitationActivationError, match="activation failed"):
             service.complete_first_password(
                 tenant_key="tenant-synthetic",
@@ -233,13 +242,11 @@ def test_activation_verification_fails_closed_for_wrong_context(
         with pytest.raises(InvitationActivationError, match="verification failed"):
             service.verify_activation_otp(
                 tenant_key="unknown" if wrong_field == "tenant" else "tenant-synthetic",
-                registered_email=(
-                    "unknown@example.test" if wrong_field == "email" else email
-                ),
+                registered_email=("unknown@example.test" if wrong_field == "email" else email),
                 plaintext_otp=PlaintextOtp(
-                    "000000" if wrong_field == "otp" and otp != "000000" else (
-                        "999999" if wrong_field == "otp" else otp
-                    )
+                    "000000"
+                    if wrong_field == "otp" and otp != "000000"
+                    else ("999999" if wrong_field == "otp" else otp)
                 ),
                 correlation_id="wrong-context",
             )
@@ -298,15 +305,18 @@ def test_invalid_expired_and_rolled_back_continuation_fail_closed(
                 correlation_id="expired-continuation",
             )
 
-
     with Session(migrated_engine) as rollback_session:
-        activated_user_id = _service(rollback_session, now=now).complete_first_password(
-            tenant_key="tenant-synthetic",
-            registered_email=email,
-            raw_continuation_token=continuation.raw_token,
-            plaintext_password="valid-first-password",
-            correlation_id="rolled-back-completion",
-        ).identity.user_id
+        activated_user_id = (
+            _service(rollback_session, now=now)
+            .complete_first_password(
+                tenant_key="tenant-synthetic",
+                registered_email=email,
+                raw_continuation_token=continuation.raw_token,
+                plaintext_password="valid-first-password",
+                correlation_id="rolled-back-completion",
+            )
+            .identity.user_id
+        )
         rollback_session.rollback()
 
     with Session(migrated_engine) as verification:
@@ -315,17 +325,20 @@ def test_invalid_expired_and_rolled_back_continuation_fail_closed(
             user_id=activated_user_id,
         )
         assert identity is not None and identity.status is AccountStatus.PENDING
-        assert PostgresIdentityRepository(verification).get_local_credential(
-            tenant_id=TENANT_ID,
-            user_id=activated_user_id,
-        ) is None
-        assert verification.scalar(
-            text(
-                "SELECT consumed_at IS NULL FROM activation_continuations "
-                "WHERE id = :id"
-            ),
-            {"id": continuation.continuation.continuation_id},
-        ) is True
+        assert (
+            PostgresIdentityRepository(verification).get_local_credential(
+                tenant_id=TENANT_ID,
+                user_id=activated_user_id,
+            )
+            is None
+        )
+        assert (
+            verification.scalar(
+                text("SELECT consumed_at IS NULL FROM activation_continuations WHERE id = :id"),
+                {"id": continuation.continuation.continuation_id},
+            )
+            is True
+        )
 
 
 def test_concurrent_completion_is_single_use(migrated_engine: Engine) -> None:
@@ -364,6 +377,9 @@ def test_concurrent_completion_is_single_use(migrated_engine: Engine) -> None:
         results = [future.result() for future in futures]
     assert sorted(results) == [False, True]
     with Session(migrated_engine) as verification:
-        assert verification.scalar(
-            text("SELECT count(*) FROM user_credentials WHERE password_hash IS NOT NULL")
-        ) >= 1
+        assert (
+            verification.scalar(
+                text("SELECT count(*) FROM user_credentials WHERE password_hash IS NOT NULL")
+            )
+            >= 1
+        )

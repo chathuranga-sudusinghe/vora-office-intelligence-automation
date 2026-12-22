@@ -140,9 +140,7 @@ class LocalCredentialRecord:
         if self.failed_login_count < 0:
             raise ValueError("failed_login_count must not be negative")
         if not self.must_change_password and self.password_changed_at is None:
-            raise ValueError(
-                "password_changed_at is required when must_change_password is false"
-            )
+            raise ValueError("password_changed_at is required when must_change_password is false")
         if self.updated_at < self.created_at:
             raise ValueError("updated_at must not precede created_at")
 
@@ -211,9 +209,7 @@ class RoleAssignment:
 
     def __post_init__(self) -> None:
         _require_nonblank(self.assigned_by_actor_ref, "assigned_by_actor_ref")
-        _require_nonblank(
-            self.assignment_correlation_id, "assignment_correlation_id"
-        )
+        _require_nonblank(self.assignment_correlation_id, "assignment_correlation_id")
         _require_aware(self.assigned_at, "assigned_at")
         revocation_fields = (
             self.revoked_by_user_id,
@@ -234,9 +230,7 @@ class RoleAssignment:
         if self.revocation_correlation_id is None:
             raise ValueError("revocation_correlation_id is required for revocation")
         _require_nonblank(self.revoked_by_actor_ref, "revoked_by_actor_ref")
-        _require_nonblank(
-            self.revocation_correlation_id, "revocation_correlation_id"
-        )
+        _require_nonblank(self.revocation_correlation_id, "revocation_correlation_id")
         if self.revocation_reason is not None:
             _require_nonblank(self.revocation_reason, "revocation_reason")
 
@@ -346,8 +340,5 @@ class UserApprovalOutcome:
             if not assignment.is_active:
                 raise ValueError("approval role assignments must be active")
 
-        if (
-            self.decision.decision is UserApprovalDecisionType.REJECTED
-            and self.role_assignments
-        ):
+        if self.decision.decision is UserApprovalDecisionType.REJECTED and self.role_assignments:
             raise ValueError("a rejected user cannot receive role assignments")

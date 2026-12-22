@@ -24,9 +24,7 @@ def main() -> int:
     """Validate before connecting, reset atomically, and print safe fields only."""
     explicit_app_env = os.getenv("APP_ENV")
     normalized_env = None if explicit_app_env is None else explicit_app_env.strip().lower()
-    confirmation = os.getenv(
-        "OIAP_PRODUCTION_DEMO_PASSWORD_RESET_CONFIRMATION"
-    )
+    confirmation = os.getenv("OIAP_PRODUCTION_DEMO_PASSWORD_RESET_CONFIRMATION")
     if normalized_env != "production":
         print(
             "PASSWORD RESET REFUSED: APP_ENV must be explicitly set to production",

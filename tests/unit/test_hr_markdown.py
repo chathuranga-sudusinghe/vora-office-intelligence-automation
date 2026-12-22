@@ -93,9 +93,10 @@ def test_same_input_produces_identical_output() -> None:
 
 
 def test_front_matter_uses_explicit_stable_field_order() -> None:
-    field_names = [line.split(":", 1)[0] for line in _front_matter_lines(
-        render_hr_document_markdown(_document())
-    )]
+    field_names = [
+        line.split(":", 1)[0]
+        for line in _front_matter_lines(render_hr_document_markdown(_document()))
+    ]
 
     assert field_names == EXPECTED_FRONT_MATTER_FIELDS
 
@@ -182,9 +183,9 @@ def test_yaml_strings_with_special_characters_are_safely_escaped() -> None:
     front_matter = _front_matter_lines(markdown)
 
     assert f"document_title: {json.dumps(title, ensure_ascii=False)}" in front_matter
-    expected_keywords = "[" + ", ".join(
-        json.dumps(value, ensure_ascii=False) for value in keywords
-    ) + "]"
+    expected_keywords = (
+        "[" + ", ".join(json.dumps(value, ensure_ascii=False) for value in keywords) + "]"
+    )
     assert f"keywords: {expected_keywords}" in front_matter
     assert "\\n" in front_matter[0]
 
@@ -198,6 +199,4 @@ def test_invalid_document_is_refused_with_stable_validation_codes() -> None:
     error = exc_info.value
     assert error.error_codes == (DocumentValidationErrorCode.PERMITTED_ROLES_REQUIRED,)
     assert error.validation_errors[0].fields == ("access_level", "permitted_roles")
-    assert str(error) == (
-        "HR document failed deterministic validation: permitted_roles_required"
-    )
+    assert str(error) == ("HR document failed deterministic validation: permitted_roles_required")

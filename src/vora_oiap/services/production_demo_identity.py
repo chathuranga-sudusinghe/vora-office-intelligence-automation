@@ -38,9 +38,7 @@ _REQUIRED_TABLES = frozenset(
         "user_role_assignments",
     }
 )
-_EXPECTED_PERMISSIONS = frozenset(
-    {PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE}
-)
+_EXPECTED_PERMISSIONS = frozenset({PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE})
 
 
 class ProductionDemoProvisioningError(RuntimeError):
@@ -97,9 +95,7 @@ def validate_production_demo_environment(
             "production provisioning requires an AWS RDS database target"
         )
     if normalized_env == "test" and is_rds:
-        raise ProductionDemoProvisioningError(
-            "test provisioning refuses AWS RDS database targets"
-        )
+        raise ProductionDemoProvisioningError("test provisioning refuses AWS RDS database targets")
 
 
 def provision_production_demo_identity(
@@ -138,9 +134,7 @@ def provision_production_demo_identity(
 
     identities = PostgresIdentityRepository(session)
     selected_hasher = password_hasher or Argon2idPasswordHasher()
-    credential = identities.get_local_credential(
-        tenant_id=DEMO_TENANT_ID, user_id=DEMO_USER_ID
-    )
+    credential = identities.get_local_credential(tenant_id=DEMO_TENANT_ID, user_id=DEMO_USER_ID)
     credential_created = credential is None
     if credential is None:
         credential = identities.create_or_update_local_credential(
@@ -164,17 +158,21 @@ def provision_production_demo_identity(
             "existing demo credential does not match the required first-login state"
         )
 
-    assignments = session.execute(
-        text(
-            """
+    assignments = (
+        session.execute(
+            text(
+                """
             SELECT r.role_key, ura.assigned_by_actor_ref, ura.revoked_at
             FROM user_role_assignments AS ura
             JOIN roles AS r ON r.id = ura.role_id
             WHERE ura.tenant_id = :tenant_id AND ura.user_id = :user_id
             """
-        ),
-        {"tenant_id": DEMO_TENANT_ID, "user_id": DEMO_USER_ID},
-    ).mappings().all()
+            ),
+            {"tenant_id": DEMO_TENANT_ID, "user_id": DEMO_USER_ID},
+        )
+        .mappings()
+        .all()
+    )
     role_assigned = not assignments
     if assignments and (
         len(assignments) != 1
@@ -247,15 +245,19 @@ def _verify_schema(session: Session) -> None:
 
 
 def _verify_tenant(session: Session) -> None:
-    rows = session.execute(
-        text(
-            """
+    rows = (
+        session.execute(
+            text(
+                """
             SELECT id, tenant_key, display_name, status FROM tenants
             WHERE id = :id OR tenant_key = :tenant_key
             """
-        ),
-        {"id": DEMO_TENANT_ID, "tenant_key": DEMO_TENANT_KEY},
-    ).mappings().all()
+            ),
+            {"id": DEMO_TENANT_ID, "tenant_key": DEMO_TENANT_KEY},
+        )
+        .mappings()
+        .all()
+    )
     if len(rows) != 1 or dict(rows[0]) != {
         "id": DEMO_TENANT_ID,
         "tenant_key": DEMO_TENANT_KEY,
@@ -268,20 +270,24 @@ def _verify_tenant(session: Session) -> None:
 
 
 def _ensure_department(session: Session) -> None:
-    rows = session.execute(
-        text(
-            """
+    rows = (
+        session.execute(
+            text(
+                """
             SELECT id, tenant_id, department_key, display_name, is_active
             FROM departments WHERE id = :id
                OR (tenant_id = :tenant_id AND department_key = :department_key)
             """
-        ),
-        {
-            "id": DEMO_DEPARTMENT_ID,
-            "tenant_id": DEMO_TENANT_ID,
-            "department_key": DEMO_DEPARTMENT_KEY,
-        },
-    ).mappings().all()
+            ),
+            {
+                "id": DEMO_DEPARTMENT_ID,
+                "tenant_id": DEMO_TENANT_ID,
+                "department_key": DEMO_DEPARTMENT_KEY,
+            },
+        )
+        .mappings()
+        .all()
+    )
     expected = {
         "id": DEMO_DEPARTMENT_ID,
         "tenant_id": DEMO_TENANT_ID,
@@ -291,9 +297,7 @@ def _ensure_department(session: Session) -> None:
     }
     if rows:
         if len(rows) != 1 or dict(rows[0]) != expected:
-            raise ProductionDemoProvisioningError(
-                "demo department identifier or key is occupied"
-            )
+            raise ProductionDemoProvisioningError("demo department identifier or key is occupied")
         return
     session.execute(
         text(
@@ -307,21 +311,25 @@ def _ensure_department(session: Session) -> None:
 
 
 def _ensure_user(session: Session, *, correlation_id: str) -> bool:
-    rows = session.execute(
-        text(
-            """
+    rows = (
+        session.execute(
+            text(
+                """
             SELECT id, tenant_id, department_id, email, normalized_email, display_name,
                    status, authorization_version, created_by_user_id, created_by_actor_ref
             FROM users WHERE id = :id
                OR (tenant_id = :tenant_id AND normalized_email = :normalized_email)
             """
-        ),
-        {
-            "id": DEMO_USER_ID,
-            "tenant_id": DEMO_TENANT_ID,
-            "normalized_email": DEMO_USER_EMAIL,
-        },
-    ).mappings().all()
+            ),
+            {
+                "id": DEMO_USER_ID,
+                "tenant_id": DEMO_TENANT_ID,
+                "normalized_email": DEMO_USER_EMAIL,
+            },
+        )
+        .mappings()
+        .all()
+    )
     expected = {
         "id": DEMO_USER_ID,
         "tenant_id": DEMO_TENANT_ID,

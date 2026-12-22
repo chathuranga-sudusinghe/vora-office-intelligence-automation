@@ -33,9 +33,7 @@ from vora_oiap.services.hr_retrieval import DEFAULT_TOP_K, retrieve_hr_chunks
 TENANT_ID = "tenant-evaluation"
 DIMENSION = 64
 EVIDENCE_CASES = tuple(case for case in HR_EVALUATION_CASES if case.expects_evidence)
-NO_EVIDENCE_CASES = tuple(
-    case for case in HR_EVALUATION_CASES if not case.expects_evidence
-)
+NO_EVIDENCE_CASES = tuple(case for case in HR_EVALUATION_CASES if not case.expects_evidence)
 
 
 def _provider() -> DeterministicEmbeddingProvider:
@@ -112,19 +110,14 @@ def test_the_evaluation_harness_scores_every_case_against_the_live_services(
         assert report.retrieval.evaluated_cases == len(EVIDENCE_CASES)
         assert report.grounding.evaluated_cases == len(HR_EVALUATION_CASES)
 
-        evidence_hits = [
-            report.retrieval.evidence_hits[cutoff] for cutoff in RETRIEVAL_CUTOFFS
-        ]
-        document_hits = [
-            report.retrieval.document_hits[cutoff] for cutoff in RETRIEVAL_CUTOFFS
-        ]
+        evidence_hits = [report.retrieval.evidence_hits[cutoff] for cutoff in RETRIEVAL_CUTOFFS]
+        document_hits = [report.retrieval.document_hits[cutoff] for cutoff in RETRIEVAL_CUTOFFS]
         assert evidence_hits == sorted(evidence_hits)
         assert document_hits == sorted(document_hits)
         assert all(0 <= hit <= len(EVIDENCE_CASES) for hit in evidence_hits)
         # Evidence-aware scoring can never exceed document-level scoring.
         assert all(
-            report.retrieval.evidence_hits[cutoff]
-            <= report.retrieval.document_hits[cutoff]
+            report.retrieval.evidence_hits[cutoff] <= report.retrieval.document_hits[cutoff]
             for cutoff in RETRIEVAL_CUTOFFS
         )
         assert all(report.retrieval.document_only(cutoff) >= 0 for cutoff in RETRIEVAL_CUTOFFS)
@@ -158,9 +151,7 @@ def test_the_citation_validator_holds_across_the_whole_corpus(
 
         assert report.grounding.invalid_citation_references == 0
         for outcome in report.grounding_outcomes:
-            assert all(
-                citation_id.startswith("S") for citation_id in outcome.citation_ids
-            )
+            assert all(citation_id.startswith("S") for citation_id in outcome.citation_ids)
 
 
 def test_a_tenant_without_any_corpus_declines_to_answer(
@@ -268,12 +259,8 @@ def test_evidence_aware_scoring_separates_the_right_chunk_from_the_right_documen
             embedding_provider=provider,
         )
         leave_chunks = corpus.chunk_texts_by_document_key[LEAVE_DOCUMENT_KEY]
-        entitlement_chunk = next(
-            text for text in leave_chunks if "twenty-one working days" in text
-        )
-        other_chunk = next(
-            text for text in leave_chunks if "twenty-one working days" not in text
-        )
+        entitlement_chunk = next(text for text in leave_chunks if "twenty-one working days" in text)
+        other_chunk = next(text for text in leave_chunks if "twenty-one working days" not in text)
 
         # Querying a non-entitlement chunk verbatim retrieves the right document
         # at rank one, while the chunk carrying the expected evidence is absent.

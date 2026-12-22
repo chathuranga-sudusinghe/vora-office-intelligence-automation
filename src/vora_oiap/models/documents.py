@@ -47,9 +47,7 @@ class DocumentVersionModel(Base):
         UniqueConstraint(
             "document_id", "version_label", name="uq_document_versions_document_label"
         ),
-        UniqueConstraint(
-            "document_id", "content_hash", name="uq_document_versions_document_hash"
-        ),
+        UniqueConstraint("document_id", "content_hash", name="uq_document_versions_document_hash"),
         CheckConstraint(
             "status IN ('candidate', 'approved', 'active', 'superseded', 'archived', 'failed')",
             name="ck_document_versions_status",
@@ -71,9 +69,7 @@ class DocumentVersionModel(Base):
         Uuid, ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
     )
     version_label: Mapped[str] = mapped_column(String(80), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, server_default="candidate"
-    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="candidate")
     content_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     source_path: Mapped[str | None] = mapped_column(String(500))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -86,12 +82,8 @@ class DocumentVersionModel(Base):
 class ChunkModel(Base):
     __tablename__ = "chunks"
     __table_args__ = (
-        UniqueConstraint(
-            "document_version_id", "chunk_index", name="uq_chunks_version_index"
-        ),
-        UniqueConstraint(
-            "document_version_id", "content_hash", name="uq_chunks_version_hash"
-        ),
+        UniqueConstraint("document_version_id", "chunk_index", name="uq_chunks_version_index"),
+        UniqueConstraint("document_version_id", "content_hash", name="uq_chunks_version_hash"),
         CheckConstraint("chunk_index >= 0", name="ck_chunks_index_nonnegative"),
     )
 
@@ -131,9 +123,7 @@ class EmbeddingSetModel(Base):
     model_name: Mapped[str] = mapped_column(String(200), nullable=False)
     model_version: Mapped[str] = mapped_column(String(120), nullable=False)
     dimension: Mapped[int] = mapped_column(Integer, nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, server_default="candidate"
-    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="candidate")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

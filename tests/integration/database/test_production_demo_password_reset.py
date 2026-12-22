@@ -100,14 +100,17 @@ def test_reset_hashes_password_requires_change_and_revokes_sessions_atomically(
         assert credential.password_changed_at is None
         assert credential.failed_login_count == 0
         assert credential.locked_until is None
-        assert Argon2idPasswordHasher().verify_password(
-            password_hash=credential.password_hash,
-            plaintext_password=RESET_PASSWORD,
-        ).is_valid
+        assert (
+            Argon2idPasswordHasher()
+            .verify_password(
+                password_hash=credential.password_hash,
+                plaintext_password=RESET_PASSWORD,
+            )
+            .is_valid
+        )
         assert all(row.revoked_at == reset_at for row in session_rows)
         assert all(
-            row.revocation_reason == "production_demo_password_reset"
-            for row in session_rows
+            row.revocation_reason == "production_demo_password_reset" for row in session_rows
         )
         assert authorization_version == 2
 
@@ -153,9 +156,7 @@ def test_reset_refuses_role_permission_mismatch(migrated_engine: Engine) -> None
 def test_reset_refuses_schema_mismatch(migrated_engine: Engine) -> None:
     settings = Settings(app_env="test")
     with Session(migrated_engine) as session, session.begin():
-        session.execute(
-            text("UPDATE alembic_version SET version_num = 'unexpected_revision'")
-        )
+        session.execute(text("UPDATE alembic_version SET version_num = 'unexpected_revision'"))
         with pytest.raises(ProductionDemoPasswordResetError, match="migration revision"):
             _reset(session, settings, now=datetime.now(UTC))
         session.execute(

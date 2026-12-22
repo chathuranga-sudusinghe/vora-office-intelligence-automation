@@ -56,9 +56,7 @@ def validate_dev_bootstrap_environment(
     """Fail closed unless the caller explicitly selected development or test."""
     normalized_env = None if explicit_app_env is None else explicit_app_env.strip().lower()
     if normalized_env not in {"development", "test"}:
-        raise DevIdentityBootstrapError(
-            "APP_ENV must be explicitly set to development or test"
-        )
+        raise DevIdentityBootstrapError("APP_ENV must be explicitly set to development or test")
     if settings.app_env != normalized_env:
         raise DevIdentityBootstrapError("APP_ENV does not match application settings")
 
@@ -69,9 +67,7 @@ def validate_dev_bootstrap_environment(
             "database host or name appears to reference staging/production"
         )
     if settings.db_host.lower().endswith(".rds.amazonaws.com"):
-        raise DevIdentityBootstrapError(
-            "development bootstrap refuses AWS RDS database targets"
-        )
+        raise DevIdentityBootstrapError("development bootstrap refuses AWS RDS database targets")
 
 
 def bootstrap_dev_identity(
@@ -110,9 +106,7 @@ def bootstrap_dev_identity(
         tenant_id=SYNTHETIC_TENANT_ID,
         user_id=SYNTHETIC_USER_ID,
     )
-    role_assigned = not any(
-        assignment.role_key is RoleKey.EMPLOYEE for assignment in assignments
-    )
+    role_assigned = not any(assignment.role_key is RoleKey.EMPLOYEE for assignment in assignments)
     if role_assigned:
         identities.assign_role(
             tenant_id=SYNTHETIC_TENANT_ID,
@@ -149,16 +143,20 @@ def _ensure_tenant(session: Session) -> None:
             "display_name": SYNTHETIC_TENANT_NAME,
         },
     )
-    row = session.execute(
-        text(
-            """
+    row = (
+        session.execute(
+            text(
+                """
             SELECT tenant_key, display_name, status
             FROM tenants
             WHERE id = :id
             """
-        ),
-        {"id": SYNTHETIC_TENANT_ID},
-    ).mappings().one()
+            ),
+            {"id": SYNTHETIC_TENANT_ID},
+        )
+        .mappings()
+        .one()
+    )
     if (
         row["tenant_key"] != SYNTHETIC_TENANT_KEY
         or row["display_name"] != SYNTHETIC_TENANT_NAME
@@ -185,16 +183,20 @@ def _ensure_department(session: Session) -> None:
             "display_name": SYNTHETIC_DEPARTMENT_NAME,
         },
     )
-    row = session.execute(
-        text(
-            """
+    row = (
+        session.execute(
+            text(
+                """
             SELECT tenant_id, department_key, display_name, is_active
             FROM departments
             WHERE id = :id
             """
-        ),
-        {"id": SYNTHETIC_DEPARTMENT_ID},
-    ).mappings().one()
+            ),
+            {"id": SYNTHETIC_DEPARTMENT_ID},
+        )
+        .mappings()
+        .one()
+    )
     if (
         row["tenant_id"] != SYNTHETIC_TENANT_ID
         or row["department_key"] != SYNTHETIC_DEPARTMENT_KEY
@@ -247,16 +249,20 @@ def _ensure_user(session: Session) -> bool:
             "correlation_id": BOOTSTRAP_CORRELATION_ID,
         },
     ).scalar_one_or_none()
-    row = session.execute(
-        text(
-            """
+    row = (
+        session.execute(
+            text(
+                """
             SELECT tenant_id, department_id, normalized_email, display_name, status
             FROM users
             WHERE id = :id
             """
-        ),
-        {"id": SYNTHETIC_USER_ID},
-    ).mappings().one()
+            ),
+            {"id": SYNTHETIC_USER_ID},
+        )
+        .mappings()
+        .one()
+    )
     if (
         row["tenant_id"] != SYNTHETIC_TENANT_ID
         or row["department_id"] != SYNTHETIC_DEPARTMENT_ID

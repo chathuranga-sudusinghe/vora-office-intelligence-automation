@@ -80,9 +80,7 @@ def test_approved_synthetic_hr_document_is_eligible() -> None:
 
 
 def test_invalid_document_is_not_eligible_and_preserves_validation_codes() -> None:
-    result = check_hr_publication_eligibility(
-        _document(access_level="Role Restricted")
-    )
+    result = check_hr_publication_eligibility(_document(access_level="Role Restricted"))
 
     assert result.is_eligible is False
     assert result.error_codes == (HRPublicationErrorCode.DOCUMENT_VALIDATION_FAILED,)

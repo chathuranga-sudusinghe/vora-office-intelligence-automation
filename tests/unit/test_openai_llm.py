@@ -290,9 +290,7 @@ def test_a_non_positive_output_limit_is_rejected(max_output_tokens: int) -> None
     "error",
     [
         OpenAIError("transport failure"),
-        APIConnectionError(
-            request=httpx.Request("POST", "https://api.openai.com/v1/responses")
-        ),
+        APIConnectionError(request=httpx.Request("POST", "https://api.openai.com/v1/responses")),
     ],
 )
 def test_an_sdk_failure_is_surfaced_as_a_provider_error(error: Exception) -> None:

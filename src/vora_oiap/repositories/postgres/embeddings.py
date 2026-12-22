@@ -119,8 +119,7 @@ class PostgresEmbeddingRepository:
                 EmbeddingSetModel.model_name == model_name,
                 EmbeddingSetModel.model_version == model_version,
                 EmbeddingSetModel.dimension == dimension,
-                EmbeddingSetModel.document_version_id
-                == ChunkModel.document_version_id,
+                EmbeddingSetModel.document_version_id == ChunkModel.document_version_id,
             )
             .order_by(
                 distance,

@@ -88,9 +88,7 @@ def test_other_with_companion_field_is_valid() -> None:
 def test_last_review_date_cannot_precede_effective_date() -> None:
     document = _document(last_review_date="2026-07-31")
 
-    assert _codes(document) == (
-        DocumentValidationErrorCode.LAST_REVIEW_BEFORE_EFFECTIVE,
-    )
+    assert _codes(document) == (DocumentValidationErrorCode.LAST_REVIEW_BEFORE_EFFECTIVE,)
 
 
 @pytest.mark.parametrize(
@@ -103,9 +101,7 @@ def test_last_review_date_cannot_precede_effective_date() -> None:
 def test_next_review_date_must_be_after_its_reference(dates: dict[str, str]) -> None:
     document = _document(**dates)
 
-    assert _codes(document) == (
-        DocumentValidationErrorCode.NEXT_REVIEW_NOT_AFTER_REFERENCE,
-    )
+    assert _codes(document) == (DocumentValidationErrorCode.NEXT_REVIEW_NOT_AFTER_REFERENCE,)
 
 
 def test_role_restricted_access_requires_permitted_roles() -> None:
@@ -127,17 +123,13 @@ def test_role_overlap_is_detected_case_insensitively() -> None:
 def test_rag_approval_requires_document_approval() -> None:
     document = _document(approval_status="Pending Review")
 
-    assert _codes(document) == (
-        DocumentValidationErrorCode.RAG_REQUIRES_DOCUMENT_APPROVAL,
-    )
+    assert _codes(document) == (DocumentValidationErrorCode.RAG_REQUIRES_DOCUMENT_APPROVAL,)
 
 
 def test_do_not_add_to_rag_conflicts_with_rag_approval() -> None:
     document = _document(access_level="Do Not Add to RAG")
 
-    assert _codes(document) == (
-        DocumentValidationErrorCode.RAG_BLOCKED_BY_ACCESS_LEVEL,
-    )
+    assert _codes(document) == (DocumentValidationErrorCode.RAG_BLOCKED_BY_ACCESS_LEVEL,)
 
 
 def test_unapproved_document_cannot_be_active() -> None:
@@ -168,9 +160,7 @@ def test_active_document_requires_rag_approval(rag_status: str) -> None:
         approved_by="Synthetic Approver",
     )
 
-    assert _codes(document) == (
-        DocumentValidationErrorCode.ACTIVE_REQUIRES_RAG_APPROVAL,
-    )
+    assert _codes(document) == (DocumentValidationErrorCode.ACTIVE_REQUIRES_RAG_APPROVAL,)
 
 
 @pytest.mark.parametrize("field", ["contains_personal_data", "contains_confidential_data"])
@@ -214,9 +204,7 @@ def test_declared_sensitive_data_requires_redaction_status(field: str) -> None:
 def test_declared_sensitive_data_rejects_not_required_redaction(field: str) -> None:
     document = _document(**{field: "Yes"}, redaction_status="Not Required")
 
-    assert _codes(document) == (
-        DocumentValidationErrorCode.SENSITIVE_DATA_REDACTION_NOT_REQUIRED,
-    )
+    assert _codes(document) == (DocumentValidationErrorCode.SENSITIVE_DATA_REDACTION_NOT_REQUIRED,)
 
 
 @pytest.mark.parametrize("field", ["contains_personal_data", "contains_confidential_data"])

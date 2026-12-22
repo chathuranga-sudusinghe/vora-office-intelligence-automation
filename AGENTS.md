@@ -131,7 +131,11 @@ and [tool guidance][tools] for the affected workflow.
   start with targeted `uv run --no-sync pytest` paths using synthetic fixtures
   and stubs. The fast CI commands are
   `uv run --no-sync pytest --ignore=tests/integration/database`,
-  `uv run --no-sync ruff check .`, and `uv run --no-sync mypy`. Database integration tests that agents run
+  `uv run --no-sync ruff check .`, and `uv run --no-sync mypy`. After Python
+  changes, format with `uv run --no-sync ruff format src tests` and confirm with
+  `uv run --no-sync ruff format --check src tests`, which CI also runs. Do not run
+  `ruff format .`, which would also rewrite the protected files in
+  `migrations/versions/`. Database integration tests that agents run
   outside CI require a disposable synthetic PostgreSQL/pgvector database and
   per-run approval. In CI, the [CI workflow](.github/workflows/ci.yml) runs
   the database tests on every PR and push to `dev` and `main`, against a

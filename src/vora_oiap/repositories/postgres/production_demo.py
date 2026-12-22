@@ -21,9 +21,9 @@ class PostgresProductionDemoValidationRepository:
         required_revision: str,
         required_tables: Collection[str],
     ) -> bool:
-        revisions = self._session.execute(
-            text("SELECT version_num FROM alembic_version")
-        ).scalars().all()
+        revisions = (
+            self._session.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+        )
         if revisions != [required_revision]:
             return False
         existing_tables = set(
@@ -47,16 +47,20 @@ class PostgresProductionDemoValidationRepository:
         tenant_key: str,
         display_name: str,
     ) -> bool:
-        rows = self._session.execute(
-            text(
-                """
+        rows = (
+            self._session.execute(
+                text(
+                    """
                 SELECT id, tenant_key, display_name, status
                 FROM tenants
                 WHERE id = :tenant_id OR tenant_key = :tenant_key
                 """
-            ),
-            {"tenant_id": tenant_id, "tenant_key": tenant_key},
-        ).mappings().all()
+                ),
+                {"tenant_id": tenant_id, "tenant_key": tenant_key},
+            )
+            .mappings()
+            .all()
+        )
         return len(rows) == 1 and dict(rows[0]) == {
             "id": tenant_id,
             "tenant_key": tenant_key,

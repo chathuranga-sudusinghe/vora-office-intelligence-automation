@@ -69,9 +69,7 @@ EXPECTED_ROLE_PERMISSIONS = {
 }
 
 EXPECTED_PERMISSIONS = {
-    permission
-    for permissions in EXPECTED_ROLE_PERMISSIONS.values()
-    for permission in permissions
+    permission for permissions in EXPECTED_ROLE_PERMISSIONS.values() for permission in permissions
 }
 
 SYNTHETIC_TENANT_ID = UUID("8a2a1bd7-c66e-5aae-8ef3-616e351ffd75")
@@ -290,39 +288,50 @@ def test_upgrade_downgrade_and_reupgrade_preserve_document_foundation(
         assert IDENTITY_TABLES <= set(inspect(postgres_engine).get_table_names())
         assert DOCUMENT_TABLES <= set(inspect(postgres_engine).get_table_names())
         with postgres_engine.connect() as connection:
-            assert connection.scalar(
-                text("SELECT title FROM documents WHERE id = :id"),
-                {"id": document_id},
-            ) == "Identity migration preservation test"
-            first_seed_ids = dict(
-                connection.execute(text("SELECT role_key, id FROM roles")).all()
+            assert (
+                connection.scalar(
+                    text("SELECT title FROM documents WHERE id = :id"),
+                    {"id": document_id},
+                )
+                == "Identity migration preservation test"
             )
-            assert connection.scalar(
-                text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
-            ) is not None
+            first_seed_ids = dict(connection.execute(text("SELECT role_key, id FROM roles")).all())
+            assert (
+                connection.scalar(
+                    text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+                )
+                is not None
+            )
 
         command.downgrade(configuration, "0001_phase1_document_foundation")
         downgraded_tables = set(inspect(postgres_engine).get_table_names())
         assert not IDENTITY_TABLES & downgraded_tables
         assert DOCUMENT_TABLES <= downgraded_tables
         with postgres_engine.connect() as connection:
-            assert connection.scalar(
-                text("SELECT count(*) FROM documents WHERE id = :id"),
-                {"id": document_id},
-            ) == 1
-            assert connection.scalar(
-                text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
-            ) is not None
+            assert (
+                connection.scalar(
+                    text("SELECT count(*) FROM documents WHERE id = :id"),
+                    {"id": document_id},
+                )
+                == 1
+            )
+            assert (
+                connection.scalar(
+                    text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+                )
+                is not None
+            )
 
         command.upgrade(configuration, "0002_identity_rbac_foundation")
         with postgres_engine.connect() as connection:
-            second_seed_ids = dict(
-                connection.execute(text("SELECT role_key, id FROM roles")).all()
+            second_seed_ids = dict(connection.execute(text("SELECT role_key, id FROM roles")).all())
+            assert (
+                connection.scalar(
+                    text("SELECT count(*) FROM documents WHERE id = :id"),
+                    {"id": document_id},
+                )
+                == 1
             )
-            assert connection.scalar(
-                text("SELECT count(*) FROM documents WHERE id = :id"),
-                {"id": document_id},
-            ) == 1
         assert second_seed_ids == first_seed_ids
     finally:
         command.downgrade(configuration, "base")
@@ -339,9 +348,7 @@ def test_reference_seeds_and_empty_transactional_tables(
         assert tenant == (SYNTHETIC_TENANT_ID, "OIAP Synthetic Tenant", "active")
 
         role_keys = set(connection.scalars(text("SELECT role_key FROM roles")))
-        permission_keys = set(
-            connection.scalars(text("SELECT permission_key FROM permissions"))
-        )
+        permission_keys = set(connection.scalars(text("SELECT permission_key FROM permissions")))
         mappings = connection.execute(
             text(
                 """
@@ -374,16 +381,11 @@ def test_reference_seeds_and_empty_transactional_tables(
 
 def test_named_constraints_and_indexes_exist(migrated_engine: Engine) -> None:
     inspector = inspect(migrated_engine)
-    assignment_indexes = {
-        item["name"] for item in inspector.get_indexes("user_role_assignments")
-    }
+    assignment_indexes = {item["name"] for item in inspector.get_indexes("user_role_assignments")}
     session_indexes = {item["name"] for item in inspector.get_indexes("auth_sessions")}
-    user_checks = {
-        item["name"] for item in inspector.get_check_constraints("users")
-    }
+    user_checks = {item["name"] for item in inspector.get_check_constraints("users")}
     approval_checks = {
-        item["name"]
-        for item in inspector.get_check_constraints("user_approval_decisions")
+        item["name"] for item in inspector.get_check_constraints("user_approval_decisions")
     }
 
     assert {
@@ -770,17 +772,21 @@ def test_owned_rows_cascade_and_historical_rows_restrict_deletion(
             token_hash=b"a" * 32,
             csrf_token_hash=b"b" * 32,
         )
-        connection.execute(
-            text("DELETE FROM users WHERE id = :id"), {"id": cascade_user_id}
+        connection.execute(text("DELETE FROM users WHERE id = :id"), {"id": cascade_user_id})
+        assert (
+            connection.scalar(
+                text("SELECT count(*) FROM user_credentials WHERE user_id = :id"),
+                {"id": cascade_user_id},
+            )
+            == 0
         )
-        assert connection.scalar(
-            text("SELECT count(*) FROM user_credentials WHERE user_id = :id"),
-            {"id": cascade_user_id},
-        ) == 0
-        assert connection.scalar(
-            text("SELECT count(*) FROM auth_sessions WHERE user_id = :id"),
-            {"id": cascade_user_id},
-        ) == 0
+        assert (
+            connection.scalar(
+                text("SELECT count(*) FROM auth_sessions WHERE user_id = :id"),
+                {"id": cascade_user_id},
+            )
+            == 0
+        )
 
         restricted_user_id = _insert_user(
             connection,
@@ -851,7 +857,10 @@ def test_owned_rows_cascade_and_historical_rows_restrict_deletion(
             text("DELETE FROM permissions WHERE id = :id"),
             {"id": test_permission_id},
         )
-        assert connection.scalar(
-            text("SELECT count(*) FROM role_permissions WHERE id = :id"),
-            {"id": mapping_id},
-        ) == 0
+        assert (
+            connection.scalar(
+                text("SELECT count(*) FROM role_permissions WHERE id = :id"),
+                {"id": mapping_id},
+            )
+            == 0
+        )

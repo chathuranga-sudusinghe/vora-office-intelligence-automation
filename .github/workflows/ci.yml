@@ -49,6 +49,9 @@ jobs:
       - name: Lint
         run: uv run --no-sync ruff check .
 
+      - name: Check the formatting
+        run: uv run --no-sync ruff format --check src tests
+
       - name: Check the types
         run: uv run --no-sync mypy
 

@@ -94,16 +94,12 @@ def test_activating_new_version_supersedes_previous_version(
         refreshed_first = repository.get_version(first.id)
         assert refreshed_first is not None
         assert refreshed_first.status is DocumentVersionStatus.SUPERSEDED
-        assert repository.list_active_versions(document.id) == [
-            repository.get_version(second.id)
-        ]
+        assert repository.list_active_versions(document.id) == [repository.get_version(second.id)]
 
 
 def test_foreign_key_and_uniqueness_constraints(migrated_engine: Engine) -> None:
     with Session(migrated_engine) as session:
-        first = DocumentModel(
-            tenant_id="tenant-test", document_key="DOC-003", title="First"
-        )
+        first = DocumentModel(tenant_id="tenant-test", document_key="DOC-003", title="First")
         duplicate = DocumentModel(
             tenant_id="tenant-test", document_key="DOC-003", title="Duplicate"
         )
@@ -141,9 +137,7 @@ def test_session_scope_rolls_back_failed_transaction(migrated_engine: Engine) ->
     with Session(migrated_engine) as session:
         count = len(
             session.scalars(
-                select(DocumentModel).where(
-                    DocumentModel.document_key == "DOC-ROLLBACK"
-                )
+                select(DocumentModel).where(DocumentModel.document_key == "DOC-ROLLBACK")
             ).all()
         )
     assert count == 0

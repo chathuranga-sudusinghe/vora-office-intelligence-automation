@@ -37,9 +37,7 @@ FAKE_API_KEY = "sk-test-not-a-real-key-0123456789"
 
 # What the provider wrapper produces for a rejected key: the SDK exception type
 # only, never its message.
-AUTHENTICATION_FAILURE_MESSAGE = (
-    "The OpenAI embedding request failed: AuthenticationError."
-)
+AUTHENTICATION_FAILURE_MESSAGE = "The OpenAI embedding request failed: AuthenticationError."
 
 
 class _FakeEngine:
@@ -64,11 +62,7 @@ class _SeedRun:
     @property
     def messages(self) -> list[str]:
         """Return the ``message`` field of every emitted JSON log record."""
-        return [
-            json.loads(line)["message"]
-            for line in self.output.splitlines()
-            if line.strip()
-        ]
+        return [json.loads(line)["message"] for line in self.output.splitlines() if line.strip()]
 
     @property
     def error_messages(self) -> list[str]:
@@ -183,9 +177,7 @@ def test_every_embedding_failure_code_reaches_the_log(
     monkeypatch: pytest.MonkeyPatch,
     code: OpenAIEmbeddingErrorCode,
 ) -> None:
-    run = _run_main(
-        monkeypatch, seed=_raise(OpenAIEmbeddingError(code, "sanitized detail"))
-    )
+    run = _run_main(monkeypatch, seed=_raise(OpenAIEmbeddingError(code, "sanitized detail")))
 
     assert run.exit_code == EXIT_FAILURE
     assert code.value in run.error_messages[0]
@@ -245,9 +237,7 @@ def test_a_database_failure_still_reports_only_the_exception_type(
 def test_a_partial_seed_state_keeps_its_own_exit_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    run = _run_main(
-        monkeypatch, seed=_raise(SyntheticSeedStateError("expected=4 present=2"))
-    )
+    run = _run_main(monkeypatch, seed=_raise(SyntheticSeedStateError("expected=4 present=2")))
 
     assert run.exit_code == EXIT_INCONSISTENT_STATE
     assert "refused" in run.error_messages[0]

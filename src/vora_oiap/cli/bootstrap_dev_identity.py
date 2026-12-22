@@ -27,9 +27,7 @@ from vora_oiap.services.dev_identity_bootstrap import (
 def main() -> int:
     """Validate configuration, provision atomically, and print only safe fields."""
     explicit_app_env = os.getenv("APP_ENV")
-    normalized_env = (
-        None if explicit_app_env is None else explicit_app_env.strip().lower()
-    )
+    normalized_env = None if explicit_app_env is None else explicit_app_env.strip().lower()
     if normalized_env not in {"development", "test"}:
         print(
             "BOOTSTRAP REFUSED: APP_ENV must be explicitly set to development or test",

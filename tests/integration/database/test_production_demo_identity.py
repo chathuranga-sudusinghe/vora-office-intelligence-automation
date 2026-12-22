@@ -66,21 +66,24 @@ def test_provisions_exact_identity_idempotently_with_first_login_password(
         assert counts == (1, 1, 1, 1)
         assert credential_hash.startswith("$argon2id$")
         assert PASSWORD not in credential_hash
-        assert Argon2idPasswordHasher().verify_password(
-            password_hash=credential_hash, plaintext_password=PASSWORD
-        ).is_valid
-        assert session.execute(
-            text("SELECT password_hash FROM user_credentials WHERE user_id = :user_id"),
-            {"user_id": DEMO_USER_ID},
-        ).scalar_one() == credential_hash
+        assert (
+            Argon2idPasswordHasher()
+            .verify_password(password_hash=credential_hash, plaintext_password=PASSWORD)
+            .is_valid
+        )
+        assert (
+            session.execute(
+                text("SELECT password_hash FROM user_credentials WHERE user_id = :user_id"),
+                {"user_id": DEMO_USER_ID},
+            ).scalar_one()
+            == credential_hash
+        )
 
 
 def test_refuses_schema_revision_mismatch(migrated_engine: Engine) -> None:
     settings = Settings(app_env="test")
     with Session(migrated_engine) as session, session.begin():
-        session.execute(
-            text("UPDATE alembic_version SET version_num = 'unexpected_revision'")
-        )
+        session.execute(text("UPDATE alembic_version SET version_num = 'unexpected_revision'"))
         with pytest.raises(ProductionDemoProvisioningError, match="migration revision"):
             _provision(session, settings, "schema-mismatch")
         session.execute(

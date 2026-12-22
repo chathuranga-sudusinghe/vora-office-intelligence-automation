@@ -175,9 +175,7 @@ def main() -> int:
         # the credential. Logging the stable code alongside it turns an opaque
         # deployment failure into an actionable one without weakening that
         # guarantee.
-        logger.error(
-            f"Synthetic HR seed failed [{error.code.value}]: {error}; rolled back"
-        )
+        logger.error(f"Synthetic HR seed failed [{error.code.value}]: {error}; rolled back")
         return EXIT_FAILURE
     except SQLAlchemyError as error:
         # ``session_scope`` has already rolled the transaction back. The
