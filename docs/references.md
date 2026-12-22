@@ -101,6 +101,14 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 | PY-04 | [uv: Using uv in GitHub Actions](https://docs.astral.sh/uv/guides/integration/github/) and [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) | Installation; caching | P0 CI | 2026-12-06 | Pinned in issue #107 to `v10.4.2` at `36300bab3f61b84e19f32b6bd26b7897f3c7e951`, tag read through the GitHub API on 2026-12-21 |
 | PY-05 | [uv: The uv build backend](https://docs.astral.sh/uv/concepts/build-backend/) | Module discovery: the default module root is `src`, and the module name is the project name with dashes replaced by underscores | `uv_build` backend for `vora-oiap` with `src/vora_oiap/` (issue #107) | 2026-12-21 | Checked through a search summary of the official page; the build itself is checked by the CI container job |
 | PY-06 | [Astral: uv audit](https://astral.sh/blog/uv-audit) and [uv preview features](https://docs.astral.sh/uv/concepts/preview/) | `uv audit` scans locked dependencies for known vulnerabilities; it is a preview feature | CI dependency scan (issue #107) | 2026-12-21 | Preview: flags and output can change. `--locked` confirmed with `uv audit --help` on uv 0.13.12; the `audit-command` preview flag follows the Vora Academic Intelligence Platform workflow |
+| PY-07 | [PEP 790: Python 3.15 Release Schedule](https://peps.python.org/pep-0790/) and [Download Python](https://www.python.org/downloads/) | Release schedule; lifespan | Python version (D-40, issue #109) | 2026-12-22 | 3.15.3 was the latest release. Last regular bugfix release planned for 2028-10-03, and security fixes until about October 2031; future dates can change |
+| PY-08 | [uv: Python versions](https://docs.astral.sh/uv/concepts/python-versions/) and [uv 0.13.15 release](https://github.com/astral-sh/uv/releases/tag/0.13.15) | Managed Python distributions; Python version files; automatic downloads | Python in CI and local setup (D-40, issue #109) | 2026-12-22 | uv downloads CPython from the Astral `python-build-standalone` project, not from python.org. Available versions are fixed for each uv release: uv 0.13.12 installs 3.15.2, and 3.15.3 needs uv 0.13.15. The image uses 3.15.3 from the Docker base image |
+
+## Node.js
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| JS-01 | [Node.js Release Working Group](https://github.com/nodejs/Release) | Release schedule | Node.js version (D-40, issue #109) | 2026-12-22 | Node.js 26 is Active LTS since 2026-10-28, moves to maintenance on 2027-10-20 and reaches end of life on 2029-04-30; future dates can change |
 
 ## GitHub
 

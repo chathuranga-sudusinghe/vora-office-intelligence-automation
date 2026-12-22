@@ -49,7 +49,7 @@ Short identifiers used in this plan and in the [reference register](../reference
 | P0–P8, P4a, PD, PRD | Roadmap phase; PD is the Public Demo phase, PRD the Production Readiness phase | P4a (Phase 4a: Entra ID sign-in) | [Roadmap](#15-roadmap) |
 | G1–G13 | Gap in the current system | G8 (Gap 8: demo shares the system with future tenants) | [Gaps and risks](#3-gaps-and-risks) |
 | DA1–DA4 | Demo Access risk | DA1 (Demo Access risk 1: shared account) | [Current demo access](#121-current-demo-access) |
-| D-01–D-39 | Decision | D-23 (Decision 23: demo data placement) | [Decision record](#16-decision-record) |
+| D-01–D-40 | Decision | D-23 (Decision 23: demo data placement) | [Decision record](#16-decision-record) |
 | R01–R14 | Review finding from the first independent review | R01 (Review finding 1: SharePoint permissions) | [Review record](#20-review-record) |
 | DM01–DM12 | Demo review finding from the follow-up independent review | DM03 (Demo review finding 3: demo budget) | [Follow-up review](#201-follow-up-review-public-demo-access) |
 | FR01–FR14 | Final review finding from the final independent review | FR05 (Final review finding 5: demo origin trust) | [Final review](#202-final-review) |
@@ -964,6 +964,7 @@ Every decision is PROPOSED until accepted. Acceptance is recorded here with its 
 | D-37 | Recovery point objective 5 minutes, recovery time objective 4 hours, and whether production RDS is Multi-AZ. Decide after the issue 16 restore drill measures point-in-time restore time on a synthetic database. The chosen recovery time objective must fit the D-36 monthly allowance (3 hours 36 minutes), or an exclusion for declared disasters must be recorded | DEFERRED 2026-12-06 |
 | D-38 | External penetration test before the first enterprise tenant | ACCEPTED 2026-12-06 |
 | D-39 | Move the backend from `app/` to one installable package, `src/vora_oiap/`, before the D-29 uv migration and P1 (issue #107). Replaces the section 9 rule that existing paths stay where they are | ACCEPTED 2026-12-16 |
+| D-40 | Run the backend on Python 3.15 and the frontend on Node.js 26, with direct dependencies at their latest stable versions, as the base for 1.0.0 (issue #109; PY-07, PY-08, JS-01). Fall back to Python 3.14 only for a confirmed incompatibility | ACCEPTED 2026-12-22 |
 
 ## 17. Proposed issues and ADRs
 

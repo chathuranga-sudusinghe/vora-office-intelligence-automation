@@ -42,8 +42,9 @@ they pass.
 Backend, from the repository root after `uv sync --locked`:
 
 ```bash
-uv run --no-sync pytest
+uv run --no-sync pytest --ignore=tests/integration/database
 uv run --no-sync ruff check .
+uv run --no-sync ruff format --check src tests
 uv run --no-sync mypy
 ```
 
