@@ -6,25 +6,25 @@ requires-python = ">=3.15,<3.16"
 # Blocks an accidental upload to the Python Package Index.
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
-    "fastapi==0.141.1",
-    "uvicorn[standard]==0.52.1",
-    "pydantic-settings==2.14.2",
-    "python-dotenv==1.2.2",
-    "SQLAlchemy==2.0.51",
-    "alembic==1.18.5",
+    "fastapi==0.168.4",
+    "uvicorn[standard]==0.58.0",
+    "pydantic-settings==2.16.4",
+    "python-dotenv==1.2.4",
+    "SQLAlchemy==2.1.10",
+    "alembic==1.20.1",
     "psycopg[binary]==3.3.10",
-    "pgvector==0.5.0",
+    "pgvector==0.5.1",
     "argon2-cffi==25.1.0",
-    "openai==3.1.0",
+    "openai==3.74.1",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest==9.1.1",
-    "pytest-asyncio==1.4.0",
-    "httpx==0.28.1",
-    "ruff==0.16.1",
-    "mypy==2.3.0",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "httpx==0.29.0",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
 ]
 
 [build-system]
@@ -39,6 +39,7 @@ no-build = true
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 
 [tool.ruff]
