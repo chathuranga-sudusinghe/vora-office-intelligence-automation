@@ -1,4 +1,5 @@
-FROM python:3.12-slim-bookworm
+# The digest fixes the exact image. Update the tag and the digest together.
+FROM python:3.15-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 
 # uv installs the locked runtime dependencies. The digest fixes the exact image;
 # update the tag and the digest together with the uv version in ci.yml.

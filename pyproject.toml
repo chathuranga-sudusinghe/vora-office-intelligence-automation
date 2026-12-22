@@ -2,7 +2,7 @@
 name = "vora-oiap"
 version = "0.1.0"
 description = "Vora Office Intelligence Automation Platform"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.15,<3.16"
 # Blocks an accidental upload to the Python Package Index.
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
@@ -12,7 +12,7 @@ dependencies = [
     "python-dotenv==1.2.2",
     "SQLAlchemy==2.0.51",
     "alembic==1.18.5",
-    "psycopg[binary]==3.3.4",
+    "psycopg[binary]==3.3.10",
     "pgvector==0.5.0",
     "argon2-cffi==25.1.0",
     "openai==3.1.0",
@@ -44,7 +44,7 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
-target-version = "py312"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "N", "UP"]
@@ -53,7 +53,7 @@ select = ["B", "E", "F", "I", "N", "UP"]
 "tests/**/*.py" = ["B008"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.15"
 files = ["src"]
 strict = true
 pretty = true
