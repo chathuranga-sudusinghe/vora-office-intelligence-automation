@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.domain.identity import (
+from vora_oiap.domain.identity import (
     AccountStatus,
     CsrfTokenHash,
     PermissionKey,
@@ -20,13 +20,13 @@ from app.domain.identity import (
     SessionTokenHash,
     UserApprovalDecisionType,
 )
-from app.repositories.postgres.identity import (
+from vora_oiap.repositories.postgres.identity import (
     IdentityConflictError,
     IdentityRecordNotFoundError,
     InvalidIdentityTransitionError,
     PostgresIdentityRepository,
 )
-from app.repositories.postgres.sessions import (
+from vora_oiap.repositories.postgres.sessions import (
     PostgresSessionRepository,
     SessionConflictError,
     SessionRecordNotFoundError,

@@ -3,14 +3,14 @@ from typing import cast
 import pytest
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
-from app.services.dev_identity_bootstrap import (
+from vora_oiap.cli import bootstrap_dev_identity as bootstrap_command
+from vora_oiap.core.config import Settings
+from vora_oiap.services.dev_identity_bootstrap import (
     DevIdentityBootstrapError,
     bootstrap_dev_identity,
     safe_database_target,
     validate_dev_bootstrap_environment,
 )
-from scripts import bootstrap_dev_identity as bootstrap_command
 
 
 def test_bootstrap_refuses_production() -> None:

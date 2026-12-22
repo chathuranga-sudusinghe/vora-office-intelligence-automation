@@ -6,11 +6,11 @@ from uuid import uuid4
 
 import pytest
 
-from app.domain.retrieval import SemanticSearchRecord
-from app.providers.deterministic_llm import DeterministicLLMProvider
-from app.providers.llm import LLMProvider
-from app.repositories.embeddings import EmbeddingRepository
-from app.services.hr_rag import (
+from vora_oiap.domain.retrieval import SemanticSearchRecord
+from vora_oiap.providers.deterministic_llm import DeterministicLLMProvider
+from vora_oiap.providers.llm import LLMProvider
+from vora_oiap.repositories.embeddings import EmbeddingRepository
+from vora_oiap.services.hr_rag import (
     DEFAULT_MAX_CONTEXT_CHARS,
     GROUNDING_SYSTEM_PROMPT,
     INSUFFICIENT_EVIDENCE_ANSWER,
@@ -22,7 +22,7 @@ from app.services.hr_rag import (
     build_hr_rag_context,
     build_hr_rag_user_prompt,
 )
-from app.services.hr_retrieval import HRRetrievalError, HRRetrievalErrorCode
+from vora_oiap.services.hr_retrieval import HRRetrievalError, HRRetrievalErrorCode
 
 TENANT_ID = "tenant-synthetic"
 QUESTION = "How much synthetic leave is granted?"
@@ -113,7 +113,7 @@ def _repository(records: Sequence[SemanticSearchRecord] = ()) -> Mock:
 
 def _results(records: Sequence[SemanticSearchRecord]):  # type: ignore[no-untyped-def]
     """Convert repository records into retrieval results via the real service."""
-    from app.services.hr_retrieval import retrieve_hr_chunks
+    from vora_oiap.services.hr_retrieval import retrieve_hr_chunks
 
     return retrieve_hr_chunks(
         query=QUESTION,

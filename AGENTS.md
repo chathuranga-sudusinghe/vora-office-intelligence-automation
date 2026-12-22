@@ -117,23 +117,25 @@ and [tool guidance][tools] for the affected workflow.
   check the PR description, incoming commit messages, the generated merge
   message and existing closing links; if a closing trigger is found or cannot
   be ruled out, stop and refer it to the Owner. Check the
-  [CD workflow](.github/workflows/orchestrator.yml) before recommending a
-  release action.
-- The backend is under `app/`, migrations under `migrations/`, and the frontend
+  [CI workflow](.github/workflows/ci.yml) before recommending a release
+  action. No workflow deploys; deployment returns under D-35.
+- The backend is under `src/vora_oiap/`, migrations under `migrations/`, and the frontend
   under `frontend/`. See [README.md](README.md) for setup. Python dependencies
-  and tool settings are declared in [pyproject.toml](pyproject.toml). Local
-  setup and CI install them with `python -m pip install -e ".[dev]"`, and the
-  image installs runtime dependencies only. There is no Python dependency
-  lockfile yet; the move to locked uv install profiles (D-29) needs separate
-  scope and approval.
+  and tool settings are declared in [pyproject.toml](pyproject.toml) and locked
+  in `uv.lock` (D-29). Local setup and CI install them with `uv sync --locked`,
+  and the image installs runtime dependencies only, non-editable. `uv sync`,
+  `uv lock`, `uv add` and any `uv run` without `--no-sync` can change the
+  environment or the lock file and are Tier 2. The `uv run --no-sync` check
+  commands below are routine checks.
 - Select checks after inspecting their execution paths. For backend changes,
-  start with targeted `python -m pytest` paths using synthetic fixtures and
-  stubs. The fast CI commands are `python -m pytest --ignore=tests/integration/database`,
-  `ruff check .`, and `mypy app`. Database integration tests that agents run
+  start with targeted `uv run --no-sync pytest` paths using synthetic fixtures
+  and stubs. The fast CI commands are
+  `uv run --no-sync pytest --ignore=tests/integration/database`,
+  `uv run --no-sync ruff check .`, and `uv run --no-sync mypy`. Database integration tests that agents run
   outside CI require a disposable synthetic PostgreSQL/pgvector database and
-  per-run approval. In CI, the [orchestrator](.github/workflows/orchestrator.yml)
-  runs the backend and RAG database tests automatically on relevant PRs to
-  `dev` and `main`, against disposable synthetic pgvector services (D-18 in the
+  per-run approval. In CI, the [CI workflow](.github/workflows/ci.yml) runs
+  the database tests on every PR and push to `dev` and `main`, against a
+  disposable synthetic pgvector service (D-18 in the
   [restructuring plan](docs/implementation/enterprise-restructuring-plan.md)).
   For frontend changes, inspect `frontend/package.json` and run
   relevant `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`

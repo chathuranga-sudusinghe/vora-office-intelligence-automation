@@ -1,4 +1,4 @@
-from app.services.passwords import Argon2idPasswordHasher
+from vora_oiap.services.passwords import Argon2idPasswordHasher
 
 
 def test_argon2id_password_hashing_and_safe_verification() -> None:

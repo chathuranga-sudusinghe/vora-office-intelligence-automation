@@ -4,31 +4,31 @@ Deterministic providers are used throughout, so this suite needs no API key and
 no network. It proves the evaluation harness measures the real pipeline; it
 deliberately does not assert semantic Hit@K numbers, because the deterministic
 embedding provider is hash based and carries no meaning. Semantic quality is
-measured by scripts/hr_rag_evaluation.py against the real models.
+measured by vora_oiap.evaluation.hr_rag_evaluation against the real models.
 """
 
 import pytest
 from sqlalchemy import Engine
 
-from app.core.database import create_session_factory, session_scope
-from app.evaluation.corpus import load_hr_evaluation_corpus
-from app.evaluation.hr_cases import (
+from vora_oiap.core.database import create_session_factory, session_scope
+from vora_oiap.evaluation.corpus import load_hr_evaluation_corpus
+from vora_oiap.evaluation.hr_cases import (
     HR_EVALUATION_CASES,
     HR_EVALUATION_DOCUMENTS,
     LEAVE_DOCUMENT_KEY,
     HREvaluationCase,
 )
-from app.evaluation.metrics import (
+from vora_oiap.evaluation.metrics import (
     RETRIEVAL_CUTOFFS,
     GroundingIssue,
     RetrievalMatch,
     score_retrieval,
 )
-from app.evaluation.runner import evaluate_hr_rag, render_hr_evaluation_report
-from app.providers.deterministic_embeddings import DeterministicEmbeddingProvider
-from app.providers.deterministic_llm import DeterministicLLMProvider
-from app.repositories.postgres.embeddings import PostgresEmbeddingRepository
-from app.services.hr_retrieval import DEFAULT_TOP_K, retrieve_hr_chunks
+from vora_oiap.evaluation.runner import evaluate_hr_rag, render_hr_evaluation_report
+from vora_oiap.providers.deterministic_embeddings import DeterministicEmbeddingProvider
+from vora_oiap.providers.deterministic_llm import DeterministicLLMProvider
+from vora_oiap.repositories.postgres.embeddings import PostgresEmbeddingRepository
+from vora_oiap.services.hr_retrieval import DEFAULT_TOP_K, retrieve_hr_chunks
 
 TENANT_ID = "tenant-evaluation"
 DIMENSION = 64
@@ -228,7 +228,7 @@ def test_the_echo_model_cannot_decline_so_no_evidence_cases_are_flagged(
     ``DeterministicLLMProvider`` always cites the first supplied source, so it
     can never produce the insufficient-evidence reply. Every no-evidence case is
     therefore reported as an unsupported answer here. Whether a real model
-    declines is measured by scripts/hr_rag_evaluation.py.
+    declines is measured by vora_oiap.evaluation.hr_rag_evaluation.
     """
     provider = _provider()
     factory = create_session_factory(migrated_engine)

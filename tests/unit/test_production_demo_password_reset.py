@@ -4,15 +4,15 @@ from typing import cast
 import pytest
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
-from app.services.production_demo_identity import DEMO_TENANT_ID, DEMO_USER_EMAIL
-from app.services.production_demo_password_reset import (
+from vora_oiap.cli import reset_production_demo_password as command
+from vora_oiap.core.config import Settings
+from vora_oiap.services.production_demo_identity import DEMO_TENANT_ID, DEMO_USER_EMAIL
+from vora_oiap.services.production_demo_password_reset import (
     PASSWORD_RESET_CONFIRMATION,
     ProductionDemoPasswordResetError,
     ProductionDemoPasswordResetResult,
     validate_production_demo_password_reset_environment,
 )
-from scripts import reset_production_demo_password as command
 
 
 def _production_settings() -> Settings:

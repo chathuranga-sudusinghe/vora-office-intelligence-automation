@@ -6,20 +6,20 @@ import pytest
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from app.core.database import create_session_factory, session_scope
-from app.models.documents import ChunkModel, EmbeddingModel, EmbeddingSetModel
-from app.providers.deterministic_embeddings import DeterministicEmbeddingProvider
-from app.repositories.postgres.documents import PostgresDocumentRepository
-from app.repositories.postgres.embeddings import PostgresEmbeddingRepository
-from app.schemas.hr_documents import HRDocumentMetadata
-from app.services.hr_chunking import chunk_hr_markdown
-from app.services.hr_embedding import (
+from vora_oiap.core.database import create_session_factory, session_scope
+from vora_oiap.models.documents import ChunkModel, EmbeddingModel, EmbeddingSetModel
+from vora_oiap.providers.deterministic_embeddings import DeterministicEmbeddingProvider
+from vora_oiap.repositories.postgres.documents import PostgresDocumentRepository
+from vora_oiap.repositories.postgres.embeddings import PostgresEmbeddingRepository
+from vora_oiap.schemas.hr_documents import HRDocumentMetadata
+from vora_oiap.services.hr_chunking import chunk_hr_markdown
+from vora_oiap.services.hr_embedding import (
     HREmbeddingError,
     HREmbeddingErrorCode,
     embed_hr_chunks,
     persist_hr_chunk_embeddings,
 )
-from app.services.hr_markdown import render_hr_document_markdown
+from vora_oiap.services.hr_markdown import render_hr_document_markdown
 
 EMBEDDING_DIMENSION = 8
 

@@ -138,8 +138,9 @@ substitute the OIAP distribution `E34DYZI9KL86U2` for the portfolio website targ
 
 ### 2. Repository-derived values (not additional live verification)
 
-Sources: `.github/workflows/_deploy-backend.yml`,
-`.github/workflows/_deploy-frontend.yml`, and the root README deployment diagram.
+Sources: [`_deploy-backend.yml`](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/blob/3a012e00dab9db0aa6c47b030b1a4e147db53e9e/.github/workflows/_deploy-backend.yml),
+[`_deploy-frontend.yml`](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/blob/3a012e00dab9db0aa6c47b030b1a4e147db53e9e/.github/workflows/_deploy-frontend.yml), and the root README
+deployment diagram. These workflows were removed in issue #107; deployment is paused until D-35.
 
 | Component | Repository evidence |
 |---|---|

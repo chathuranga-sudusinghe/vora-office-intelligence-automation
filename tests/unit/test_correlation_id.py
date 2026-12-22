@@ -8,10 +8,10 @@ from uuid import UUID
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
-from app.core.config import Settings
-from app.core.logging import configure_logging
-from app.core.middleware import MAX_CORRELATION_ID_LENGTH, normalize_correlation_id
-from app.main import create_app
+from vora_oiap.core.config import Settings
+from vora_oiap.core.logging import configure_logging
+from vora_oiap.core.middleware import MAX_CORRELATION_ID_LENGTH, normalize_correlation_id
+from vora_oiap.main import create_app
 
 
 async def _get(**kwargs: Any) -> Response:

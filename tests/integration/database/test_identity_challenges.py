@@ -14,10 +14,20 @@ from sqlalchemy import Engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.domain.identity_challenges import OtpChallengePurpose, OtpVerificationStatus, PlaintextOtp
-from app.repositories.postgres.identity import PostgresIdentityRepository
-from app.repositories.postgres.identity_challenges import PostgresIdentityChallengeRepository
-from app.services.identity_challenges import KeyedOtpHasher, OtpChallengePolicy, OtpChallengeService
+from vora_oiap.domain.identity_challenges import (
+    OtpChallengePurpose,
+    OtpVerificationStatus,
+    PlaintextOtp,
+)
+from vora_oiap.repositories.postgres.identity import PostgresIdentityRepository
+from vora_oiap.repositories.postgres.identity_challenges import (
+    PostgresIdentityChallengeRepository,
+)
+from vora_oiap.services.identity_challenges import (
+    KeyedOtpHasher,
+    OtpChallengePolicy,
+    OtpChallengeService,
+)
 
 SYNTHETIC_TENANT_ID = UUID("8a2a1bd7-c66e-5aae-8ef3-616e351ffd75")
 KEY = b"integration-test-otp-key-material-32-bytes"

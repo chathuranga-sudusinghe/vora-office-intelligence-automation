@@ -5,8 +5,8 @@ from typing import Any
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from app.core.config import Settings
-from app.main import create_app
+from vora_oiap.core.config import Settings
+from vora_oiap.main import create_app
 
 
 async def _request(

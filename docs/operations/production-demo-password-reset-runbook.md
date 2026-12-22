@@ -5,7 +5,7 @@ demo identity. The command has not been executed against AWS or production RDS.
 
 ## Preconditions
 
-- Deploy an image containing `scripts/reset_production_demo_password.py`.
+- Deploy an image containing `src/vora_oiap/cli/reset_production_demo_password.py`.
 - Confirm the ECS cluster, backend task family, container, private subnets, security
   groups, task role, and RDS target from approved production configuration.
 - Confirm Alembic revision `0002_identity_rbac_foundation` is applied.
@@ -38,7 +38,7 @@ Run one Fargate task with the backend service's reviewed private networking. Ove
 the command and only these non-secret values:
 
 ```text
-command: python -m scripts.reset_production_demo_password
+command: python -m vora_oiap.cli.reset_production_demo_password
 APP_ENV=production
 OIAP_PRODUCTION_DEMO_PASSWORD_RESET_CONFIRMATION=RESET-OIAP-PRODUCTION-DEMO-PASSWORD
 OIAP_PRODUCTION_DEMO_EXPECTED_DB_HOST=<exact-reviewed-rds-endpoint>

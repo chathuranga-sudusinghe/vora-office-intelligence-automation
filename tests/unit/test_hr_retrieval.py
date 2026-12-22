@@ -6,9 +6,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.domain.retrieval import SemanticSearchRecord
-from app.repositories.embeddings import EmbeddingRepository
-from app.services.hr_retrieval import (
+from vora_oiap.domain.retrieval import SemanticSearchRecord
+from vora_oiap.repositories.embeddings import EmbeddingRepository
+from vora_oiap.services.hr_retrieval import (
     DEFAULT_TOP_K,
     HRRetrievalError,
     HRRetrievalErrorCode,

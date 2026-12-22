@@ -8,18 +8,18 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.providers.deterministic_embeddings import DeterministicEmbeddingProvider
-from app.repositories.embeddings import EmbeddingRepository
-from app.schemas.hr_documents import HRDocumentMetadata
-from app.services.hr_chunking import HRDocumentChunk, chunk_hr_markdown
-from app.services.hr_embedding import (
+from vora_oiap.providers.deterministic_embeddings import DeterministicEmbeddingProvider
+from vora_oiap.repositories.embeddings import EmbeddingRepository
+from vora_oiap.schemas.hr_documents import HRDocumentMetadata
+from vora_oiap.services.hr_chunking import HRDocumentChunk, chunk_hr_markdown
+from vora_oiap.services.hr_embedding import (
     HRChunkEmbedding,
     HREmbeddingError,
     HREmbeddingErrorCode,
     embed_hr_chunks,
     persist_hr_chunk_embeddings,
 )
-from app.services.hr_markdown import render_hr_document_markdown
+from vora_oiap.services.hr_markdown import render_hr_document_markdown
 
 
 class _RecordingProvider:

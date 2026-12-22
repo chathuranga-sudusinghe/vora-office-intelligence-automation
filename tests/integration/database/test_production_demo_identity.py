@@ -4,9 +4,9 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
-from app.services.passwords import Argon2idPasswordHasher
-from app.services.production_demo_identity import (
+from vora_oiap.core.config import Settings
+from vora_oiap.services.passwords import Argon2idPasswordHasher
+from vora_oiap.services.production_demo_identity import (
     DEMO_DEPARTMENT_ID,
     DEMO_TENANT_ID,
     DEMO_USER_EMAIL,

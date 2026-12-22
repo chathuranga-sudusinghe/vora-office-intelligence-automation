@@ -1,6 +1,6 @@
 import base64
 
-from app.services.tokens import (
+from vora_oiap.services.tokens import (
     TOKEN_ENTROPY_BYTES,
     SecureOpaqueTokenIssuer,
     hash_csrf_token,

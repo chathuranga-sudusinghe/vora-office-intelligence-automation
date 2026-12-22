@@ -6,7 +6,7 @@ import hmac
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from app.domain.identity_challenges import (
+from vora_oiap.domain.identity_challenges import (
     OtpChallenge,
     OtpChallengePurpose,
     OtpVerificationResult,
@@ -14,7 +14,7 @@ from app.domain.identity_challenges import (
     PlaintextOtp,
     ProtectedOtpHash,
 )
-from app.services.identity_challenges import (
+from vora_oiap.services.identity_challenges import (
     KeyedOtpHasher,
     OtpChallengePolicy,
     OtpChallengeService,

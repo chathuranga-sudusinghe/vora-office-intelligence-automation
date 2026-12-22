@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pytest
 
-from app.services.invitations import (
+from vora_oiap.services.invitations import (
     BoundedPasswordPolicy,
     InvitationActivationError,
     InvitationActivationPolicy,

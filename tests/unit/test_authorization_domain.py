@@ -2,7 +2,7 @@ from uuid import UUID
 
 import pytest
 
-from app.domain.authorization import (
+from vora_oiap.domain.authorization import (
     AccessContext,
     FirstLoginAction,
     PermissionDecisionReason,
@@ -12,7 +12,7 @@ from app.domain.authorization import (
     is_active_account,
     is_restricted_first_login,
 )
-from app.domain.identity import (
+from vora_oiap.domain.identity import (
     AccountStatus,
     PermissionKey,
     Principal,

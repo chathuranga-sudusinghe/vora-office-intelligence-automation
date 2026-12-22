@@ -78,9 +78,9 @@ flowchart LR
 ```
 
 The application separates HTTP routes, domain and service logic, persistence,
-and provider integrations. See the [API composition](app/api/router.py),
-[services](app/services/), [repositories](app/repositories/), and
-[provider interfaces](app/providers/).
+and provider integrations. See the [API composition](src/vora_oiap/api/router.py),
+[services](src/vora_oiap/services/), [repositories](src/vora_oiap/repositories/), and
+[provider interfaces](src/vora_oiap/providers/).
 
 ### Retrieval and evidence validation
 
@@ -103,15 +103,15 @@ The server filters by tenant, document and embedding-set lifecycle, embedding
 model, and vector dimension. Retrieved text is treated as untrusted evidence.
 The grounding contract validates that cited source IDs were retrieved for the
 request. Citation validation alone cannot establish the truth of every claim in
-an answer. See the [retrieval service](app/services/hr_retrieval.py) and
-[answer service](app/services/hr_rag.py).
+an answer. See the [retrieval service](src/vora_oiap/services/hr_retrieval.py) and
+[answer service](src/vora_oiap/services/hr_rag.py).
 
 `POST /api/v1/hr/ask` accepts a question and a compatibility `tenant_id` field.
 The field must match the authenticated principal. Retrieval uses the
 server-resolved tenant. A successful response includes `answer`, `citations`,
 and `insufficient_evidence`. Insufficient evidence is a normal HTTP 200 result.
 Source details use stable document keys and heading paths. See the
-[route](app/api/routes/hr_rag.py) and [API schema](app/schemas/hr_rag.py).
+[route](src/vora_oiap/api/routes/hr_rag.py) and [API schema](src/vora_oiap/schemas/hr_rag.py).
 
 ### Authentication and authorization
 
@@ -129,8 +129,8 @@ flowchart TD
     Access -->|Yes| Retrieve["Retrieve within the principal's tenant"]
 ```
 
-See the [authentication routes](app/api/routes/auth.py),
-[session and request dependencies](app/api/dependencies.py), and the
+See the [authentication routes](src/vora_oiap/api/routes/auth.py),
+[session and request dependencies](src/vora_oiap/api/dependencies.py), and the
 [authentication Architecture Decision Record (ADR)](docs/decisions/ADR-003-authentication-and-session-management.md).
 
 ## Security and data
@@ -155,7 +155,10 @@ development follows [AGENTS.md](AGENTS.md).
 
 ## AWS deployment and CI/CD
 
-Continuous integration and delivery (CI/CD) are defined in GitHub Actions.
+Continuous integration is defined in GitHub Actions. No workflow deploys: the
+AWS deployment workflows were removed while AWS is unavailable (issue #107), and
+deployment returns under D-35 in the
+[enterprise restructuring plan](docs/implementation/enterprise-restructuring-plan.md).
 Infrastructure ownership and deployment responsibilities are documented in the
 [Terraform guide](infra/terraform/README.md). The following is the historical
 demo topology and the intended routing described by the tracked configuration.
@@ -185,56 +188,50 @@ the private `vora-technologies/vora-platform-infrastructure` repository. OIAP
 consumes those shared resources and manages its own records and application
 resources. Operating the shared platform requires authorized access.
 
-### Quality gate and deployment
+### Continuous integration
 
 ```mermaid
-flowchart TD
-    Event["Pull request to dev or main, main push, or workflow dispatch"] --> Scope["Classify changed paths"]
-    Scope --> Checks["Run selected backend, frontend, and RAG checks"]
-    Checks --> Gate["quality-gate"]
-    Gate --> Eligible{"Gate passed and push or dispatch on main?"}
-    Eligible -->|No| Done["No deployment"]
-    Eligible -->|Yes| Lanes["Select eligible deployment lanes"]
-    Lanes -->|Backend selected| Backend["Build or reuse image and roll out on ECS"]
-    Lanes -->|Frontend selected| Frontend["Sync frontend to S3 and invalidate cache"]
-    Lanes -->|No lane selected| Done
+flowchart LR
+    Event["Pull request or push to dev or main"] --> Python["Python: Ruff, mypy, tests"]
+    Event --> Database["Database: PostgreSQL and pgvector tests"]
+    Event --> Frontend["Front end: lint, types, tests, build"]
+    Event --> Container["Container: build, import, offline migration SQL"]
+    Event --> Scan["Dependency scan: uv.lock and package-lock.json"]
+    Python --> Gate["CI gate"]
+    Database --> Gate
+    Frontend --> Gate
+    Container --> Gate
+    Scan --> Gate
 ```
 
-The [orchestrator](.github/workflows/orchestrator.yml) is the workflow entry
-point. The [scope classifier](.github/scripts/ci_scope.py) maps changed paths to
-checks and deployment lanes. A documentation-only change runs the gate without
-deploying. Lanes are selected independently on relevant `main` pushes or explicit
-`main` workflow dispatch. The deployment jobs request OpenID Connect (OIDC)
-tokens for short-lived AWS access. Backend delivery owns task-definition
-revisions. Terraform owns the stable service configuration. The production
-frontend build uses relative API URLs to preserve same-origin routing.
-
-The lanes serialize their own deployments. Separate runs can finish CI out of
-order, so production promotions should be serialized by the Owner. Live AWS
-validation remains separate from the workflow definitions.
+The [CI workflow](.github/workflows/ci.yml) runs every job on every pull request
+and push to `dev` and `main`. The `CI gate` job passes only when every other job
+passes, and the branch rulesets on `dev` and `main` require it. Each action is
+pinned to a full commit SHA, and the workflow uses no secrets or cloud
+credentials. The container job builds the image without pushing it.
 
 ## Testing and evaluation
 
-Backend CI covers Ruff, mypy, tests, migrations, and a container build.
-Frontend CI covers lint, type checking, Vitest, and a production build.
-Database CI runs on disposable PostgreSQL and pgvector services.
+CI covers Ruff, mypy, tests, migrations, a container build, the frontend
+lint, type checks, Vitest and production build, and a scan of both lock files.
+Database tests run on a disposable PostgreSQL and pgvector service.
 
-The [evaluation harness](app/evaluation/) uses four synthetic documents and
+The [evaluation harness](src/vora_oiap/evaluation/) uses four synthetic documents and
 twelve questions. Retrieval is scored by whether the expected evidence chunk
 appears in the top one, three, or five results. Grounding checks cover valid
 citations and insufficient evidence. Deterministic runs verify the pipeline
 and scoring behavior. No production accuracy, scalability, or live model
 performance measurement is claimed.
 
-From the repository root with the virtual environment active:
+From the repository root:
 
 ```bash
-python -m pytest --ignore=tests/integration/database
-ruff check .
-mypy app
+uv run --no-sync pytest --ignore=tests/integration/database
+uv run --no-sync ruff check .
+uv run --no-sync mypy
 ```
 
-Run `python -m pytest tests/integration/database` only with `TEST_DATABASE_URL`
+Run `uv run --no-sync pytest tests/integration/database` only with `TEST_DATABASE_URL`
 pointing to a separate disposable PostgreSQL and pgvector database. The suite
 runs schema upgrades and downgrades.
 
@@ -251,31 +248,35 @@ npm run build
 
 | Area | Technologies and paths |
 | --- | --- |
-| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, and Psycopg in [`app/`](app/). |
+| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, and Psycopg in [`src/vora_oiap/`](src/vora_oiap/). |
 | Frontend | React, TypeScript, Vite, Vitest, and Testing Library in [`frontend/`](frontend/). CI uses Node.js 24. |
 | Data and AI | PostgreSQL with pgvector, Alembic [migrations](migrations/), and OpenAI APIs behind application provider interfaces. |
 | Infrastructure and delivery | [Terraform](infra/terraform/), [Docker](Dockerfile), and [GitHub Actions](.github/workflows/). |
-| Operational tooling and design | [Scripts](scripts/), [tests](tests/), and [documentation](docs/). |
+| Operational tooling and design | [Commands](src/vora_oiap/cli/), [tests](tests/), and [documentation](docs/). |
 
 ## Local setup
 
-Use Linux or Windows Subsystem for Linux (WSL), Python 3.12, Node.js 24, and a
-local PostgreSQL database with pgvector. Commands start at the repository root
+Use Linux or Windows Subsystem for Linux (WSL), Python 3.12,
+[uv](https://docs.astral.sh/uv/) 0.13, Node.js 24, and a local PostgreSQL
+database with pgvector. Commands start at the repository root
 unless noted.
 
 ### 1. Install backend dependencies
 
 ```bash
-python3.12 -m venv .venv
+uv sync --locked
 source .venv/bin/activate
-python -m pip install -e ".[dev]"
 test -f .env || cp .env.example .env
 ```
+
+`uv sync --locked` creates `.venv` with the runtime and development
+dependencies from `uv.lock` and installs `vora-oiap` in editable mode. The
+activated shell shows `(vora-oiap)`.
 
 Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in the
 local `.env` to match your database. Production credentials are supplied
 through the deployment environment. The full backend configuration contract is
-in [`.env.example`](.env.example) and [settings](app/core/config.py).
+in [`.env.example`](.env.example) and [settings](src/vora_oiap/core/config.py).
 
 ### 2. Initialize a disposable development database
 
@@ -309,7 +310,7 @@ first login.
 ```bash
 read -rsp "Synthetic bootstrap password: " OIAP_DEV_BOOTSTRAP_PASSWORD && echo
 APP_ENV=development OIAP_DEV_BOOTSTRAP_PASSWORD="$OIAP_DEV_BOOTSTRAP_PASSWORD" \
-  python -m scripts.bootstrap_dev_identity
+  python -m vora_oiap.cli.bootstrap_dev_identity
 unset OIAP_DEV_BOOTSTRAP_PASSWORD
 ```
 
@@ -322,7 +323,7 @@ synthetic demo data. Normal HR answer requests also call the configured OpenAI
 providers.
 
 ```bash
-python -m app.seed_synthetic_hr
+python -m vora_oiap.cli.seed_synthetic_hr
 ```
 
 ### 4. Run the application
@@ -330,8 +331,11 @@ python -m app.seed_synthetic_hr
 From the repository root with the virtual environment active:
 
 ```bash
-python -m uvicorn app.main:app --reload
+python -m uvicorn vora_oiap.main:app --reload
 ```
+
+`python -m vora_oiap` starts the server on `127.0.0.1:8000` with fixed settings. It does not
+read `UVICORN_*` environment variables; use the `uvicorn` command above for other options.
 
 In a second terminal, from the repository root:
 

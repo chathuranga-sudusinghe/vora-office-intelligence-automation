@@ -15,33 +15,33 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy.exc import OperationalError
 
-from app.api.dependencies import (
+from vora_oiap.api.dependencies import (
     get_current_session,
     get_embedding_provider,
     get_embedding_repository,
     get_llm_provider,
 )
-from app.api.routes.hr_rag import (
+from vora_oiap.api.routes.hr_rag import (
     ANSWER_SERVICE_MESSAGE,
     CONFIGURATION_MESSAGE,
     EVIDENCE_STORE_MESSAGE,
 )
-from app.core.config import Settings
-from app.domain.identity import (
+from vora_oiap.core.config import Settings
+from vora_oiap.domain.identity import (
     AccountStatus,
     PermissionKey,
     Principal,
     RoleKey,
     UserIdentity,
 )
-from app.domain.retrieval import SemanticSearchRecord
-from app.main import create_app
-from app.providers.openai_embeddings import (
+from vora_oiap.domain.retrieval import SemanticSearchRecord
+from vora_oiap.main import create_app
+from vora_oiap.providers.openai_embeddings import (
     OpenAIEmbeddingError,
     OpenAIEmbeddingErrorCode,
 )
-from app.repositories.embeddings import EmbeddingRepository
-from app.schemas.hr_rag import MAX_QUESTION_LENGTH
+from vora_oiap.repositories.embeddings import EmbeddingRepository
+from vora_oiap.schemas.hr_rag import MAX_QUESTION_LENGTH
 
 ASK_PATH = "/api/v1/hr/ask"
 TENANT_ID = "tenant-synthetic"

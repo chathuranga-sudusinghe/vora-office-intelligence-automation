@@ -5,8 +5,8 @@ from unittest.mock import Mock
 
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_authentication_service
-from app.core.config import Settings
+from vora_oiap.api.dependencies import get_authentication_service
+from vora_oiap.core.config import Settings
 
 
 def test_authentication_repositories_share_the_request_transaction() -> None:

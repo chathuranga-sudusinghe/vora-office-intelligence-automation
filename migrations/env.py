@@ -7,8 +7,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from app.core.config import get_settings
-from app.models import Base
+from vora_oiap.core.config import get_settings
+from vora_oiap.models import Base
 
 config = context.config
 

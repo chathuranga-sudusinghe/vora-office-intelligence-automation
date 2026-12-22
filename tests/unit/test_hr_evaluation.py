@@ -9,14 +9,14 @@ from uuid import uuid4
 
 import pytest
 
-from app.domain.retrieval import SemanticSearchRecord
-from app.evaluation.hr_cases import (
+from vora_oiap.domain.retrieval import SemanticSearchRecord
+from vora_oiap.evaluation.hr_cases import (
     HR_EVALUATION_CASES,
     HR_EVALUATION_DOCUMENTS,
     LEAVE_DOCUMENT_KEY,
     HREvaluationCase,
 )
-from app.evaluation.metrics import (
+from vora_oiap.evaluation.metrics import (
     RETRIEVAL_CUTOFFS,
     GroundingIssue,
     RetrievalMatch,
@@ -26,13 +26,13 @@ from app.evaluation.metrics import (
     summarize_grounding,
     summarize_retrieval,
 )
-from app.evaluation.runner import evaluate_hr_rag, render_hr_evaluation_report
-from app.providers.deterministic_llm import DeterministicLLMProvider
-from app.repositories.embeddings import EmbeddingRepository
-from app.services.hr_chunking import chunk_hr_markdown
-from app.services.hr_markdown import render_hr_document_markdown
-from app.services.hr_rag import HRGroundedAnswer, HRSourceCitation
-from app.services.hr_retrieval import HRSemanticRetrievalResult
+from vora_oiap.evaluation.runner import evaluate_hr_rag, render_hr_evaluation_report
+from vora_oiap.providers.deterministic_llm import DeterministicLLMProvider
+from vora_oiap.repositories.embeddings import EmbeddingRepository
+from vora_oiap.services.hr_chunking import chunk_hr_markdown
+from vora_oiap.services.hr_markdown import render_hr_document_markdown
+from vora_oiap.services.hr_rag import HRGroundedAnswer, HRSourceCitation
+from vora_oiap.services.hr_retrieval import HRSemanticRetrievalResult
 
 TENANT_ID = "tenant-evaluation"
 

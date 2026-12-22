@@ -153,8 +153,9 @@ references for this adoption are IN-01 and IN-04 to IN-06 (framework) and GH-02 
 ### Target host controls
 
 After issue #97 merges, the Owner applies a ruleset to `dev` and `main`: pull request required,
-one approval with code-owner review, conversations resolved, the orchestrator quality gate as a
-required check, no force pushes or deletion, and squash merges for `dev` and merge commits for
+one approval with code-owner review, conversations resolved, the `CI gate` check from `ci.yml` as a
+required check (it replaced the orchestrator quality gate in issue #107; the live ruleset requires
+it, see GH-07), no force pushes or deletion, and squash merges for `dev` and merge commits for
 `main`. The bypass list holds the Repository admin role set to "For pull requests only", so every
 change still goes through a pull request and each bypass is recorded in the pull request and the
 audit log (GH-04). Rulesets on private repositories need GitHub Pro or higher (GH-03).

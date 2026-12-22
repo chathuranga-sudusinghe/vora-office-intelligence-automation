@@ -11,7 +11,7 @@ The OIAP FastAPI backend must be running and reachable. From the repository
 root:
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+uvicorn vora_oiap.main:app --reload --port 8000
 ```
 
 ## Running

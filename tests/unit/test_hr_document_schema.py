@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.hr_documents import HRDocumentMetadata
+from vora_oiap.schemas.hr_documents import HRDocumentMetadata
 
 
 def _valid_payload() -> dict[str, Any]:
