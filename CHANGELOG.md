@@ -56,6 +56,11 @@ by the last merge in each group. Those milestones are not releases and have no v
 - One CI workflow, `ci.yml`, replaces the orchestrator and its five reusable workflows. It pins
   every action to a full commit SHA, scans both lock files, builds the image without pushing it,
   and ends in the `CI gate` check that the branch rulesets require (issue [#107]).
+- The backend runs on Python 3.15 and the frontend on Node.js 26 (D-40). All direct dependencies
+  were at their latest stable versions on 2026-12-22, including SQLAlchemy 2.1, Vitest 5 and
+  TypeScript 7, with no API or schema change ([#110], issue [#109]).
+- Python code in `src` and `tests` is formatted with Ruff, and CI checks the formatting
+  ([#110], issue [#109]).
 
 ### Removed
 
@@ -68,6 +73,8 @@ by the last merge in each group. Those milestones are not releases and have no v
 
 - Links to the deleted `AI_USAGE.md` removed; `AGENTS.md` workflow links now point to
   `orchestrator.yml` ([#91], issue [#90]).
+- A log call with `exc_info=False` no longer raises an error in the JSON log formatter
+  ([#110], issue [#109]).
 
 ## Development history before 1.0.0
 
@@ -219,3 +226,5 @@ Released in [#81].
 [#102]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/102
 [#103]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/103
 [#107]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/107
+[#109]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/109
+[#110]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/110

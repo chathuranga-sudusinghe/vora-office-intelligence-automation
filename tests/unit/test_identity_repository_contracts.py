@@ -88,9 +88,7 @@ def test_session_repository_boundary_uses_hash_value_objects() -> None:
     assert rotate_hints["csrf_token_hash"] is CsrfTokenHash
     assert "raw_token" not in signature(SessionRepository.rotate_csrf_token).parameters
     assert "raw_token" not in signature(SessionRepository.create_session).parameters
-    assert "raw_token" not in signature(
-        SessionRepository.get_session_by_token_hash
-    ).parameters
+    assert "raw_token" not in signature(SessionRepository.get_session_by_token_hash).parameters
 
 
 def test_session_mutations_are_tenant_scoped() -> None:
@@ -101,13 +99,7 @@ def test_session_mutations_are_tenant_scoped() -> None:
         "revoke_session",
         "revoke_all_user_sessions",
     ):
-        assert "tenant_id" in signature(
-            getattr(SessionRepository, method_name)
-        ).parameters
+        assert "tenant_id" in signature(getattr(SessionRepository, method_name)).parameters
 
-    assert "tenant_id" not in signature(
-        SessionRepository.get_session_by_token_hash
-    ).parameters
-    assert "expired_before" in signature(
-        SessionRepository.delete_expired_sessions
-    ).parameters
+    assert "tenant_id" not in signature(SessionRepository.get_session_by_token_hash).parameters
+    assert "expired_before" in signature(SessionRepository.delete_expired_sessions).parameters

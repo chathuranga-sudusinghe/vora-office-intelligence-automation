@@ -69,9 +69,7 @@ def test_principal_exposes_identity_and_explicit_authorization_state() -> None:
     principal = Principal(
         identity=make_identity(),
         role_keys=frozenset({RoleKey.EMPLOYEE}),
-        permission_keys=frozenset(
-            {PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE}
-        ),
+        permission_keys=frozenset({PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE}),
         must_change_password=False,
     )
 

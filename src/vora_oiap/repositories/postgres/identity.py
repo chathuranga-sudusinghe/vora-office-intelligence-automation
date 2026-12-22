@@ -100,10 +100,14 @@ class PostgresIdentityRepository:
         tenant_id: UUID,
         user_id: UUID,
     ) -> UserIdentity | None:
-        row = self._session.execute(
-            text(f"{_USER_SELECT} WHERE u.tenant_id = :tenant_id AND u.id = :user_id"),
-            {"tenant_id": tenant_id, "user_id": user_id},
-        ).mappings().one_or_none()
+        row = (
+            self._session.execute(
+                text(f"{_USER_SELECT} WHERE u.tenant_id = :tenant_id AND u.id = :user_id"),
+                {"tenant_id": tenant_id, "user_id": user_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
         return None if row is None else self._to_user_identity(row)
 
     def get_user_by_normalized_email(
@@ -112,14 +116,18 @@ class PostgresIdentityRepository:
         tenant_id: UUID,
         normalized_email: str,
     ) -> UserIdentity | None:
-        row = self._session.execute(
-            text(
-                f"{_USER_SELECT} "
-                "WHERE u.tenant_id = :tenant_id "
-                "AND u.normalized_email = :normalized_email"
-            ),
-            {"tenant_id": tenant_id, "normalized_email": normalized_email},
-        ).mappings().one_or_none()
+        row = (
+            self._session.execute(
+                text(
+                    f"{_USER_SELECT} "
+                    "WHERE u.tenant_id = :tenant_id "
+                    "AND u.normalized_email = :normalized_email"
+                ),
+                {"tenant_id": tenant_id, "normalized_email": normalized_email},
+            )
+            .mappings()
+            .one_or_none()
+        )
         return None if row is None else self._to_user_identity(row)
 
     def get_user_with_roles_permissions(
@@ -128,9 +136,10 @@ class PostgresIdentityRepository:
         tenant_id: UUID,
         user_id: UUID,
     ) -> Principal | None:
-        row = self._session.execute(
-            text(
-                """
+        row = (
+            self._session.execute(
+                text(
+                    """
                 SELECT
                     u.id,
                     u.tenant_id,
@@ -147,15 +156,19 @@ class PostgresIdentityRepository:
                     ON uc.tenant_id = u.tenant_id AND uc.user_id = u.id
                 WHERE u.tenant_id = :tenant_id AND u.id = :user_id
                 """
-            ),
-            {"tenant_id": tenant_id, "user_id": user_id},
-        ).mappings().one_or_none()
+                ),
+                {"tenant_id": tenant_id, "user_id": user_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             return None
 
-        role_rows = self._session.execute(
-            text(
-                """
+        role_rows = (
+            self._session.execute(
+                text(
+                    """
                 SELECT r.role_key
                 FROM user_role_assignments AS ura
                 JOIN roles AS r ON r.id = ura.role_id
@@ -164,12 +177,16 @@ class PostgresIdentityRepository:
                   AND ura.revoked_at IS NULL
                 ORDER BY r.role_key
                 """
-            ),
-            {"tenant_id": tenant_id, "user_id": user_id},
-        ).scalars().all()
-        permission_rows = self._session.execute(
-            text(
-                """
+                ),
+                {"tenant_id": tenant_id, "user_id": user_id},
+            )
+            .scalars()
+            .all()
+        )
+        permission_rows = (
+            self._session.execute(
+                text(
+                    """
                 SELECT DISTINCT p.permission_key
                 FROM user_role_assignments AS ura
                 JOIN role_permissions AS rp ON rp.role_id = ura.role_id
@@ -179,16 +196,17 @@ class PostgresIdentityRepository:
                   AND ura.revoked_at IS NULL
                 ORDER BY p.permission_key
                 """
-            ),
-            {"tenant_id": tenant_id, "user_id": user_id},
-        ).scalars().all()
+                ),
+                {"tenant_id": tenant_id, "user_id": user_id},
+            )
+            .scalars()
+            .all()
+        )
 
         return Principal(
             identity=self._to_user_identity(row),
             role_keys=frozenset(RoleKey(cast(str, value)) for value in role_rows),
-            permission_keys=frozenset(
-                PermissionKey(cast(str, value)) for value in permission_rows
-            ),
+            permission_keys=frozenset(PermissionKey(cast(str, value)) for value in permission_rows),
             must_change_password=bool(row["must_change_password"]),
         )
 
@@ -309,13 +327,14 @@ class PostgresIdentityRepository:
         tenant_id: UUID,
         user_id: UUID,
     ) -> LocalCredentialRecord | None:
-        row = self._session.execute(
-            text(
-                f"{_CREDENTIAL_SELECT} "
-                "WHERE tenant_id = :tenant_id AND user_id = :user_id"
-            ),
-            {"tenant_id": tenant_id, "user_id": user_id},
-        ).mappings().one_or_none()
+        row = (
+            self._session.execute(
+                text(f"{_CREDENTIAL_SELECT} WHERE tenant_id = :tenant_id AND user_id = :user_id"),
+                {"tenant_id": tenant_id, "user_id": user_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
         return None if row is None else self._to_credential_record(row)
 
     def create_or_update_local_credential(
@@ -396,9 +415,10 @@ class PostgresIdentityRepository:
     ) -> LocalCredentialRecord:
         if lockout_threshold < 1:
             raise ValueError("lockout_threshold must be at least 1")
-        row = self._session.execute(
-            text(
-                """
+        row = (
+            self._session.execute(
+                text(
+                    """
                 UPDATE user_credentials
                 SET failed_login_count = failed_login_count + 1,
                     locked_until = CASE
@@ -423,14 +443,17 @@ class PostgresIdentityRepository:
                     created_at,
                     updated_at
                 """
-            ),
-            {
-                "tenant_id": tenant_id,
-                "user_id": user_id,
-                "lockout_threshold": lockout_threshold,
-                "lockout_until": lockout_until,
-            },
-        ).mappings().one_or_none()
+                ),
+                {
+                    "tenant_id": tenant_id,
+                    "user_id": user_id,
+                    "lockout_threshold": lockout_threshold,
+                    "lockout_until": lockout_until,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             raise IdentityRecordNotFoundError("Credential record is unavailable")
         return self._to_credential_record(row)
@@ -477,20 +500,22 @@ class PostgresIdentityRepository:
         if len(set(role_keys)) != len(role_keys):
             raise IdentityConflictError("Approved roles must be unique")
         if decision is UserApprovalDecisionType.REJECTED and role_keys:
-            raise InvalidIdentityTransitionError(
-                "Rejected users cannot receive role assignments"
-            )
+            raise InvalidIdentityTransitionError("Rejected users cannot receive role assignments")
 
         try:
             with self._session.begin_nested():
-                target_row = self._session.execute(
-                    text(
-                        f"{_USER_SELECT} "
-                        "WHERE u.tenant_id = :tenant_id AND u.id = :user_id "
-                        "FOR UPDATE OF u"
-                    ),
-                    {"tenant_id": tenant_id, "user_id": target_user_id},
-                ).mappings().one_or_none()
+                target_row = (
+                    self._session.execute(
+                        text(
+                            f"{_USER_SELECT} "
+                            "WHERE u.tenant_id = :tenant_id AND u.id = :user_id "
+                            "FOR UPDATE OF u"
+                        ),
+                        {"tenant_id": tenant_id, "user_id": target_user_id},
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
                 if target_row is None:
                     raise IdentityRecordNotFoundError("Identity record is unavailable")
                 if target_row["status"] != AccountStatus.PENDING.value:
@@ -515,9 +540,10 @@ class PostgresIdentityRepository:
                         "User has already received a terminal decision"
                     )
 
-                decision_row = self._session.execute(
-                    text(
-                        """
+                decision_row = (
+                    self._session.execute(
+                        text(
+                            """
                         INSERT INTO user_approval_decisions (
                             id,
                             tenant_id,
@@ -540,18 +566,21 @@ class PostgresIdentityRepository:
                         )
                         RETURNING *
                         """
-                    ),
-                    {
-                        "id": uuid4(),
-                        "tenant_id": tenant_id,
-                        "target_user_id": target_user_id,
-                        "requester_user_id": requester_user_id,
-                        "approver_user_id": approver_user_id,
-                        "decision": decision.value,
-                        "reason": reason,
-                        "correlation_id": correlation_id,
-                    },
-                ).mappings().one()
+                        ),
+                        {
+                            "id": uuid4(),
+                            "tenant_id": tenant_id,
+                            "target_user_id": target_user_id,
+                            "requester_user_id": requester_user_id,
+                            "approver_user_id": approver_user_id,
+                            "decision": decision.value,
+                            "reason": reason,
+                            "correlation_id": correlation_id,
+                        },
+                    )
+                    .mappings()
+                    .one()
+                )
 
                 new_status = (
                     AccountStatus.PENDING
@@ -632,21 +661,25 @@ class PostgresIdentityRepository:
         reason: str | None,
         correlation_id: str,
     ) -> RoleAssignment:
-        row = self._session.execute(
-            text(
-                f"{_ASSIGNMENT_SELECT} "
-                "WHERE ura.tenant_id = :tenant_id "
-                "AND ura.user_id = :user_id "
-                "AND r.role_key = :role_key "
-                "AND ura.revoked_at IS NULL "
-                "FOR UPDATE OF ura"
-            ),
-            {
-                "tenant_id": tenant_id,
-                "user_id": user_id,
-                "role_key": role_key.value,
-            },
-        ).mappings().one_or_none()
+        row = (
+            self._session.execute(
+                text(
+                    f"{_ASSIGNMENT_SELECT} "
+                    "WHERE ura.tenant_id = :tenant_id "
+                    "AND ura.user_id = :user_id "
+                    "AND r.role_key = :role_key "
+                    "AND ura.revoked_at IS NULL "
+                    "FOR UPDATE OF ura"
+                ),
+                {
+                    "tenant_id": tenant_id,
+                    "user_id": user_id,
+                    "role_key": role_key.value,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             raise IdentityRecordNotFoundError("Active role assignment is unavailable")
 
@@ -685,16 +718,20 @@ class PostgresIdentityRepository:
         tenant_id: UUID,
         user_id: UUID,
     ) -> tuple[RoleAssignment, ...]:
-        rows = self._session.execute(
-            text(
-                f"{_ASSIGNMENT_SELECT} "
-                "WHERE ura.tenant_id = :tenant_id "
-                "AND ura.user_id = :user_id "
-                "AND ura.revoked_at IS NULL "
-                "ORDER BY ura.assigned_at, ura.id"
-            ),
-            {"tenant_id": tenant_id, "user_id": user_id},
-        ).mappings().all()
+        rows = (
+            self._session.execute(
+                text(
+                    f"{_ASSIGNMENT_SELECT} "
+                    "WHERE ura.tenant_id = :tenant_id "
+                    "AND ura.user_id = :user_id "
+                    "AND ura.revoked_at IS NULL "
+                    "ORDER BY ura.assigned_at, ura.id"
+                ),
+                {"tenant_id": tenant_id, "user_id": user_id},
+            )
+            .mappings()
+            .all()
+        )
         return tuple(self._to_role_assignment(row) for row in rows)
 
     def _insert_role_assignment(
@@ -776,13 +813,17 @@ class PostgresIdentityRepository:
         tenant_id: UUID,
         assignment_id: UUID,
     ) -> RoleAssignment:
-        row = self._session.execute(
-            text(
-                f"{_ASSIGNMENT_SELECT} "
-                "WHERE ura.tenant_id = :tenant_id AND ura.id = :assignment_id"
-            ),
-            {"tenant_id": tenant_id, "assignment_id": assignment_id},
-        ).mappings().one_or_none()
+        row = (
+            self._session.execute(
+                text(
+                    f"{_ASSIGNMENT_SELECT} "
+                    "WHERE ura.tenant_id = :tenant_id AND ura.id = :assignment_id"
+                ),
+                {"tenant_id": tenant_id, "assignment_id": assignment_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             raise IdentityRecordNotFoundError("Role assignment is unavailable")
         return self._to_role_assignment(row)
@@ -829,17 +870,13 @@ class PostgresIdentityRepository:
             role_key=RoleKey(cast(str, row["role_key"])),
             assigned_by_user_id=cast(UUID | None, row["assigned_by_user_id"]),
             assigned_by_actor_ref=cast(str, row["assigned_by_actor_ref"]),
-            assignment_correlation_id=cast(
-                str, row["assignment_correlation_id"]
-            ),
+            assignment_correlation_id=cast(str, row["assignment_correlation_id"]),
             assigned_at=cast(datetime, row["assigned_at"]),
             revoked_at=cast(datetime | None, row["revoked_at"]),
             revoked_by_user_id=cast(UUID | None, row["revoked_by_user_id"]),
             revoked_by_actor_ref=cast(str | None, row["revoked_by_actor_ref"]),
             revocation_reason=cast(str | None, row["revocation_reason"]),
-            revocation_correlation_id=cast(
-                str | None, row["revocation_correlation_id"]
-            ),
+            revocation_correlation_id=cast(str | None, row["revocation_correlation_id"]),
         )
 
     @staticmethod

@@ -48,7 +48,7 @@ class Argon2idPasswordHasher:
     ) -> PasswordVerification:
         try:
             self._hasher.verify(password_hash, plaintext_password)
-        except (InvalidHashError, VerificationError):
+        except InvalidHashError, VerificationError:
             return PasswordVerification(is_valid=False)
         return PasswordVerification(
             is_valid=True,

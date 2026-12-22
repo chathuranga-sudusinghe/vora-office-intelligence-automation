@@ -34,9 +34,7 @@ def test_bootstrap_creates_hashed_first_login_identity_idempotently(
         )
 
         tenant = session.execute(
-            text(
-                "SELECT tenant_key FROM tenants WHERE id = :id"
-            ),
+            text("SELECT tenant_key FROM tenants WHERE id = :id"),
             {"id": SYNTHETIC_TENANT_ID},
         ).scalar_one()
         department = session.execute(
@@ -114,9 +112,13 @@ def test_bootstrap_creates_hashed_first_login_identity_idempotently(
         assert credential.password_hash.startswith("$argon2id$")
         assert first_password not in credential.password_hash
         assert second_password not in credential.password_hash
-        assert Argon2idPasswordHasher().verify_password(
-            password_hash=credential.password_hash,
-            plaintext_password=second_password,
-        ).is_valid
+        assert (
+            Argon2idPasswordHasher()
+            .verify_password(
+                password_hash=credential.password_hash,
+                plaintext_password=second_password,
+            )
+            .is_valid
+        )
         assert active_employee_assignments == 1
         assert identity_counts == (1, 1, 1)

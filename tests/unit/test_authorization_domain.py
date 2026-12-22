@@ -127,9 +127,7 @@ def test_normal_session_does_not_use_restricted_first_login_allowlist() -> None:
 
 
 def test_system_admin_role_does_not_imply_hr_knowledge_permission() -> None:
-    context = AccessContext.from_principal(
-        make_principal(roles=frozenset({RoleKey.SYSTEM_ADMIN}))
-    )
+    context = AccessContext.from_principal(make_principal(roles=frozenset({RoleKey.SYSTEM_ADMIN})))
 
     assert RoleKey.SYSTEM_ADMIN in context.role_keys
     assert not has_permission(context, PermissionKey.HR_CHAT_USE)

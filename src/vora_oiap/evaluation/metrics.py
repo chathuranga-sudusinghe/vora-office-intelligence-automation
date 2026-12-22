@@ -168,15 +168,9 @@ def score_retrieval(
     not a semantic judgement about the chunk.
     """
     if case.expected_document_key is None:
-        raise ValueError(
-            f"{case.case_id}: retrieval scoring needs an expected document key."
-        )
+        raise ValueError(f"{case.case_id}: retrieval scoring needs an expected document key.")
 
-    needle = (
-        case.expected_evidence.casefold()
-        if case.expected_evidence is not None
-        else None
-    )
+    needle = case.expected_evidence.casefold() if case.expected_evidence is not None else None
     first_document_rank: int | None = None
     first_evidence_rank: int | None = None
     for rank, result in enumerate(results, start=1):
@@ -267,11 +261,7 @@ def summarize_grounding(outcomes: Sequence[GroundingOutcome]) -> GroundingSummar
     """Aggregate grounding issues into the reported check results."""
 
     def _count(*issues: GroundingIssue) -> int:
-        return sum(
-            1
-            for outcome in outcomes
-            if any(issue in outcome.issues for issue in issues)
-        )
+        return sum(1 for outcome in outcomes if any(issue in outcome.issues for issue in issues))
 
     return GroundingSummary(
         evaluated_cases=len(outcomes),
@@ -281,7 +271,5 @@ def summarize_grounding(outcomes: Sequence[GroundingOutcome]) -> GroundingSummar
         ),
         invalid_citation_references=_count(GroundingIssue.INVALID_CITATION_REFERENCE),
         insufficient_context_failures=_count(GroundingIssue.UNSUPPORTED_ANSWER),
-        unexpected_insufficient_evidence=_count(
-            GroundingIssue.UNEXPECTED_INSUFFICIENT_EVIDENCE
-        ),
+        unexpected_insufficient_evidence=_count(GroundingIssue.UNEXPECTED_INSUFFICIENT_EVIDENCE),
     )

@@ -552,9 +552,7 @@ def test_principal_resolution_uses_current_roles_permissions_and_throttles_last_
     )
 
     assert before_threshold.principal.role_keys == frozenset({RoleKey.SYSTEM_ADMIN})
-    assert before_threshold.principal.permission_keys == frozenset(
-        {PermissionKey.ROLE_ASSIGN}
-    )
+    assert before_threshold.principal.permission_keys == frozenset({PermissionKey.ROLE_ASSIGN})
     assert PermissionKey.HR_CHAT_USE not in before_threshold.principal.permission_keys
     assert sessions.last_seen_updates == 1
     assert after_threshold.session.last_seen_at == NOW + timedelta(minutes=5)
@@ -669,10 +667,13 @@ def test_password_change_rotates_authorization_and_session_state() -> None:
             raw_session_token=old_login.session_token,
             now=NOW + timedelta(minutes=2),
         )
-    assert service.resolve_current_principal(
-        raw_session_token=changed.session_token,
-        now=NOW + timedelta(minutes=2),
-    ).principal.authorization_version == 2
+    assert (
+        service.resolve_current_principal(
+            raw_session_token=changed.session_token,
+            now=NOW + timedelta(minutes=2),
+        ).principal.authorization_version
+        == 2
+    )
 
 
 def test_wrong_current_password_returns_generic_failure_and_increments_counter() -> None:
@@ -706,9 +707,7 @@ def test_logout_is_idempotent_and_unknown_tokens_are_indistinguishable() -> None
     assert service.logout(raw_session_token=login.session_token, now=NOW) is None
     assert service.logout(raw_session_token=login.session_token, now=NOW) is None
     assert service.logout(raw_session_token="unknown-token", now=NOW) is None
-    stored = sessions.get_session_by_token_hash(
-        token_hash=hash_session_token(login.session_token)
-    )
+    stored = sessions.get_session_by_token_hash(token_hash=hash_session_token(login.session_token))
     assert stored is not None
     assert stored.is_revoked
 

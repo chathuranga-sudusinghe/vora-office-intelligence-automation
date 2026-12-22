@@ -75,9 +75,7 @@ def get_authentication_components() -> AuthenticationComponents:
     return AuthenticationComponents(
         password_hasher=password_hasher,
         token_issuer=SecureOpaqueTokenIssuer(),
-        dummy_password_hash=password_hasher.hash_password(
-            "oiap-noncredential-timing-input"
-        ),
+        dummy_password_hash=password_hasher.hash_password("oiap-noncredential-timing-input"),
     )
 
 
@@ -203,7 +201,6 @@ def require_csrf(
             detail=CSRF_FAILURE_MESSAGE,
         )
 
-
     require_trusted_origin(request=request, settings=settings)
 
 
@@ -246,16 +243,12 @@ def get_embedding_provider(request: Request) -> EmbeddingProvider:
     credential; only requests that need a provider fail. The built provider is
     cached on application state because each one owns an HTTP client.
     """
-    cached: EmbeddingProvider | None = getattr(
-        request.app.state, "embedding_provider", None
-    )
+    cached: EmbeddingProvider | None = getattr(request.app.state, "embedding_provider", None)
     if cached is not None:
         return cached
 
     try:
-        provider = openai_embedding_provider_from_settings(
-            get_request_settings(request)
-        )
+        provider = openai_embedding_provider_from_settings(get_request_settings(request))
     except OpenAIEmbeddingError as error:
         logger.error(
             "Embedding provider unavailable",

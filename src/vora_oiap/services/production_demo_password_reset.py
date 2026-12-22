@@ -43,9 +43,7 @@ _REQUIRED_TABLES = frozenset(
         "auth_sessions",
     }
 )
-_EXPECTED_PERMISSIONS = frozenset(
-    {PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE}
-)
+_EXPECTED_PERMISSIONS = frozenset({PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE})
 
 
 class ProductionDemoPasswordResetError(RuntimeError):
@@ -78,13 +76,9 @@ def validate_production_demo_password_reset_environment(
             "APP_ENV must be explicitly set to production or test"
         )
     if settings.app_env != normalized_env:
-        raise ProductionDemoPasswordResetError(
-            "APP_ENV does not match application settings"
-        )
+        raise ProductionDemoPasswordResetError("APP_ENV does not match application settings")
     if confirmation != PASSWORD_RESET_CONFIRMATION:
-        raise ProductionDemoPasswordResetError(
-            "explicit password-reset confirmation is missing"
-        )
+        raise ProductionDemoPasswordResetError("explicit password-reset confirmation is missing")
     if not expected_db_host or not expected_db_name:
         raise ProductionDemoPasswordResetError(
             "expected database host and name must both be provided"
@@ -180,13 +174,14 @@ def reset_production_demo_password(
             "demo user is missing or does not match the required identity"
         )
 
-    if validation.credential_count(
-        tenant_id=DEMO_TENANT_ID,
-        user_id=DEMO_USER_ID,
-    ) != 1:
-        raise ProductionDemoPasswordResetError(
-            "demo credential state is missing or unexpected"
+    if (
+        validation.credential_count(
+            tenant_id=DEMO_TENANT_ID,
+            user_id=DEMO_USER_ID,
         )
+        != 1
+    ):
+        raise ProductionDemoPasswordResetError("demo credential state is missing or unexpected")
     credential = identities.get_local_credential(
         tenant_id=DEMO_TENANT_ID,
         user_id=DEMO_USER_ID,

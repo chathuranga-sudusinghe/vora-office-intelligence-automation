@@ -119,26 +119,41 @@ def test_tenant_scoped_user_creation_and_lookup(
     email = f"tenant-user-{uuid4()}@example.test"
     user_id = _create_user(repository, email=email)
 
-    assert repository.get_user_by_id(
-        tenant_id=SYNTHETIC_TENANT_ID,
-        user_id=user_id,
-    ) is not None
-    assert repository.get_user_by_id(
-        tenant_id=other_tenant_id,
-        user_id=user_id,
-    ) is None
-    assert repository.get_user_by_normalized_email(
-        tenant_id=SYNTHETIC_TENANT_ID,
-        normalized_email=email,
-    ) is not None
-    assert repository.get_user_by_normalized_email(
-        tenant_id=other_tenant_id,
-        normalized_email=email,
-    ) is None
-    assert repository.get_local_credential(
-        tenant_id=SYNTHETIC_TENANT_ID,
-        user_id=user_id,
-    ) is None
+    assert (
+        repository.get_user_by_id(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            user_id=user_id,
+        )
+        is not None
+    )
+    assert (
+        repository.get_user_by_id(
+            tenant_id=other_tenant_id,
+            user_id=user_id,
+        )
+        is None
+    )
+    assert (
+        repository.get_user_by_normalized_email(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            normalized_email=email,
+        )
+        is not None
+    )
+    assert (
+        repository.get_user_by_normalized_email(
+            tenant_id=other_tenant_id,
+            normalized_email=email,
+        )
+        is None
+    )
+    assert (
+        repository.get_local_credential(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            user_id=user_id,
+        )
+        is None
+    )
 
     with pytest.raises(IdentityRecordNotFoundError):
         repository.update_account_status(
@@ -254,9 +269,7 @@ def test_concurrent_failed_logins_lock_on_the_resulting_count(
     assert [count for count, _ in transitions] == [1, 2]
     assert [locked_until for _, locked_until in transitions] == [None, lockout_until]
     with Session(migrated_engine) as verification_session:
-        credential = PostgresIdentityRepository(
-            verification_session
-        ).get_local_credential(
+        credential = PostgresIdentityRepository(verification_session).get_local_credential(
             tenant_id=SYNTHETIC_TENANT_ID,
             user_id=user_id,
         )
@@ -380,9 +393,7 @@ def test_approved_pending_user_decision_persists_one_atomic_outcome(
             approved_role_keys=(),
         )
     decision_count = repository_session.scalar(
-        text(
-            "SELECT count(*) FROM user_approval_decisions WHERE target_user_id = :id"
-        ),
+        text("SELECT count(*) FROM user_approval_decisions WHERE target_user_id = :id"),
         {"id": target_id},
     )
     assert decision_count == 1
@@ -408,10 +419,13 @@ def test_rejected_user_receives_no_roles(repository_session: Session) -> None:
 
     assert outcome.identity.status is AccountStatus.REJECTED
     assert outcome.role_assignments == ()
-    assert repository.list_active_role_assignments(
-        tenant_id=SYNTHETIC_TENANT_ID,
-        user_id=target_id,
-    ) == ()
+    assert (
+        repository.list_active_role_assignments(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            user_id=target_id,
+        )
+        == ()
+    )
 
 
 def test_pending_user_decision_rolls_back_on_cross_tenant_actor(
@@ -445,16 +459,20 @@ def test_pending_user_decision_rolls_back_on_cross_tenant_actor(
     )
     assert target is not None
     assert target.status is AccountStatus.PENDING
-    assert repository.list_active_role_assignments(
-        tenant_id=SYNTHETIC_TENANT_ID,
-        user_id=target_id,
-    ) == ()
-    assert repository_session.scalar(
-        text(
-            "SELECT count(*) FROM user_approval_decisions WHERE target_user_id = :id"
-        ),
-        {"id": target_id},
-    ) == 0
+    assert (
+        repository.list_active_role_assignments(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            user_id=target_id,
+        )
+        == ()
+    )
+    assert (
+        repository_session.scalar(
+            text("SELECT count(*) FROM user_approval_decisions WHERE target_user_id = :id"),
+            {"id": target_id},
+        )
+        == 0
+    )
 
 
 def test_session_create_lookup_update_and_idempotent_revoke(
@@ -518,12 +536,15 @@ def test_session_create_lookup_update_and_idempotent_revoke(
     assert revoked.revoked_at == revoked_at
     assert repeated.revoked_at == revoked_at
     assert repeated.revocation_reason == "Integration-test logout"
-    assert sessions.rotate_csrf_token(
-        tenant_id=SYNTHETIC_TENANT_ID,
-        session_id=session.session_id,
-        csrf_token_hash=CsrfTokenHash(b"s" * 32),
-        rotated_at=revoked_at + timedelta(minutes=2),
-    ) is None
+    assert (
+        sessions.rotate_csrf_token(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            session_id=session.session_id,
+            csrf_token_hash=CsrfTokenHash(b"s" * 32),
+            rotated_at=revoked_at + timedelta(minutes=2),
+        )
+        is None
+    )
 
 
 def test_session_revoke_all_and_expired_cleanup(repository_session: Session) -> None:
@@ -534,24 +555,30 @@ def test_session_revoke_all_and_expired_cleanup(repository_session: Session) -> 
     second = _create_session(sessions, user_id=user_id, marker=3)
 
     revoked_at = datetime.now(UTC) + timedelta(minutes=1)
-    assert sessions.revoke_all_user_sessions(
-        tenant_id=SYNTHETIC_TENANT_ID,
-        user_id=user_id,
-        revoked_at=revoked_at,
-        reason="Disable test user",
-    ) == 2
-    assert sessions.revoke_all_user_sessions(
-        tenant_id=SYNTHETIC_TENANT_ID,
-        user_id=user_id,
-        revoked_at=revoked_at,
-        reason="Repeated revoke-all",
-    ) == 0
+    assert (
+        sessions.revoke_all_user_sessions(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            user_id=user_id,
+            revoked_at=revoked_at,
+            reason="Disable test user",
+        )
+        == 2
+    )
+    assert (
+        sessions.revoke_all_user_sessions(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            user_id=user_id,
+            revoked_at=revoked_at,
+            reason="Repeated revoke-all",
+        )
+        == 0
+    )
     assert sessions.get_session_by_token_hash(token_hash=first.token_hash).is_revoked  # type: ignore[union-attr]
     assert sessions.get_session_by_token_hash(token_hash=second.token_hash).is_revoked  # type: ignore[union-attr]
 
-    assert sessions.delete_expired_sessions(
-        expired_before=datetime.now(UTC) + timedelta(hours=2)
-    ) == 2
+    assert (
+        sessions.delete_expired_sessions(expired_before=datetime.now(UTC) + timedelta(hours=2)) == 2
+    )
     assert sessions.get_session_by_token_hash(token_hash=first.token_hash) is None
 
 
@@ -575,6 +602,4 @@ def test_duplicate_session_hash_fails_without_exposing_token(
         )
     repository_session.rollback()
 
-    assert sessions.get_session_by_token_hash(
-        token_hash=existing.token_hash
-    ) is not None
+    assert sessions.get_session_by_token_hash(token_hash=existing.token_hash) is not None

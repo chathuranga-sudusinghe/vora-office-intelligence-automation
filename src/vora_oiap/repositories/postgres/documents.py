@@ -35,9 +35,7 @@ class PostgresDocumentRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def create_document(
-        self, *, tenant_id: str, document_key: str, title: str
-    ) -> DocumentRecord:
+    def create_document(self, *, tenant_id: str, document_key: str, title: str) -> DocumentRecord:
         model = DocumentModel(
             tenant_id=tenant_id,
             document_key=document_key,
@@ -85,10 +83,7 @@ class PostgresDocumentRepository:
             )
             .order_by(DocumentVersionModel.activated_at, DocumentVersionModel.id)
         )
-        return [
-            self._to_version_record(model)
-            for model in self._session.scalars(statement).all()
-        ]
+        return [self._to_version_record(model) for model in self._session.scalars(statement).all()]
 
     def record_approval(
         self,
@@ -135,10 +130,7 @@ class PostgresDocumentRepository:
         model = self._session.scalar(statement)
         if model is None:
             raise DocumentNotFoundError("Document version does not exist")
-        if (
-            model.status != DocumentVersionStatus.APPROVED.value
-            or model.approved_at is None
-        ):
+        if model.status != DocumentVersionStatus.APPROVED.value or model.approved_at is None:
             raise InvalidLifecycleTransitionError(
                 "Only approved document versions can become active"
             )

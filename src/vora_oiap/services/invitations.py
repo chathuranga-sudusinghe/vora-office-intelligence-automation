@@ -75,9 +75,7 @@ class InvitationActivationPolicy:
 
 def hash_activation_continuation(raw_token: str) -> ActivationContinuationTokenHash:
     """Hash one high-entropy opaque continuation for server-side lookup."""
-    return ActivationContinuationTokenHash(
-        hashlib.sha256(raw_token.encode("utf-8")).digest()
-    )
+    return ActivationContinuationTokenHash(hashlib.sha256(raw_token.encode("utf-8")).digest())
 
 
 class InvitationActivationService:

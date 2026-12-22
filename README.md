@@ -228,6 +228,7 @@ From the repository root:
 ```bash
 uv run --no-sync pytest --ignore=tests/integration/database
 uv run --no-sync ruff check .
+uv run --no-sync ruff format --check src tests
 uv run --no-sync mypy
 ```
 
@@ -248,28 +249,30 @@ npm run build
 
 | Area | Technologies and paths |
 | --- | --- |
-| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, and Psycopg in [`src/vora_oiap/`](src/vora_oiap/). |
-| Frontend | React, TypeScript, Vite, Vitest, and Testing Library in [`frontend/`](frontend/). CI uses Node.js 24. |
+| Backend | Python 3.15, FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy, and Psycopg in [`src/vora_oiap/`](src/vora_oiap/). |
+| Frontend | React, TypeScript, Vite, Vitest, and Testing Library in [`frontend/`](frontend/). CI uses Node.js 26. |
 | Data and AI | PostgreSQL with pgvector, Alembic [migrations](migrations/), and OpenAI APIs behind application provider interfaces. |
 | Infrastructure and delivery | [Terraform](infra/terraform/), [Docker](Dockerfile), and [GitHub Actions](.github/workflows/). |
 | Operational tooling and design | [Commands](src/vora_oiap/cli/), [tests](tests/), and [documentation](docs/). |
 
 ## Local setup
 
-Use Linux or Windows Subsystem for Linux (WSL), Python 3.12,
-[uv](https://docs.astral.sh/uv/) 0.13, Node.js 24, and a local PostgreSQL
-database with pgvector. Commands start at the repository root
-unless noted.
+Use Linux or Windows Subsystem for Linux (WSL), Python 3.15,
+[uv](https://docs.astral.sh/uv/) 0.13, Node.js 26, and a local PostgreSQL
+database with pgvector. The database example in step 2 needs Docker. Commands
+start at the repository root unless noted.
 
 ### 1. Install backend dependencies
 
 ```bash
+uv python install 3.15
 uv sync --locked
 source .venv/bin/activate
 test -f .env || cp .env.example .env
 ```
 
-`uv sync --locked` creates `.venv` with the runtime and development
+`uv python install 3.15` installs Python for your user only and leaves the system
+Python unchanged. `uv sync --locked` creates `.venv` with the runtime and development
 dependencies from `uv.lock` and installs `vora-oiap` in editable mode. The
 activated shell shows `(vora-oiap)`.
 
@@ -294,8 +297,10 @@ docker run --rm --detach --name oiap-postgres-dev \
   --publish 127.0.0.1:5432:5432 \
   pgvector/pgvector:pg16
 
-alembic upgrade head
-alembic current
+# Wait up to 60 seconds for PostgreSQL, then run the migration.
+timeout 60 bash -c 'until docker exec oiap-postgres-dev pg_isready -h localhost -U oiap -d oiap; do sleep 1; done' &&
+  alembic upgrade head &&
+  alembic current
 ```
 
 A downgrade drops OIAP-owned tables. The initial downgrade retains the shared

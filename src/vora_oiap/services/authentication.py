@@ -52,13 +52,9 @@ class AuthenticationPolicy:
     def from_settings(cls, settings: Settings) -> AuthenticationPolicy:
         interval_seconds = settings.session_last_seen_update_interval_seconds
         return cls(
-            session_absolute_ttl=timedelta(
-                seconds=settings.session_absolute_ttl_seconds
-            ),
+            session_absolute_ttl=timedelta(seconds=settings.session_absolute_ttl_seconds),
             last_seen_update_interval=(
-                None
-                if interval_seconds is None
-                else timedelta(seconds=interval_seconds)
+                None if interval_seconds is None else timedelta(seconds=interval_seconds)
             ),
             failed_login_threshold=settings.failed_login_threshold,
             lockout_duration=timedelta(seconds=settings.lockout_duration_seconds),

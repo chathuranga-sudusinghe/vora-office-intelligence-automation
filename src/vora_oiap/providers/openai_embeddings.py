@@ -114,10 +114,7 @@ class OpenAIEmbeddingProvider:
 
     def __repr__(self) -> str:
         """Describe the provider without exposing any credential."""
-        return (
-            f"{type(self).__name__}"
-            f"(model={self._model!r}, dimension={self._dimension})"
-        )
+        return f"{type(self).__name__}(model={self._model!r}, dimension={self._dimension})"
 
     @property
     def model_name(self) -> str:

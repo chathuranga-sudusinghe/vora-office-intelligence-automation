@@ -51,16 +51,20 @@ class PostgresInvitationActivationRepository:
         self._session = session
 
     def resolve_active_tenant(self, *, tenant_key: str) -> TenantContext | None:
-        row = self._session.execute(
-            text(
-                "SELECT id, tenant_key FROM tenants "
-                "WHERE tenant_key = :tenant_key AND status = :status"
-            ),
-            {
-                "tenant_key": tenant_key.strip().lower(),
-                "status": AccountStatus.ACTIVE.value,
-            },
-        ).mappings().one_or_none()
+        row = (
+            self._session.execute(
+                text(
+                    "SELECT id, tenant_key FROM tenants "
+                    "WHERE tenant_key = :tenant_key AND status = :status"
+                ),
+                {
+                    "tenant_key": tenant_key.strip().lower(),
+                    "status": AccountStatus.ACTIVE.value,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             return None
         return TenantContext(
@@ -102,9 +106,10 @@ class PostgresInvitationActivationRepository:
         expires_at: datetime,
     ) -> ActivationContinuation:
         try:
-            row = self._session.execute(
-                text(
-                    """
+            row = (
+                self._session.execute(
+                    text(
+                        """
                     INSERT INTO activation_continuations (
                         id, tenant_id, user_id, challenge_id, purpose,
                         token_hash, correlation_id, created_at, expires_at
@@ -115,19 +120,22 @@ class PostgresInvitationActivationRepository:
                     )
                     RETURNING *
                     """
-                ),
-                {
-                    "id": continuation_id,
-                    "tenant_id": tenant_id,
-                    "user_id": user_id,
-                    "challenge_id": challenge_id,
-                    "purpose": ActivationContinuationPurpose.FIRST_PASSWORD_SETUP.value,
-                    "token_hash": token_hash.digest,
-                    "correlation_id": correlation_id,
-                    "created_at": created_at,
-                    "expires_at": expires_at,
-                },
-            ).mappings().one()
+                    ),
+                    {
+                        "id": continuation_id,
+                        "tenant_id": tenant_id,
+                        "user_id": user_id,
+                        "challenge_id": challenge_id,
+                        "purpose": ActivationContinuationPurpose.FIRST_PASSWORD_SETUP.value,
+                        "token_hash": token_hash.digest,
+                        "correlation_id": correlation_id,
+                        "created_at": created_at,
+                        "expires_at": expires_at,
+                    },
+                )
+                .mappings()
+                .one()
+            )
         except IntegrityError:
             raise InvitationActivationConflictError(
                 "Activation continuation could not be created"
@@ -144,16 +152,20 @@ class PostgresInvitationActivationRepository:
         completed_at: datetime,
         correlation_id: str,
     ) -> ActivationCompletionResult:
-        row = self._session.execute(
-            text(
-                """
+        row = (
+            self._session.execute(
+                text(
+                    """
                 SELECT * FROM activation_continuations
                 WHERE token_hash = :token_hash
                 FOR UPDATE
                 """
-            ),
-            {"token_hash": token_hash.digest},
-        ).mappings().one_or_none()
+                ),
+                {"token_hash": token_hash.digest},
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             return ActivationCompletionResult(ActivationContinuationStatus.INVALID)
         continuation = self._to_continuation(row)
@@ -164,9 +176,10 @@ class PostgresInvitationActivationRepository:
         if continuation.expires_at <= completed_at:
             return ActivationCompletionResult(ActivationContinuationStatus.EXPIRED)
 
-        user_row = self._session.execute(
-            text(
-                """
+        user_row = (
+            self._session.execute(
+                text(
+                    """
                 SELECT u.id, u.tenant_id, t.tenant_key, u.department_id,
                        u.normalized_email, u.display_name, u.status,
                        u.authorization_version
@@ -174,24 +187,24 @@ class PostgresInvitationActivationRepository:
                 WHERE u.tenant_id = :tenant_id AND u.id = :user_id
                 FOR UPDATE OF u
                 """
-            ),
-            {"tenant_id": tenant_id, "user_id": user_id},
-        ).mappings().one_or_none()
+                ),
+                {"tenant_id": tenant_id, "user_id": user_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
         if user_row is None or user_row["status"] != AccountStatus.PENDING.value:
             return ActivationCompletionResult(ActivationContinuationStatus.INELIGIBLE)
         if not self.is_user_approved(tenant_id=tenant_id, user_id=user_id):
             return ActivationCompletionResult(ActivationContinuationStatus.INELIGIBLE)
         credential_exists = self._session.execute(
             text(
-                "SELECT 1 FROM user_credentials "
-                "WHERE tenant_id = :tenant_id AND user_id = :user_id"
+                "SELECT 1 FROM user_credentials WHERE tenant_id = :tenant_id AND user_id = :user_id"
             ),
             {"tenant_id": tenant_id, "user_id": user_id},
         ).scalar_one_or_none()
         if credential_exists is not None:
-            return ActivationCompletionResult(
-                ActivationContinuationStatus.CREDENTIAL_EXISTS
-            )
+            return ActivationCompletionResult(ActivationContinuationStatus.CREDENTIAL_EXISTS)
 
         operation = "create_credential"
         try:

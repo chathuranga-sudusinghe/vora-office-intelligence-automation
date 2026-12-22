@@ -222,9 +222,7 @@ def test_the_api_key_is_never_stored_or_rendered_on_the_provider() -> None:
     assert API_KEY not in repr(provider)
     assert API_KEY not in str(provider)
     assert not any(value == API_KEY for value in vars(provider).values())
-    assert repr(provider) == (
-        f"OpenAIEmbeddingProvider(model={MODEL!r}, dimension={DIMENSION})"
-    )
+    assert repr(provider) == (f"OpenAIEmbeddingProvider(model={MODEL!r}, dimension={DIMENSION})")
 
 
 def test_the_sdk_failure_message_is_not_interpolated_into_the_provider_error() -> None:
@@ -299,9 +297,7 @@ def test_a_blank_input_text_is_rejected_before_any_request(blank: str) -> None:
     "error",
     [
         OpenAIError("transport failure"),
-        APIConnectionError(
-            request=httpx.Request("POST", "https://api.openai.com/v1/embeddings")
-        ),
+        APIConnectionError(request=httpx.Request("POST", "https://api.openai.com/v1/embeddings")),
     ],
 )
 def test_an_sdk_failure_is_surfaced_as_a_provider_error(error: Exception) -> None:

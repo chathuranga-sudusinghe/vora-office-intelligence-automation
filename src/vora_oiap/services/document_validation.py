@@ -213,10 +213,7 @@ def validate_hr_document(document: HRDocumentMetadata) -> DocumentValidationResu
             ("contains_personal_data", "contains_confidential_data", "redaction_status"),
             "redaction_status is required when personal or confidential data is Yes.",
         )
-    if (
-        declared_sensitive_data
-        and document.redaction_status is RedactionStatus.NOT_REQUIRED
-    ):
+    if declared_sensitive_data and document.redaction_status is RedactionStatus.NOT_REQUIRED:
         add(
             DocumentValidationErrorCode.SENSITIVE_DATA_REDACTION_NOT_REQUIRED,
             ("contains_personal_data", "contains_confidential_data", "redaction_status"),

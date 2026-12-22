@@ -84,8 +84,7 @@ def test_heading_path_preserves_nested_section_hierarchy() -> None:
     chunks = chunk_hr_markdown(
         _markdown(
             document_content=(
-                "Overview paragraph.\n\n"
-                "### Responsibilities\n\nSynthetic responsibility details."
+                "Overview paragraph.\n\n### Responsibilities\n\nSynthetic responsibility details."
             )
         )
     )
@@ -160,9 +159,7 @@ def test_section_content_order_is_preserved() -> None:
 def test_long_section_prefers_paragraph_boundaries() -> None:
     first_paragraph = "First paragraph stays whole."
     second_paragraph = "Second paragraph stays whole."
-    markdown = _markdown(
-        document_content=f"{first_paragraph}\n\n{second_paragraph}"
-    )
+    markdown = _markdown(document_content=f"{first_paragraph}\n\n{second_paragraph}")
 
     content_chunks = _document_content_chunks(markdown, max_chunk_chars=35)
 
@@ -207,14 +204,14 @@ def test_optional_markdown_sections_are_chunked_with_their_heading_paths() -> No
     ("markdown", "code"),
     [
         ("# Missing front matter", HRChunkingErrorCode.MISSING_FRONT_MATTER),
-        ("---\ndocument_title: \"Test\"", HRChunkingErrorCode.UNCLOSED_FRONT_MATTER),
-        ("---\ndocument_title: \"Test\"\n---", HRChunkingErrorCode.MISSING_MARKDOWN_BODY),
+        ('---\ndocument_title: "Test"', HRChunkingErrorCode.UNCLOSED_FRONT_MATTER),
+        ('---\ndocument_title: "Test"\n---', HRChunkingErrorCode.MISSING_MARKDOWN_BODY),
         (
-            "---\ndocument_title: \"Test\"\n---\n\nBody without H1",
+            '---\ndocument_title: "Test"\n---\n\nBody without H1',
             HRChunkingErrorCode.MISSING_DOCUMENT_HEADING,
         ),
         (
-            f"---\ndocument_title: \"Test\"\n---\n\n# Test\n\n> {SYNTHETIC_DOCUMENT_NOTICE}",
+            f'---\ndocument_title: "Test"\n---\n\n# Test\n\n> {SYNTHETIC_DOCUMENT_NOTICE}',
             HRChunkingErrorCode.NO_MEANINGFUL_SECTIONS,
         ),
     ],

@@ -30,9 +30,7 @@ async def test_valid_incoming_correlation_id_is_preserved() -> None:
 async def test_missing_correlation_id_generates_uuid() -> None:
     response = await _get()
 
-    assert str(UUID(response.headers["X-Correlation-ID"])) == response.headers[
-        "X-Correlation-ID"
-    ]
+    assert str(UUID(response.headers["X-Correlation-ID"])) == response.headers["X-Correlation-ID"]
 
 
 async def test_oversized_incoming_correlation_id_is_replaced_in_response() -> None:

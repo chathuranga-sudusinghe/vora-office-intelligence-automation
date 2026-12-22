@@ -135,8 +135,7 @@ def render_hr_evaluation_report(report: HREvaluationReport) -> str:
 
     lines.extend(("", "Right document, wrong chunk:"))
     lines.extend(
-        f"@{cutoff}: {report.retrieval.document_only(cutoff)}"
-        for cutoff in RETRIEVAL_CUTOFFS
+        f"@{cutoff}: {report.retrieval.document_only(cutoff)}" for cutoff in RETRIEVAL_CUTOFFS
     )
 
     lines.extend(

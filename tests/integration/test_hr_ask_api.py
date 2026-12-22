@@ -162,9 +162,7 @@ def _application(
         )
     )
     if embedding_provider is not None:
-        application.dependency_overrides[get_embedding_provider] = (
-            lambda: embedding_provider
-        )
+        application.dependency_overrides[get_embedding_provider] = lambda: embedding_provider
     if llm_provider is not None:
         application.dependency_overrides[get_llm_provider] = lambda: llm_provider
     if repository is not None:
@@ -189,7 +187,9 @@ async def _ask(
     async with AsyncClient(transport=transport, base_url="http://testserver") as client:
         return await client.post(
             ASK_PATH,
-            json=payload if payload is not None else {
+            json=payload
+            if payload is not None
+            else {
                 "question": QUESTION,
                 "tenant_id": TENANT_ID,
             },
@@ -430,9 +430,7 @@ async def test_a_provider_request_failure_is_reported_as_a_bad_gateway() -> None
 
 
 async def test_a_hallucinated_citation_is_reported_as_a_bad_gateway() -> None:
-    application = _grounded_application(
-        llm_response="Employees receive unlimited leave. [S99]"
-    )
+    application = _grounded_application(llm_response="Employees receive unlimited leave. [S99]")
 
     response = await _ask(application)
 

@@ -52,9 +52,7 @@ def client_key(
     sit in front of this application. Treat the result as a cost-control key,
     never as an identity.
     """
-    entries = [
-        entry.strip() for entry in (forwarded_for or "").split(",") if entry.strip()
-    ]
+    entries = [entry.strip() for entry in (forwarded_for or "").split(",") if entry.strip()]
     if entries:
         index = len(entries) - 1 - trusted_proxy_hops
         return entries[index] if index >= 0 else entries[0]
@@ -131,9 +129,7 @@ class FixedWindowRateLimiter:
     def _sweep(self, window_start: int) -> None:
         """Drop clients whose window has closed. The caller holds the lock."""
         self._windows = {
-            key: value
-            for key, value in self._windows.items()
-            if value[0] >= window_start
+            key: value for key, value in self._windows.items() if value[0] >= window_start
         }
 
 
@@ -144,9 +140,7 @@ def enforce_rate_limit(request: Request) -> None:
     existing error contract, so a rate-limited caller receives the same
     ``code``/``message``/``correlation_id`` shape as any other failure.
     """
-    limiter: FixedWindowRateLimiter | None = getattr(
-        request.app.state, "rate_limiter", None
-    )
+    limiter: FixedWindowRateLimiter | None = getattr(request.app.state, "rate_limiter", None)
     if limiter is None:
         return
 

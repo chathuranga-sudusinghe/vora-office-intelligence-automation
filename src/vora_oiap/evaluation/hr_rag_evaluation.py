@@ -82,9 +82,7 @@ def main() -> int:
     """Seed, evaluate, print, and roll back."""
     database_url = os.getenv("TEST_DATABASE_URL")
     if not database_url:
-        print(
-            "TEST_DATABASE_URL is required; the evaluation never writes to a real database."
-        )
+        print("TEST_DATABASE_URL is required; the evaluation never writes to a real database.")
         return 2
 
     settings = get_settings()

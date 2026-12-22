@@ -37,9 +37,7 @@ class Settings(BaseSettings):
     app_version: str = Field(default="0.1.0", pattern=r"^\d+\.\d+\.\d+$")
     log_level: LogLevel = "INFO"
     api_prefix: str = "/api/v1"
-    cors_origins: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3000"]
-    )
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     db_host: str = Field(default="localhost", min_length=1, max_length=255)
     db_port: int = Field(default=5432, ge=1, le=65535)
     db_name: str = Field(default="oiap", min_length=1, max_length=63)
@@ -151,14 +149,10 @@ class Settings(BaseSettings):
         """Require explicit HTTPS browser origins in deployed environments."""
         if self.app_env in {"staging", "production"}:
             insecure_origins = [
-                origin
-                for origin in self.cors_origins
-                if urlsplit(origin).scheme != "https"
+                origin for origin in self.cors_origins if urlsplit(origin).scheme != "https"
             ]
             if insecure_origins:
-                raise ValueError(
-                    "staging and production CORS_ORIGINS must use HTTPS"
-                )
+                raise ValueError("staging and production CORS_ORIGINS must use HTTPS")
         return self
 
     @property
@@ -187,9 +181,7 @@ class Settings(BaseSettings):
         This is the interface the engine factory and the Alembic environment
         already depend on, so neither has to know how the URL is assembled.
         """
-        return SecretStr(
-            self.database_url_object.render_as_string(hide_password=False)
-        )
+        return SecretStr(self.database_url_object.render_as_string(hide_password=False))
 
     @property
     def effective_auth_cookie_secure(self) -> bool:

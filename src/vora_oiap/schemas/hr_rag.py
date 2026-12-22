@@ -76,8 +76,6 @@ class HRAskResponse(BaseModel):
         """Project one grounded answer onto the public contract."""
         return cls(
             answer=answer.answer,
-            citations=[
-                HRAnswerCitation.from_domain(citation) for citation in answer.citations
-            ],
+            citations=[HRAnswerCitation.from_domain(citation) for citation in answer.citations],
             insufficient_evidence=answer.insufficient_evidence,
         )

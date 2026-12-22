@@ -120,7 +120,8 @@ and [tool guidance][tools] for the affected workflow.
   [CI workflow](.github/workflows/ci.yml) before recommending a release
   action. No workflow deploys; deployment returns under D-35.
 - The backend is under `src/vora_oiap/`, migrations under `migrations/`, and the frontend
-  under `frontend/`. See [README.md](README.md) for setup. Python dependencies
+  under `frontend/`. See [README.md](README.md) for setup. The runtimes are Python
+  3.15 (`.python-version`) and Node.js 26 (`frontend/.nvmrc`) (D-40). Python dependencies
   and tool settings are declared in [pyproject.toml](pyproject.toml) and locked
   in `uv.lock` (D-29). Local setup and CI install them with `uv sync --locked`,
   and the image installs runtime dependencies only, non-editable. `uv sync`,
@@ -131,7 +132,11 @@ and [tool guidance][tools] for the affected workflow.
   start with targeted `uv run --no-sync pytest` paths using synthetic fixtures
   and stubs. The fast CI commands are
   `uv run --no-sync pytest --ignore=tests/integration/database`,
-  `uv run --no-sync ruff check .`, and `uv run --no-sync mypy`. Database integration tests that agents run
+  `uv run --no-sync ruff check .`, and `uv run --no-sync mypy`. After Python
+  changes, format with `uv run --no-sync ruff format src tests` and confirm with
+  `uv run --no-sync ruff format --check src tests`, which CI also runs. Do not run
+  `ruff format .`, which would also rewrite the protected files in
+  `migrations/versions/`. Database integration tests that agents run
   outside CI require a disposable synthetic PostgreSQL/pgvector database and
   per-run approval. In CI, the [CI workflow](.github/workflows/ci.yml) runs
   the database tests on every PR and push to `dev` and `main`, against a

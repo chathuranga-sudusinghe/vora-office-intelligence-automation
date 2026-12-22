@@ -159,9 +159,7 @@ def test_every_expected_document_key_exists_in_the_corpus() -> None:
 
 def test_the_baseline_contains_evidence_and_no_evidence_cases() -> None:
     with_evidence = [case for case in HR_EVALUATION_CASES if case.expects_evidence]
-    without_evidence = [
-        case for case in HR_EVALUATION_CASES if not case.expects_evidence
-    ]
+    without_evidence = [case for case in HR_EVALUATION_CASES if not case.expects_evidence]
 
     assert len(with_evidence) >= 6
     assert len(without_evidence) >= 3
@@ -179,9 +177,7 @@ def test_expected_evidence_actually_appears_in_the_expected_document() -> None:
     chunk_text_by_key = {
         document.document_key: "\n".join(
             chunk.content_text
-            for chunk in chunk_hr_markdown(
-                render_hr_document_markdown(document.metadata)
-            )
+            for chunk in chunk_hr_markdown(render_hr_document_markdown(document.metadata))
         )
         for document in HR_EVALUATION_DOCUMENTS
     }
@@ -194,8 +190,7 @@ def test_expected_evidence_actually_appears_in_the_expected_document() -> None:
 
 def test_the_corpus_contains_no_company_or_person_specific_values() -> None:
     rendered = "\n".join(
-        render_hr_document_markdown(document.metadata)
-        for document in HR_EVALUATION_DOCUMENTS
+        render_hr_document_markdown(document.metadata) for document in HR_EVALUATION_DOCUMENTS
     ).casefold()
 
     assert "apps technologies" not in rendered
@@ -590,9 +585,7 @@ def test_a_hallucinated_citation_is_reported_not_silently_counted_as_grounded() 
 
     assert report.grounding.invalid_citation_references == 1
     assert report.grounding.citation_checks_passed is False
-    assert report.grounding_outcomes[0].issues == (
-        GroundingIssue.INVALID_CITATION_REFERENCE,
-    )
+    assert report.grounding_outcomes[0].issues == (GroundingIssue.INVALID_CITATION_REFERENCE,)
 
 
 def test_the_rendered_report_contains_every_reported_metric() -> None:

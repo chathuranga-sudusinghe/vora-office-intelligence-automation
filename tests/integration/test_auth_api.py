@@ -180,9 +180,7 @@ def _principal(
             authorization_version=1,
         ),
         role_keys=frozenset({RoleKey.EMPLOYEE}),
-        permission_keys=frozenset(
-            {PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE}
-        ),
+        permission_keys=frozenset({PermissionKey.PROFILE_READ_OWN, PermissionKey.HR_CHAT_USE}),
         must_change_password=must_change_password,
     )
 
@@ -250,8 +248,7 @@ async def test_login_sets_hardened_opaque_cookies_and_returns_safe_principal(
     assert PASSWORD not in response.text
     assert "token_hash" not in response.text
     assert all(
-        issued.session_token not in response.text
-        and issued.csrf_token not in response.text
+        issued.session_token not in response.text and issued.csrf_token not in response.text
         for issued in service.sessions.values()
     )
     cookies = response.headers.get_list("set-cookie")
@@ -761,7 +758,8 @@ PRODUCTION_ORIGINS = [
 
 @pytest.mark.parametrize("origin", PRODUCTION_ORIGINS)
 async def test_production_transition_cors_csrf_and_secure_session(
-    origin: str, monkeypatch: pytest.MonkeyPatch,
+    origin: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Match ECS environment loading, not just explicit Settings constructor values.
     monkeypatch.setenv("CORS_ORIGINS", json.dumps(PRODUCTION_ORIGINS))
@@ -769,13 +767,16 @@ async def test_production_transition_cors_csrf_and_secure_session(
     assert settings.auth_trusted_origins == frozenset(PRODUCTION_ORIGINS)
     application = _application(_FakeAuthenticationService(), settings=settings)
     async with AsyncClient(
-        transport=ASGITransport(app=application), base_url=origin,
+        transport=ASGITransport(app=application),
+        base_url=origin,
         headers={"Origin": origin},
     ) as client:
         preflight = await client.options(
             f"{AUTH_PATH}/login",
-            headers={"Access-Control-Request-Method": "POST",
-                     "Access-Control-Request-Headers": "content-type,x-csrf-token"},
+            headers={
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type,x-csrf-token",
+            },
         )
         login = await _login(client)
         me = await client.get(f"{AUTH_PATH}/me")
@@ -804,13 +805,15 @@ async def test_production_transition_rejects_untrusted_or_missing_origin(
     settings = Settings(app_env="production", cors_origins=PRODUCTION_ORIGINS)
     application = _application(_FakeAuthenticationService(), settings=settings)
     async with AsyncClient(
-        transport=ASGITransport(app=application), base_url=PRODUCTION_ORIGINS[1],
+        transport=ASGITransport(app=application),
+        base_url=PRODUCTION_ORIGINS[1],
     ) as client:
         login = await _login(client)
         headers = {"Origin": origin} if origin is not None else {}
         bootstrap = await client.post(f"{AUTH_PATH}/csrf", headers=headers)
         logout = await client.post(
-            f"{AUTH_PATH}/logout", headers={**headers, **_csrf_header(login)},
+            f"{AUTH_PATH}/logout",
+            headers={**headers, **_csrf_header(login)},
         )
         if origin is not None:
             preflight = await client.options(

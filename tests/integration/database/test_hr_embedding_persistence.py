@@ -150,8 +150,6 @@ def test_persistence_is_rejected_before_any_write_when_a_chunk_id_is_missing(
         assert exc_info.value.code is HREmbeddingErrorCode.CHUNK_ID_MISSING
         session.flush()
         stored = session.scalars(
-            select(EmbeddingModel).where(
-                EmbeddingModel.embedding_set_id == embedding_set.id
-            )
+            select(EmbeddingModel).where(EmbeddingModel.embedding_set_id == embedding_set.id)
         ).all()
         assert stored == []

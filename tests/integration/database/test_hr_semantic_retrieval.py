@@ -345,11 +345,7 @@ def test_equal_distances_use_deterministic_secondary_ordering(
         _build_dataset(session)
 
         records = _search(session)
-        tied = [
-            record
-            for record in records
-            if record.distance == pytest.approx(1.0, abs=1e-6)
-        ]
+        tied = [record for record in records if record.distance == pytest.approx(1.0, abs=1e-6)]
 
         assert len(tied) == 2
         assert tied == sorted(
@@ -378,9 +374,7 @@ def test_returned_metadata_maps_to_the_matching_chunk_document_and_version(
         document = session.get(DocumentModel, version.document_id)
         assert document is not None
 
-        record = next(
-            record for record in _search(session) if record.chunk_id == expected.id
-        )
+        record = next(record for record in _search(session) if record.chunk_id == expected.id)
 
         assert record.document_id == document.id
         assert record.document_version_id == version.id
