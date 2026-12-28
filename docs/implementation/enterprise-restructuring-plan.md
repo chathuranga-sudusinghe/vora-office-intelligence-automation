@@ -66,7 +66,7 @@ The plan covers architecture, integration design, security boundaries, sequencin
 decisions needed before implementation. It changes no code, schema, dependency, infrastructure
 or CI configuration.
 
-Status terms follow the AI Agent Governance Framework v3.0.1 (core §8.1): **Implemented** (code
+Status terms follow the AI Agent Governance Framework v3.4.0 (core §8.1): **Implemented** (code
 exists), **Locally validated**, **CI validated**, **Measured**, **Deployment code present**,
 **Actually deployed**, **Production-validated** and **Target design**. No check was run while
 writing this plan, so no capability is described here as validated.

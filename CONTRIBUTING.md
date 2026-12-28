@@ -11,12 +11,12 @@ External code contributions require separate signed terms before acceptance. See
 
 Work flows through short-lived branches and pull requests:
 
-1. **Feature branch** — branch from `dev` using a descriptive name, such as
-   `feature/hr-semantic-retrieval`.
+1. **Feature branch** — branch from `dev` and name the branch
+   `<type>/issue-<number>-<topic>`.
 2. **Pull request to `dev`** — open a pull request targeting `dev` when the
    change is complete and its checks pass.
 3. **Validation and review** — automated checks run on the pull request, and
-   the maintainer reviews scope, correctness, tests, and data handling.
+   the change is reviewed as described in [Review](#review).
 4. **`dev` to `main`** — stable, validated changes are promoted from `dev` to
    `main` in a separate pull request. `main` is intended to stay releasable.
 
@@ -71,6 +71,8 @@ A pull request should have:
   pull requests.
 - **A clear title and description** — what changed, why, and anything a
   reviewer should look at closely.
+- **An issue reference** — use `Refs #<number>` without closing keywords. The
+  maintainer closes the issue after checking its acceptance criteria.
 - **Relevant tests** — covering the new or changed behaviour.
 - **No unrelated changes** — no drive-by reformatting, dependency bumps, or
   refactors that are not part of the stated scope.
@@ -80,31 +82,43 @@ A pull request should have:
   configuration, an endpoint, a command, or a documented limitation, update the
   affected documentation in the same pull request.
 
+## Review
+
+OIAP currently has one maintainer. Before a merge, the final diff needs a read-only review by at
+least one AI tool that took no part in the change, passing checks, and the maintainer's recorded
+approval. Human review is optional for the maintainer's own changes. The maintainer can also add a
+second AI tool or a human review. Both are optional.
+
+A change by another contributor needs a human review by a qualified person who did not implement
+it. This will apply to every change when OIAP becomes a team project.
+
+After a material change, the review, the affected checks and the approval are repeated. AI review
+and human review are recorded separately.
+
 ## Changelog and Releases
 
 `main` receives only stable releases. Today no workflow deploys: a merge to `main` runs the
-[CI workflow](.github/workflows/ci.yml) only, because the AWS deployment workflows were
-removed while AWS is unavailable (issue #107). From 1.0.0, releases follow the promotion
-path in D-35: a merge to `main` deploys to staging, and production receives the same image and
-frontend build only after a recorded Owner approval, with the version, smoke-test and rollback
-checks in section 13.2 of the
-[enterprise restructuring plan](docs/implementation/enterprise-restructuring-plan.md). The
-[changelog](CHANGELOG.md) records each release so it can be traced and audited.
+[CI workflow](.github/workflows/ci.yml) only. The promotion process in D-35 of the
+[enterprise restructuring plan](docs/implementation/enterprise-restructuring-plan.md) is updated
+under issue #106 before `v0.1.0`. The [changelog](CHANGELOG.md) records each release so it can be
+traced and audited.
 
-- **First release:** no release has been made yet. The first release is 1.0.0, merged to
-  `main` only after the enterprise restructuring plan is fully implemented: every roadmap
-  phase in its section 15 has passed its exit criterion, including the production readiness
-  gate (PRD). No release tag (`vX.Y.Z`) is created before 1.0.0.
+- **First release:** no release has been made yet. The first release is `v0.1.0`. It is made when
+  the v0.1.0 scope and acceptance criteria in issue #106 are met and the Owner approves the exact
+  release candidate.
+- **`v1.0.0`** follows when its scope in issue #106 is met, including the production readiness gate
+  (PRD).
 - **Every pull request to `dev`** adds a line under `Unreleased` in `CHANGELOG.md`, in the
   matching group (Added, Changed, Deprecated, Removed, Fixed, Security), with its pull
   request and issue links. Documentation-only and internal changes are included.
 - **Every release pull request from `dev` to `main`** moves the `Unreleased` entries to a new
   version heading with the release date (`YYYY-MM-DD`) and adds its comparison link at the
   bottom of the file.
-- **Versions** follow Semantic Versioning from 1.0.0, measured against the public API declared
-  in the 1.0.0 release notes (the HTTP API and documented configuration): MAJOR for
-  incompatible changes, MINOR for backward-compatible capabilities or deprecations, and PATCH
-  for backward-compatible fixes.
+- **Versions** follow Semantic Versioning. Before 1.0.0, a minor version can contain incompatible
+  changes, and the changelog names them. From 1.0.0, versions are measured against the public API
+  declared in the release notes (the HTTP API and documented configuration): MAJOR for
+  incompatible changes, MINOR for backward-compatible capabilities or deprecations, and PATCH for
+  backward-compatible fixes.
 - **After the release merges**, the Owner tags the `main` commit `vX.Y.Z` and creates the
   GitHub release from its changelog entry. Contributors and AI agents do not create tags or
   releases.
@@ -113,9 +127,8 @@ checks in section 13.2 of the
 
 AI assistance is permitted. AI agents follow the rules in [AGENTS.md](AGENTS.md).
 
-AI-assisted changes still require human review and validation. You are
-responsible for any code you submit: understand it, test it, and be able to
-explain why it is correct. Unreviewed generated output is not an acceptable
+You are responsible for any code you submit: understand it, test it, and be able
+to explain why it is correct. Unreviewed generated output is not an acceptable
 contribution, and AI-assisted work is held to exactly the same quality and
 security standards as everything else.
 
