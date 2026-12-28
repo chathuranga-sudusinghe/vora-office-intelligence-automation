@@ -4,23 +4,14 @@ All notable changes to OIAP are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
-A release is a stable version merged from `dev` to `main`. Today no workflow deploys: a merge to
-`main` runs the [CI workflow](.github/workflows/ci.yml) only, because the AWS deployment
-workflows were removed while AWS is unavailable (issue [#107]). From 1.0.0, releases follow the promotion
-path in D-35: a merge to `main` deploys to staging, and production receives the same image and
-frontend build only after a recorded Owner approval, with the version, smoke-test and rollback
-checks in section 13.2 of the
-[enterprise restructuring plan](docs/implementation/enterprise-restructuring-plan.md). The Owner
-tags each release `vX.Y.Z` on its `main` commit.
-
-No release has been made yet. The first release is 1.0.0, made only after the restructuring
-plan is fully implemented: every roadmap phase in its section 15 has passed its exit criterion,
-including the production readiness gate (PRD). No release tag (`vX.Y.Z`) is created before
-1.0.0.
+A release is a stable version merged from `dev` to `main`. No release has been made yet, and the
+first release is `v0.1.0`. The release rules are in
+[CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-releases).
 
 Work merged to `main` before this changelog existed is recorded under
-[Development history before 1.0.0](#development-history-before-100), grouped by milestone and dated
-by the last merge in each group. Those milestones are not releases and have no version or tag.
+[Development history before the first release](#development-history-before-the-first-release),
+grouped by milestone and dated by the last merge in each group. Those milestones are not releases
+and have no version or tag.
 
 ## [Unreleased]
 
@@ -39,6 +30,11 @@ by the last merge in each group. Those milestones are not releases and have no v
 
 ### Changed
 
+- `AGENTS.md` is rewritten for AI Agent Governance Framework v3.4.0, and `docs/adoption.md` records
+  the four framework versions, rule coverage, repository settings and known gaps. The new
+  rules apply from the effective date in that record (issue [#111]).
+- `CONTRIBUTING.md` sets the review rules for a project with one maintainer and for contributors,
+  and the first release is `v0.1.0` instead of 1.0.0 (issue [#111]).
 - AI guidance in `README.md` and `CONTRIBUTING.md` points to `AGENTS.md` ([#91], issue [#90]).
 - `AGENTS.md` adoption accepted by the Owner; dependency guidance now points to
   `pyproject.toml` ([#96], issue [#94]).
@@ -76,7 +72,9 @@ by the last merge in each group. Those milestones are not releases and have no v
 - A log call with `exc_info=False` no longer raises an error in the JSON log formatter
   ([#110], issue [#109]).
 
-## Development history before 1.0.0
+<a name="development-history-before-100"></a>
+
+## Development history before the first release
 
 ### Production custom domain (2026-09-17)
 
@@ -228,3 +226,4 @@ Released in [#81].
 [#107]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/107
 [#109]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/109
 [#110]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/110
+[#111]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/111

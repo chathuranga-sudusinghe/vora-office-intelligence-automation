@@ -1,7 +1,13 @@
 # AI agent governance adoption record
 
+> **History.** This record covers the first adoption, framework v3.0.1. It is replaced from the
+> effective date in the [current adoption record](../adoption.md#activation-record) and is not used
+> for new work after that. Where the text below names `AGENTS.md`, it means the version at commit
+> `eb79bee88722b00599a4388cb74f99c49e43da66`.
+
 This is the Owner-approved adoption record for the AI Agent Governance Framework in OIAP, kept
-under [project adoption §5][adoption]. The operational rules are in [AGENTS.md](../../AGENTS.md).
+under [project adoption §5][adoption]. The operational rules are in
+[AGENTS.md](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/blob/eb79bee88722b00599a4388cb74f99c49e43da66/AGENTS.md).
 
 ## Pin and approval
 
