@@ -218,5 +218,4 @@ from the Owner's GitHub login is not verified.
 | Code scanning is not configured | Some code weaknesses can go unnoticed | Child issue 2 of #106 |
 | Rules for held-out evaluation data are not defined | An evaluation result could be biased | Define before the first evaluation run |
 | The [publication audit](release/public_release_readiness_audit.md) covers commit `8dcd126` of 2026-08-17. No later audit is recorded here. | Later history has no recorded publication check | Scan the full history under child issue 2 of #106 |
-| GitHub's documentation lists [Dependabot support for uv 0.11](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#supported-ecosystems-maintained-by-github), and OIAP requires uv 0.13 | Dependabot may not update the Python packages | Check the result after the merge. If it fails, update Python packages by hand. |
-| Dependabot may not cover the pgvector image in `ci.yml` | A new image version can go unnoticed | Check it by hand |
+| Dependabot does not check the pgvector image in `ci.yml` or the uv image in `Dockerfile`. The logs of its first run on 2026-12-29 show neither image among the checked dependencies. | A new image version can go unnoticed | Check both by hand. Update the uv version in `Dockerfile` and `ci.yml` together. |

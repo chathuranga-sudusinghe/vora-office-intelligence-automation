@@ -37,6 +37,9 @@ and have no version or tag.
   rules apply from the effective date in that record (issue [#111]).
 - `CONTRIBUTING.md` sets the review rules for a project with one maintainer and for contributors,
   and the first release is `v0.1.0` instead of 1.0.0 (issue [#111]).
+- `README.md` is a short overview with one diagram and the adopted framework versions. Setup and test
+  commands moved to `docs/development.md`, and implementation details to section 40 of
+  `docs/architecture/system-architecture.md` (issue [#111]).
 - AI guidance in `README.md` and `CONTRIBUTING.md` points to `AGENTS.md` ([#91], issue [#90]).
 - `AGENTS.md` adoption accepted by the Owner; dependency guidance now points to
   `pyproject.toml` ([#96], issue [#94]).
@@ -73,8 +76,6 @@ and have no version or tag.
   `orchestrator.yml` ([#91], issue [#90]).
 - A log call with `exc_info=False` no longer raises an error in the JSON log formatter
   ([#110], issue [#109]).
-
-<a name="development-history-before-100"></a>
 
 ## Development history before the first release
 

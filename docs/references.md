@@ -103,6 +103,14 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 | PY-06 | [Astral: uv audit](https://astral.sh/blog/uv-audit) and [uv preview features](https://docs.astral.sh/uv/concepts/preview/) | `uv audit` scans locked dependencies for known vulnerabilities; it is a preview feature | CI dependency scan (issue #107) | 2026-12-21 | Preview: flags and output can change. `--locked` confirmed with `uv audit --help` on uv 0.13.12; the `audit-command` preview flag follows the Vora Academic Intelligence Platform workflow |
 | PY-07 | [PEP 790: Python 3.15 Release Schedule](https://peps.python.org/pep-0790/) and [Download Python](https://www.python.org/downloads/) | Release schedule; lifespan | Python version (D-40, issue #109) | 2026-12-22 | 3.15.3 was the latest release. Last regular bugfix release planned for 2028-10-03, and security fixes until about October 2031; future dates can change |
 | PY-08 | [uv: Python versions](https://docs.astral.sh/uv/concepts/python-versions/) and [uv 0.13.15 release](https://github.com/astral-sh/uv/releases/tag/0.13.15) | Managed Python distributions; Python version files; automatic downloads | Python in CI and local setup (D-40, issue #109) | 2026-12-22 | uv downloads CPython from the Astral `python-build-standalone` project, not from python.org. Available versions are fixed for each uv release: uv 0.13.12 installs 3.15.2, and 3.15.3 needs uv 0.13.15. The image uses 3.15.3 from the Docker base image |
+| PY-09 | [uv: Installing uv](https://docs.astral.sh/uv/getting-started/installation/) | Standalone installer: a specific version can be requested in the URL | Local setup in `docs/development.md` (issue #111) | 2026-12-29 | The page shows uv 0.14.0, and OIAP requires uv 0.13 |
+| PY-10 | [uv: Locking and syncing](https://docs.astral.sh/uv/concepts/projects/sync/) | `--locked`; editable installation; development dependencies | Local setup in `docs/development.md` (issue #111) | 2026-12-29 | Newer check of the page in PY-01 |
+
+## Docker
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| DK-01 | [Docker: Port publishing and mapping](https://docs.docker.com/engine/network/port-publishing/) | Publishing ports: a port published on `127.0.0.1` is reachable only from the Docker host | Disposable database in `docs/development.md` (issue #111) | 2026-12-29 | Before Docker 28.0.0, hosts on the same network segment could reach such ports |
 
 ## Node.js
 
