@@ -157,6 +157,7 @@ read before that work.
 | Adaptation | Reason |
 | --- | --- |
 | The Owner receives review findings in a fixed table and approves them in each round | Stricter than core §9. Kept from the first adoption. |
+| Code owner approval stays optional while OIAP has one maintainer. This is an exception to [core §13](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#13-enforcement-layers), which lists code-owner review where `CODEOWNERS` exists. | GitHub does not let authors [approve their own pull requests](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews), so a required approval would block the maintainer's changes. The review in `CONTRIBUTING.md`, the `CI gate` check and the Owner's approval still apply. Approved by the Owner on 2026-12-28. Revisit before the first contributor change. |
 
 The earlier `Closes #n` adaptation ends when this baseline takes effect. Pull requests then use
 `Refs #n`, as [central policy](https://github.com/chathuranga-sudusinghe/.github/blob/c9fa06ffd671a35823a057291087fb37ebedd527/GOVERNANCE.md#contributions-and-releases)
@@ -200,7 +201,8 @@ from the Owner's GitHub login is not verified.
 | Delete head branches after merge | Off. The Owner deletes merged issue branches. `dev` and `main` are never deleted. |
 | GitHub Actions | Selected actions only, full commit SHAs required, read-only default token |
 | Secret scanning, push protection, private vulnerability reporting, Dependabot alerts | On |
-| Dependabot security updates | Off |
+| Dependabot security updates | On. The Owner turned it on, seen in the repository settings on 2026-12-29. |
+| Grouped security updates | On. The Owner turned it on, seen in the repository settings on 2026-12-29. |
 | Code scanning default setup | Not configured |
 | Immutable releases | Off |
 | `production` environment | Branch policy, no required reviewer |
@@ -213,7 +215,8 @@ from the Owner's GitHub login is not verified.
 | No tested control stops an agent from changing Git or GitHub state. A GitHub login is available in the WSL environment. | The limit depends on agents following the rules | Test deny rules or separate credentials before claiming enforcement |
 | The [up-to-date rule](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-status-checks-to-pass-before-merging) on `dev` may block a sync from `main` when `dev` has moved, for example after a hotfix. Core §13 says that a sync is checked as the proposed merge, without first merging `dev` into `main`. The effect on GitHub is inferred and not tested. | The setting and the framework rule may conflict, and a hotfix might not reach `dev` | Test and decide before the first release. Do not merge `dev` into `main` to unblock a sync. |
 | GitHub allows both merge methods on both branches | A wrong choice is possible at merge | The Owner checks the method at each merge |
-| Dependabot security updates are off | Fixes for vulnerable packages are not proposed automatically | Turn on under issue #111 |
 | Code scanning is not configured | Some code weaknesses can go unnoticed | Child issue 2 of #106 |
 | Rules for held-out evaluation data are not defined | An evaluation result could be biased | Define before the first evaluation run |
 | The [publication audit](release/public_release_readiness_audit.md) covers commit `8dcd126` of 2026-08-17. No later audit is recorded here. | Later history has no recorded publication check | Scan the full history under child issue 2 of #106 |
+| GitHub's documentation lists [Dependabot support for uv 0.11](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#supported-ecosystems-maintained-by-github), and OIAP requires uv 0.13 | Dependabot may not update the Python packages | Check the result after the merge. If it fails, update Python packages by hand. |
+| Dependabot may not cover the pgvector image in `ci.yml` | A new image version can go unnoticed | Check it by hand |
