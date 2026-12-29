@@ -82,6 +82,9 @@ A pull request should have:
   configuration, an endpoint, a command, or a documented limitation, update the
   affected documentation in the same pull request.
 
+Dependabot pull requests need no issue, project branch name or changelog line. They need the same
+checks, review and approval. The release pull request summarizes them in the changelog.
+
 ## Review
 
 OIAP currently has one maintainer. Before a merge, the final diff needs a read-only review by at
@@ -110,7 +113,9 @@ traced and audited.
   (PRD).
 - **Every pull request to `dev`** adds a line under `Unreleased` in `CHANGELOG.md`, in the
   matching group (Added, Changed, Deprecated, Removed, Fixed, Security), with its pull
-  request and issue links. Documentation-only and internal changes are included.
+  request and issue links. Documentation-only and internal changes are included. Dependabot
+  pull requests also target `dev`, but they need no changelog line. The release pull request
+  summarizes them.
 - **Every release pull request from `dev` to `main`** moves the `Unreleased` entries to a new
   version heading with the release date (`YYYY-MM-DD`) and adds its comparison link at the
   bottom of the file.

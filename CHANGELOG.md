@@ -27,6 +27,8 @@ and have no version or tag.
 - Clause map, tool inventory, fresh-session check results and per-path verification in the
   adoption record; framework and GitHub sources IN-04 to IN-06 and GH-02 to GH-04, and
   unverified item UV-18, in `docs/references.md` (issue [#95]).
+- `.github/CODEOWNERS` and weekly Dependabot updates for uv, npm, Docker and GitHub Actions, with
+  the related rule in `CONTRIBUTING.md` (issue [#111]).
 
 ### Changed
 
