@@ -4,6 +4,8 @@
 
 This document defines the target architecture and governing boundaries for the Office Intelligence Automation Platform (OIAP). It is a design record for engineers, company decision-makers, AI engineers, security reviewers, and future auditors. The current phase covers architecture, governance, engineering decisions, and synthetic-data design only; it does not authorize implementation or production use.
 
+Sections 2 to 39 describe the target design. What the repository contains today is in [Current implementation](#40-current-implementation).
+
 ## 2. Business context
 
 Companies hold useful knowledge across policies, procedures, handbooks, and communication channels. Employees need timely answers, while management needs access controls, traceability, and accountable handling of uncertain or sensitive requests. OIAP is intended to provide a controlled foundation for knowledge retrieval and, later, approved communication workflows.
@@ -272,3 +274,148 @@ Extraction from the modular monolith is considered only when measured needs demo
 - [ ] Future communications cannot execute without explicit authorization and human approval.
 - [ ] Service decomposition is evidence-driven, not assumed.
 - [ ] Remaining company decisions are recorded with owners and review dates.
+
+## 40. Current implementation
+
+This section describes the code in this repository. It is not evidence that a deployment is running.
+Setup and test commands are in the [development guide](../development.md).
+
+### 40.1 Application structure
+
+```mermaid
+flowchart LR
+    Browser["Browser"] --> UI["React and TypeScript"]
+    UI --> API["FastAPI"]
+    API --> Identity["Identity and session services"]
+    API --> HR["HR retrieval and answer services"]
+    Identity --> Repos["Repository interfaces"]
+    HR --> Repos
+    Repos --> DB["PostgreSQL and pgvector"]
+    HR --> Providers["Embedding and generation interfaces"]
+    Providers --> OpenAI["OpenAI APIs"]
+```
+
+The backend is a FastAPI modular monolith. It separates HTTP [routes](../../src/vora_oiap/api/router.py),
+[services](../../src/vora_oiap/services/), [repositories](../../src/vora_oiap/repositories/) and
+[model providers](../../src/vora_oiap/providers/). It has typed configuration, request correlation
+IDs and curated error messages. LangGraph and the Model Context Protocol (MCP) from sections 11 and
+15 are not implemented.
+
+### 40.2 Documents, retrieval and answers
+
+Application services validate documents, record approval decisions and publish eligible versions.
+There is no API route for document administration. PostgreSQL stores documents, versions, chunks,
+embedding sets and embeddings separately.
+
+The [README](../../README.md#how-it-works) shows the path from a question to a cited answer. These
+rules apply on that path:
+
+- [Retrieval](../../src/vora_oiap/services/hr_retrieval.py) uses cosine distance and an exact vector
+  scan. It filters by tenant, active document version, active embedding set, embedding model, model
+  version and vector dimension. It does not yet filter by the access level of each document.
+  Retrieval has no relevance threshold, so it returns the closest chunks even when none answers the
+  question.
+- The [answer service](../../src/vora_oiap/services/hr_rag.py) treats retrieved text as untrusted
+  evidence. It rejects an answer that cites a source outside the supplied context, and it returns
+  the insufficient-evidence result when an answer has no citation. A valid citation does not prove
+  that every claim in the answer is true.
+- `POST /api/v1/hr/ask` accepts a question and a `tenant_id` field kept for compatibility. The field
+  must match the signed-in user's tenant, and retrieval uses the tenant from the server session.
+- A successful response contains `answer`, `citations` and `insufficient_evidence`. Insufficient
+  evidence is a normal HTTP 200 result. Citations use stable document keys and heading paths. See
+  the [route](../../src/vora_oiap/api/routes/hr_rag.py) and the
+  [schema](../../src/vora_oiap/schemas/hr_rag.py).
+- The rate limiter runs in the process memory of each instance. The default is five requests per
+  client per minute.
+
+The browser keeps the visible conversation in memory only. Each request uses the current question
+and the evidence retrieved for it. The interface shows separate messages for insufficient evidence,
+rate limiting and other errors.
+
+### 40.3 Sign-in and authorization
+
+```mermaid
+flowchart TD
+    Login["Tenant identifier, email, and password"] --> Verify["Verify local credentials"]
+    Verify --> Session["Issue opaque session cookie"]
+    Session --> Change{"Password change required?"}
+    Change -->|Yes| Password["Change password with request checks"]
+    Password --> Rotate["Rotate session and request token"]
+    Rotate --> Resolve
+    Change -->|No| Resolve["Resolve principal from server session"]
+    Resolve --> Access{"HR permission and tenant match?"}
+    Access -->|No| Deny["Reject HR request"]
+    Access -->|Yes| Retrieve["Retrieve within the principal's tenant"]
+```
+
+Local passwords are hashed with Argon2id. The database stores digests of session and cross-site
+request forgery (CSRF) tokens, and the browser receives an `HttpOnly` session cookie. Trusted-origin
+and CSRF checks protect signed-in operations such as password change and logout. The HR route
+requires the `hr_chat.use` permission.
+
+The browser API covers sign-in, restoring a session, renewing the CSRF token, password change and
+logout. One-time codes, invitations and account activation exist as services without browser routes.
+See the [authentication routes](../../src/vora_oiap/api/routes/auth.py), the
+[session dependencies](../../src/vora_oiap/api/dependencies.py) and
+[ADR-003](../decisions/ADR-003-authentication-and-session-management.md).
+
+### 40.4 AWS history
+
+No workflow deploys OIAP today. The deployment workflows were removed in issue #107, and the AWS
+account of the earlier demo is retired. The new deployment is planned in
+[issue #106](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/106)
+on VORA Platform Infrastructure v1.0.0, which no OIAP resource uses yet.
+
+The diagram shows the topology of the earlier demo, as the tracked configuration describes it.
+
+```mermaid
+flowchart LR
+    Browser["Browser"] --> CF["CloudFront"]
+    CF -->|Frontend| S3["Amazon S3 static bundle"]
+    CF -->|API| ALB["Application Load Balancer"]
+    ALB --> ECS["Amazon ECS on Fargate"]
+    Registry["Amazon ECR image registry"] --> ECS
+    Secrets["AWS Secrets Manager"] --> ECS
+    ECS --> DB["Amazon RDS for PostgreSQL and pgvector"]
+    ECS --> OpenAI["OpenAI APIs"]
+    ECS --> Logs["Amazon CloudWatch Logs"]
+```
+
+The demo used `oiap.vora-technologies.com` and, before that, a CloudFront hostname. See the
+[custom-domain milestone](../../CHANGELOG.md#production-custom-domain-2026-09-17) and the
+[domain runbook](../../infra/terraform/environments/production/CUSTOM_DOMAIN.md). The
+[load balancer configuration](../../infra/terraform/modules/backend/load_balancing.tf) declares a
+public HTTP origin. Whether the origin could be reached without CloudFront was not verified. The
+former shared DNS and Terraform state resources belonged to
+`vora-technologies/vora-platform-infrastructure`. The [Terraform guide](../../infra/terraform/README.md) documents the earlier setup.
+
+### 40.5 Continuous integration
+
+```mermaid
+flowchart LR
+    Event["Pull request or push to dev or main"] --> Python["Python: Ruff, mypy, tests"]
+    Event --> Database["Database: PostgreSQL and pgvector tests"]
+    Event --> Frontend["Front end: lint, types, tests, build"]
+    Event --> Container["Container: build, import, offline migration SQL"]
+    Event --> Scan["Dependency scan: uv.lock and package-lock.json"]
+    Python --> Gate["CI gate"]
+    Database --> Gate
+    Frontend --> Gate
+    Container --> Gate
+    Scan --> Gate
+```
+
+The [CI workflow](../../.github/workflows/ci.yml) runs every job on each pull request to `dev` or
+`main` and on each push to these branches. `CI gate` passes only when every other job passes, and the
+branch rulesets require it. Actions are pinned to full commit SHAs. The workflow uses no secrets or
+cloud credentials, and the container job does not push the image.
+
+### 40.6 Evaluation
+
+The [evaluation harness](../../src/vora_oiap/evaluation/) uses four synthetic documents and twelve
+questions. Retrieval is scored by whether the expected evidence appears in the top one, three or five
+results. Grounding checks cover valid citations and insufficient evidence. The runs in CI use
+deterministic providers, so they verify the pipeline and the scoring, not the quality of a live
+model. The deterministic model always cites the first source it receives, so it cannot report
+insufficient evidence. The tests expect it to fail the questions that have no answer in the
+documents.

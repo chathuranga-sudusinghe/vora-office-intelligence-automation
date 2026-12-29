@@ -24,38 +24,13 @@ Do not push directly to `dev` or `main`.
 
 ## Development Setup
 
-See [`README.md`](README.md) for runtime requirements, virtual environment
-setup, database and pgvector setup, environment configuration, and how to start
-the application. Setup instructions are not duplicated here, so that they do
-not drift out of step with the README.
-
-Database integration tests require a disposable PostgreSQL database configured
-through `TEST_DATABASE_URL`. That database is upgraded and downgraded by the
-test suite, so it must never point at a shared, development, staging, or
-production database.
+The [development guide](docs/development.md) covers the requirements, the local
+setup, how to start the application, and the test commands.
 
 ## Quality Requirements
 
-Run the relevant checks locally before opening a pull request, and make sure
-they pass.
-
-Backend, from the repository root after `uv sync --locked`:
-
-```bash
-uv run --no-sync pytest --ignore=tests/integration/database
-uv run --no-sync ruff check .
-uv run --no-sync ruff format --check src tests
-uv run --no-sync mypy
-```
-
-Frontend, from the `frontend/` directory:
-
-```bash
-npm test
-npm run lint
-npm run typecheck
-npm run build
-```
+Run the relevant [checks](docs/development.md#checks) locally before opening a
+pull request, and make sure they pass.
 
 Run the backend checks for any change under `src/`, `tests/`, or
 `migrations/`, and the frontend checks for any change under `frontend/`. A
