@@ -22,7 +22,7 @@ review and its disposition are in [Review record](#20-review-record).
 1. [Scope and method](#1-scope-and-method)
 2. [Current state](#2-current-state)
 3. [Gaps and risks](#3-gaps-and-risks)
-4. [Patterns from Vora AIP](#4-patterns-from-vora-aip)
+4. [Design patterns](#4-design-patterns)
 5. [Capabilities to preserve](#5-capabilities-to-preserve)
 6. [Target architecture](#6-target-architecture)
 7. [Microsoft Graph and Entra ID integration](#7-microsoft-graph-and-entra-id-integration)
@@ -70,15 +70,6 @@ Status terms follow the AI Agent Governance Framework v3.4.0 (core §8.1): **Imp
 exists), **Locally validated**, **CI validated**, **Measured**, **Deployment code present**,
 **Actually deployed**, **Production-validated** and **Target design**. No check was run while
 writing this plan, so no capability is described here as validated.
-
-Vora AIP (`vora-academic-intelligence-platform`) is used as a design reference. Its own
-production plan (`docs/project-plan.md` at commit `7e73c59`, "Current status") lists the
-LangGraph assistant, retrieval, approval workflow, PostgreSQL rebuild, worker separation, model
-gateway, work queue and row-level security as Target design. The same status table (lines
-613–617) lists as implemented only a MySQL schema from a coursework design (to be replaced), a
-FastAPI records application, server-side sessions, an eight-template rule-based Text-to-SQL
-module and the uv project files. None of the patterns below is implemented in AIP, so they are
-reasoned designs to be proven in OIAP, not reusable working code.
 
 ## 2. Current state
 
@@ -133,36 +124,33 @@ work below extends that structure; it does not require a rewrite.
 | G7 | Medium | Architecture documents and ADR-002 describe a pre-implementation design, including LangGraph and an OIAP MCP server in Phase 1 | [system-architecture.md](../architecture/system-architecture.md) sections 1, 7, 15.1 and 27; [ADR-002](../decisions/ADR-002-hr-first-document-automation.md) lines 23–34; [hr-document-automation-phase1.md](../architecture/hr-document-automation-phase1.md) | New ADRs amend ADR-002; documents revised in place (section 18) |
 | G8 | High | The public demonstration is built around one deterministic account (live use unverified), and would share one service, database and model budget with any future enterprise tenant | Single ECS service and RDS instance; section 12.1 | Anonymous demo sessions in a separate demo runtime and database (section 12) before enterprise or real data |
 | G9 | Low | RDS is not managed by Terraform | [rds module](../../infra/terraform/modules/rds/README.md) | Import RDS before database role changes |
-| G10 | Low | `SECURITY.md` states that OIAP is not a deployed service; README line 339 names retired workflows; README line 547 says there is no manual deployment entry point | [SECURITY.md](../../SECURITY.md) lines 5–13; [README.md](../../README.md) | Correct the statements |
+| G10 | Low | `SECURITY.md` states that OIAP is not a deployed service; README line 339 names retired workflows; README line 547 says there is no manual deployment entry point | [SECURITY.md](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/blob/53b017d50d19893fa44f392096c4def649b3aeb5/SECURITY.md) lines 5–13; [README.md](../../README.md) | Correct the statements |
 | G11 | Medium | Document repository operations take a UUID without a tenant argument, so tenant isolation depends on callers | [documents.py](../../src/vora_oiap/repositories/postgres/documents.py) lines 50–76 | Tenant-scoped signatures, tenant-consistent foreign keys and row-level security (phase 2) |
 | G12 | Low | The synthetic seed writes active versions outside the approval path | [corpus.py](../../src/vora_oiap/evaluation/corpus.py) lines 55–105 | Keep it limited to synthetic tenants; real and SharePoint content must use the approval path |
 | G13 | High | The ALB is internet-facing with HTTP open to all IPv4 addresses, and CloudFront reaches it over HTTP only, so the origin can be called directly and edge-to-origin traffic is unencrypted | [load_balancing.tf](../../infra/terraform/modules/backend/load_balancing.tf) lines 12–17 and 69; [frontend module](../../infra/terraform/modules/frontend/main.tf) lines 32–45 | Restrict the origin to CloudFront and use HTTPS to the origin (D-34) before the demo launch |
 
-## 4. Patterns from Vora AIP
+## 4. Design patterns
 
-AIP status is taken from AIP's own plan. Each row is a proposed decision for OIAP.
+Each row is a proposed decision for OIAP.
 
-| Pattern | AIP status | OIAP today | Proposed OIAP decision | Phase |
-|---|---|---|---|---|
-| Separate web, assistant and executor runtimes | Target design | One process | Add a worker for ingestion and synchronization first; add an executor only with the first external write | 3 and 6 |
-| Read-only assistant tools and restricted execution credentials | Target design | Retrieval is read-only; one database setting | Separate database roles; separate Microsoft Graph read and write registrations and token custody (section 7.6) | 2, 4a and 6 |
-| LangGraph stateful orchestration | Accepted design, not built | Linear answer pipeline; ADR-002 targets LangGraph in Phase 1 | Defer until the first interruptible multi-step workflow (draft, approve, send); ADR-013 amends ADR-002 | 6 |
-| Persistent human approval with PostgreSQL checkpoints | Target design | Approval tables for documents and users | Adopt with LangGraph; approvals stay in OIAP tables and checkpoints hold references only | 6 |
-| Durable work queue with leases, heartbeats and recovery | Rules accepted, not built | None | PostgreSQL queue using `FOR UPDATE SKIP LOCKED` (PG-03, unverified), claim tokens and leases; no message broker until measurements require one | 3 |
-| Idempotency and duplicate-execution prevention | Target design | Seed is rerun-safe; no external writes exist | Idempotency keys on proposals and approvals; dispatch intent recorded before each external call; uncertain outcomes never retried automatically (section 8.2) | 3 and 6 |
-| Central model gateway | Target design | Provider interfaces with an output cap | Wrap the existing interfaces with timeouts, deadlines, retries, budgets and an outbound field allow-list; turn off SDK retries | 1 |
-| Bounded retries, circuit breaker, controlled fallback | Rules accepted, not built | SDK defaults | Timeouts and retries in phase 1; a shared circuit breaker once more than one task runs; fall back to an explicit "try later" result, never to an unevaluated provider | 1 and 3 |
-| Governed Text-to-SQL with fixed templates and a read-only role | Implemented (MySQL, eight templates) | Not applicable yet | Defer until a structured business dataset exists; never model-written SQL | 8 |
-| Tenant isolation with PostgreSQL row-level security | Target design | Identity lookups tenant-scoped; document repository is not (G11) | Row-level security with non-owner runtime roles, tenant-consistent foreign keys and transaction-local tenant context (section 10) | 2 |
-| Pydantic validation of inputs, tool arguments, tool results and model output | Target design | API and document schemas | Extend to model output and Microsoft Graph payloads; reject invalid data rather than repair it | 1 and 4 |
-| Data minimization for model calls | Target design | Bounded context only | Field allow-lists per call type in the gateway | 1 |
-| Audit, observability, security testing, evaluation | Partly designed | Invitation and activation audit | Audit every answer and Graph call; OpenTelemetry and CloudWatch first; LangSmith not used now; reconsidered at phase 6 under D-13, and any adoption needs separate dependency and provider approval | 1 onward |
-| Regression, held-out and fault-injection evaluation | Target design | Deterministic CI evaluation | Add a held-out split, evaluations with real models run by the project owner, and fault-injection tests | 1 and 3 |
-| Retention, deletion, backup, recovery, rollback | Target design | Not defined per store | Required by the real-content gate (section 15) | Before real content |
-| Database checks in CI started only by hand (AIP decision D11) | Accepted | Run on relevant pull requests | Kept automatic on relevant pull requests with disposable synthetic databases (D-18) | 0 |
-
-AIP's academic data model, OULAD import, MySQL history, `src/` package move and single-provider
-decision are not carried over.
+| Pattern | OIAP today | Proposed OIAP decision | Phase |
+|---|---|---|---|
+| Separate web, assistant and executor runtimes | One process | Add a worker for ingestion and synchronization first; add an executor only with the first external write | 3 and 6 |
+| Read-only assistant tools and restricted execution credentials | Retrieval is read-only; one database setting | Separate database roles; separate Microsoft Graph read and write registrations and token custody (section 7.6) | 2, 4a and 6 |
+| LangGraph stateful orchestration | Linear answer pipeline; ADR-002 targets LangGraph in Phase 1 | Defer until the first interruptible multi-step workflow (draft, approve, send); ADR-013 amends ADR-002 | 6 |
+| Persistent human approval with PostgreSQL checkpoints | Approval tables for documents and users | Adopt with LangGraph; approvals stay in OIAP tables and checkpoints hold references only | 6 |
+| Durable work queue with leases, heartbeats and recovery | None | PostgreSQL queue using `FOR UPDATE SKIP LOCKED` (PG-03, unverified), claim tokens and leases; no message broker until measurements require one | 3 |
+| Idempotency and duplicate-execution prevention | Seed is rerun-safe; no external writes exist | Idempotency keys on proposals and approvals; dispatch intent recorded before each external call; uncertain outcomes never retried automatically (section 8.2) | 3 and 6 |
+| Central model gateway | Provider interfaces with an output cap | Wrap the existing interfaces with timeouts, deadlines, retries, budgets and an outbound field allow-list; turn off SDK retries | 1 |
+| Bounded retries, circuit breaker, controlled fallback | SDK defaults | Timeouts and retries in phase 1; a shared circuit breaker once more than one task runs; fall back to an explicit "try later" result, never to an unevaluated provider | 1 and 3 |
+| Governed Text-to-SQL with fixed templates and a read-only role | Not applicable yet | Defer until a structured business dataset exists; never model-written SQL | 8 |
+| Tenant isolation with PostgreSQL row-level security | Identity lookups tenant-scoped; document repository is not (G11) | Row-level security with non-owner runtime roles, tenant-consistent foreign keys and transaction-local tenant context (section 10) | 2 |
+| Pydantic validation of inputs, tool arguments, tool results and model output | API and document schemas | Extend to model output and Microsoft Graph payloads; reject invalid data rather than repair it | 1 and 4 |
+| Data minimization for model calls | Bounded context only | Field allow-lists per call type in the gateway | 1 |
+| Audit, observability, security testing, evaluation | Invitation and activation audit | Audit every answer and Graph call; OpenTelemetry and CloudWatch first; LangSmith not used now; reconsidered at phase 6 under D-13, and any adoption needs separate dependency and provider approval | 1 onward |
+| Regression, held-out and fault-injection evaluation | Deterministic CI evaluation | Add a held-out split, evaluations with real models run by the project owner, and fault-injection tests | 1 and 3 |
+| Retention, deletion, backup, recovery, rollback | Not defined per store | Required by the real-content gate (section 15) | Before real content |
+| Database checks in CI | Run on relevant pull requests | Kept automatic on relevant pull requests with disposable synthetic databases (D-18) | 0 |
 
 ## 5. Capabilities to preserve
 
@@ -487,7 +475,7 @@ Row-level security requirements:
   tables; `FORCE ROW LEVEL SECURITY` is set on tenant tables.
 - Tenant context is set with `SET LOCAL` in each transaction. Policies read it with a missing-ok
   lookup, so an unset context returns and accepts no rows.
-- Trusted sources of tenant context, adapted from AIP's tenant-context design (lines 342–350):
+- Trusted sources of tenant context:
   - **Requests:** from the tenant of the validated server-side session.
   - **Entra sign-in:** before any tenant is set, a narrow function owned by a separate role
     returns only the OIAP tenant identifier and binding status for a validated `tid`. The user is
@@ -539,9 +527,7 @@ that keeps running, because a stopped worker cannot report its own queue (AWS-02
 
 ## 12. Public demo access
 
-This section adapts the public demo design of Vora AIP (decision D18 in AIP's
-`docs/project-plan.md` at commit `7e73c59678165ac192302c1c55a3aa52cfb19387`, "Public demo") to
-OIAP. AIP has accepted the decision but not built it, so it is design evidence only.
+This section describes the target design for public demo access.
 The accepted decisions are D-14, D-23 to D-28 and D-34; everything else here is Target design until
 built and checked.
 
@@ -925,7 +911,7 @@ Every decision is PROPOSED until accepted. Acceptance is recorded here with its 
 
 | ID | Proposed decision | Status |
 |---|---|---|
-| D-01 | Treat AIP patterns as designs and adopt them at the phases in section 4 | ACCEPTED 2026-12-06 |
+| D-01 | Treat the patterns in section 4 as designs and adopt them at the phases listed there | ACCEPTED 2026-12-06; wording updated 2026-12-29 |
 | D-02 | Fix document-level access in retrieval (G1) before any Microsoft 365 integration | ACCEPTED 2026-12-06 |
 | D-03 | Add a model gateway in phase 1 | ACCEPTED 2026-12-06 |
 | D-04 | Use PostgreSQL for the queue, checkpoints and approvals; no broker until measured need | ACCEPTED 2026-12-06 |
@@ -1029,7 +1015,7 @@ Existing documents are revised rather than duplicated, each in its own issue:
 - [framework-application-plan.md](../framework/framework-application-plan.md): phase status.
 - [README.md](../../README.md): line 339 names retired workflows; line 547 denies the manual
   deployment entry point that the orchestrator provides.
-- [SECURITY.md](../../SECURITY.md): deployment statement (G10).
+- [SECURITY.md](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/blob/53b017d50d19893fa44f392096c4def649b3aeb5/SECURITY.md): deployment statement (G10).
 - The [demo identity](../operations/production-demo-identity-runbook.md) and
   [password reset](../operations/production-demo-password-reset-runbook.md) runbooks: archive
   after the cutover runbook (ADR-016) has been executed.

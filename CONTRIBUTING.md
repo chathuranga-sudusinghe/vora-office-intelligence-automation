@@ -1,8 +1,9 @@
 # Contributing to OIAP
 
 Thank you for your interest in the Office Intelligence Automation Platform
-(OIAP). This is a maintainer-run project, so please open an issue to discuss a
-change before investing significant effort in it.
+(OIAP). The central
+[contribution guide](https://github.com/chathuranga-sudusinghe/.github/blob/dev/CONTRIBUTING.md)
+holds the common rules. This file holds the rules that are specific to OIAP.
 
 External code contributions require separate signed terms before acceptance. See
 [License](#license).
@@ -42,15 +43,11 @@ New behaviour needs tests. Fixed bugs need a test that fails without the fix.
 
 A pull request should have:
 
-- **Focused scope** — one logical change. Split unrelated work into separate
-  pull requests.
 - **A clear title and description** — what changed, why, and anything a
   reviewer should look at closely.
 - **An issue reference** — use `Refs #<number>` without closing keywords. The
   maintainer closes the issue after checking its acceptance criteria.
 - **Relevant tests** — covering the new or changed behaviour.
-- **No unrelated changes** — no drive-by reformatting, dependency bumps, or
-  refactors that are not part of the stated scope.
 - **No secrets or private data** — no credentials, API keys, tokens, real
   company or personal data, or machine-specific local paths.
 - **Documentation updates where behaviour changes** — if a change alters
@@ -123,19 +120,20 @@ synthetic.
 
 ## Security
 
-Do not report a suspected vulnerability in a public issue or pull request. See
-[`SECURITY.md`](SECURITY.md) for the private reporting process and the current
-security expectations.
+Do not report a suspected vulnerability in a public issue or pull request.
+Follow the central
+[security policy](https://github.com/chathuranga-sudusinghe/.github/blob/dev/SECURITY.md).
+If you find a committed secret or real personal data in this repository, report
+it through the same private route.
 
 ## Code of Conduct
 
-Participation in this project is subject to the
-[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+Participation in this project is subject to the central
+[Code of Conduct](https://github.com/chathuranga-sudusinghe/.github/blob/dev/CODE_OF_CONDUCT.md).
 
 ## License
 
-Technical feedback and bug reports are welcome. Follow [SECURITY.md](SECURITY.md) for
-private vulnerability reporting.
+Technical feedback and bug reports are welcome.
 
 Before accepting a new external original contribution, OIAP requires a written
 assignment of the applicable copyright economic rights in that contribution to

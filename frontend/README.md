@@ -51,6 +51,6 @@ variables are exposed to the browser bundle, so never put a secret in them.
 
 ## Scope
 
-This is a single-page MVP. The tenant ID field is temporary internal routing
-for local development; it is not sign-in and grants no access rights. There is
-no authentication, document management, or chat history in this branch.
+The interface covers sign-in, password change, sign-out and HR questions with
+sources. It has no document administration, and the conversation is lost when
+the page is reloaded.
