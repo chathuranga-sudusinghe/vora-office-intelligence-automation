@@ -37,9 +37,11 @@ and have no version or tag.
   rules apply from the effective date in that record (issue [#111]).
 - `CONTRIBUTING.md` sets the review rules for a project with one maintainer and for contributors,
   and the first release is `v0.1.0` instead of 1.0.0 (issue [#111]).
-- `README.md` is a short overview with one diagram and the adopted framework versions. Setup and test
+- `README.md` has a contents list, one diagram and the adopted framework versions. Setup and test
   commands moved to `docs/development.md`, and implementation details to section 40 of
-  `docs/architecture/system-architecture.md` (issue [#111]).
+  `docs/architecture/system-architecture.md` (issues [#111] and [#119]).
+- The central `.github` code of conduct and security policy replace `CODE_OF_CONDUCT.md` and
+  `SECURITY.md`. `CONTRIBUTING.md` keeps only the OIAP rules (issue [#119]).
 - AI guidance in `README.md` and `CONTRIBUTING.md` points to `AGENTS.md` ([#91], issue [#90]).
 - `AGENTS.md` adoption accepted by the Owner; dependency guidance now points to
   `pyproject.toml` ([#96], issue [#94]).
@@ -230,3 +232,4 @@ Released in [#81].
 [#109]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/109
 [#110]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/110
 [#111]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/111
+[#119]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/119

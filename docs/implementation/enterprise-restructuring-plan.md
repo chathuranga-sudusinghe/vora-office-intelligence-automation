@@ -133,7 +133,7 @@ work below extends that structure; it does not require a rewrite.
 | G7 | Medium | Architecture documents and ADR-002 describe a pre-implementation design, including LangGraph and an OIAP MCP server in Phase 1 | [system-architecture.md](../architecture/system-architecture.md) sections 1, 7, 15.1 and 27; [ADR-002](../decisions/ADR-002-hr-first-document-automation.md) lines 23–34; [hr-document-automation-phase1.md](../architecture/hr-document-automation-phase1.md) | New ADRs amend ADR-002; documents revised in place (section 18) |
 | G8 | High | The public demonstration is built around one deterministic account (live use unverified), and would share one service, database and model budget with any future enterprise tenant | Single ECS service and RDS instance; section 12.1 | Anonymous demo sessions in a separate demo runtime and database (section 12) before enterprise or real data |
 | G9 | Low | RDS is not managed by Terraform | [rds module](../../infra/terraform/modules/rds/README.md) | Import RDS before database role changes |
-| G10 | Low | `SECURITY.md` states that OIAP is not a deployed service; README line 339 names retired workflows; README line 547 says there is no manual deployment entry point | [SECURITY.md](../../SECURITY.md) lines 5–13; [README.md](../../README.md) | Correct the statements |
+| G10 | Low | `SECURITY.md` states that OIAP is not a deployed service; README line 339 names retired workflows; README line 547 says there is no manual deployment entry point | [SECURITY.md](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/blob/53b017d50d19893fa44f392096c4def649b3aeb5/SECURITY.md) lines 5–13; [README.md](../../README.md) | Correct the statements |
 | G11 | Medium | Document repository operations take a UUID without a tenant argument, so tenant isolation depends on callers | [documents.py](../../src/vora_oiap/repositories/postgres/documents.py) lines 50–76 | Tenant-scoped signatures, tenant-consistent foreign keys and row-level security (phase 2) |
 | G12 | Low | The synthetic seed writes active versions outside the approval path | [corpus.py](../../src/vora_oiap/evaluation/corpus.py) lines 55–105 | Keep it limited to synthetic tenants; real and SharePoint content must use the approval path |
 | G13 | High | The ALB is internet-facing with HTTP open to all IPv4 addresses, and CloudFront reaches it over HTTP only, so the origin can be called directly and edge-to-origin traffic is unencrypted | [load_balancing.tf](../../infra/terraform/modules/backend/load_balancing.tf) lines 12–17 and 69; [frontend module](../../infra/terraform/modules/frontend/main.tf) lines 32–45 | Restrict the origin to CloudFront and use HTTPS to the origin (D-34) before the demo launch |
@@ -1029,7 +1029,7 @@ Existing documents are revised rather than duplicated, each in its own issue:
 - [framework-application-plan.md](../framework/framework-application-plan.md): phase status.
 - [README.md](../../README.md): line 339 names retired workflows; line 547 denies the manual
   deployment entry point that the orchestrator provides.
-- [SECURITY.md](../../SECURITY.md): deployment statement (G10).
+- [SECURITY.md](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/blob/53b017d50d19893fa44f392096c4def649b3aeb5/SECURITY.md): deployment statement (G10).
 - The [demo identity](../operations/production-demo-identity-runbook.md) and
   [password reset](../operations/production-demo-password-reset-runbook.md) runbooks: archive
   after the cutover runbook (ADR-016) has been executed.

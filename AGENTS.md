@@ -117,7 +117,7 @@ messages and review prompts in chat, not in files.
   evaluation data, and keep held-out test data sealed.
 - Database migrations are reversible or have a documented recovery path, and are reviewed before
   they run. Every write to an external system has a documented rollback or recovery path.
-- Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes.
+- Report vulnerabilities privately, as the central [security policy](https://github.com/chathuranga-sudusinghe/.github/blob/dev/SECURITY.md) describes.
 
 ## Infrastructure rules
 
