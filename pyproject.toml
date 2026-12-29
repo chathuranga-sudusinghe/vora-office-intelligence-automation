@@ -6,16 +6,16 @@ requires-python = ">=3.15,<3.16"
 # Blocks an accidental upload to the Python Package Index.
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
-    "fastapi==0.168.4",
+    "fastapi==0.168.5",
     "uvicorn[standard]==0.58.0",
     "pydantic-settings==2.16.4",
-    "python-dotenv==1.2.4",
+    "python-dotenv==1.2.5",
     "SQLAlchemy==2.1.10",
     "alembic==1.20.1",
-    "psycopg[binary]==3.3.10",
+    "psycopg[binary]==3.3.11",
     "pgvector==0.5.1",
     "argon2-cffi==25.1.0",
-    "openai==3.74.1",
+    "openai==3.76.1",
 ]
 
 [dependency-groups]
