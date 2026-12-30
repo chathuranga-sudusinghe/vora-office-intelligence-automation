@@ -1,8 +1,0 @@
-name: Test finding
-on: workflow_dispatch
-permissions: {}
-jobs:
-  test:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
