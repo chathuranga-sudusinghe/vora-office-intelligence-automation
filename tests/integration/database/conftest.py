@@ -18,10 +18,12 @@ from vora_oiap.core.config import get_settings
 def _test_database_url() -> str:
     value = os.getenv("TEST_DATABASE_URL")
     if not value:
-        pytest.skip(
-            "TEST_DATABASE_URL is required for real PostgreSQL/pgvector integration tests",
-            allow_module_level=True,
-        )
+        message = "TEST_DATABASE_URL is required for real PostgreSQL/pgvector integration tests"
+        # A skipped suite would look like a pass in CI. GitHub Actions always sets CI to "true":
+        # https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables
+        if os.getenv("CI") == "true":
+            pytest.fail(message)
+        pytest.skip(message, allow_module_level=True)
     if not value.startswith("postgresql+psycopg://"):
         pytest.fail("TEST_DATABASE_URL must use postgresql+psycopg")
     return value

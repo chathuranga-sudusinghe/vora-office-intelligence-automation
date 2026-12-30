@@ -139,8 +139,8 @@ npm run build
 ```
 
 Database tests need a separate disposable PostgreSQL and pgvector database. The tests read
-`TEST_DATABASE_URL` from the shell, not from `.env`, and are skipped without it. This example adds a
-separate database to the container from step 2:
+`TEST_DATABASE_URL` from the shell, not from `.env`, and are skipped without it, except in CI, where
+they fail. This example adds a separate database to the container from step 2:
 
 ```bash
 docker exec oiap-postgres-dev createdb -U oiap oiap_test

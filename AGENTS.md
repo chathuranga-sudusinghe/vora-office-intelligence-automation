@@ -152,8 +152,8 @@ uv run --no-sync mypy
 - For frontend changes, run `npm test`, `npm run lint`, `npm run typecheck` and `npm run build`
   from `frontend/` with the installed dependencies.
 - Database tests need a disposable synthetic PostgreSQL and pgvector database. An agent needs
-  approval for each run. [CI](.github/workflows/ci.yml) runs them automatically, which is a
-  [recorded gap](docs/adoption.md#known-gaps).
+  approval for each run. In [CI](.github/workflows/ci.yml), a pull request run waits for the Owner's
+  approval, and the Owner's merge starts the run on `dev` or `main`.
 - For documentation, check links, facts and formatting.
 
 ## Git and GitHub

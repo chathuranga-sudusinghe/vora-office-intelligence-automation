@@ -394,7 +394,9 @@ former shared DNS and Terraform state resources belonged to
 ```mermaid
 flowchart LR
     Event["Pull request or push to dev or main"] --> Python["Python: Ruff, mypy, tests"]
-    Event --> Database["Database: PostgreSQL and pgvector tests"]
+    Event -->|Pull request| Approval["Database approval"]
+    Approval -->|Approved| Database["Database: PostgreSQL and pgvector tests"]
+    Event -->|Push| Database
     Event --> Frontend["Front end: lint, types, tests, build"]
     Event --> Container["Container: build, import, offline migration SQL"]
     Event --> Scan["Dependency scan: uv.lock and package-lock.json"]
@@ -405,10 +407,12 @@ flowchart LR
     Scan --> Gate
 ```
 
-The [CI workflow](../../.github/workflows/ci.yml) runs every job on each pull request to `dev` or
-`main` and on each push to these branches. `CI gate` passes only when every other job passes, and the
-branch rulesets require it. Actions are pinned to full commit SHAs. The workflow uses no secrets or
-cloud credentials, and the container job does not push the image.
+The [CI workflow](../../.github/workflows/ci.yml) runs on each pull request to `dev` or `main` and on
+each push to these branches. On a pull request, the database job waits for approval in the
+`database-tests` environment. On a push, the approval job is skipped and the database job runs
+without it. `CI gate` passes only when the Python, database, front end, container and dependency scan
+jobs all succeed, and the branch rulesets require it. Actions are pinned to full commit SHAs. The
+workflow uses no secrets or cloud credentials, and the container job does not push the image.
 
 ### 40.6 Evaluation
 
