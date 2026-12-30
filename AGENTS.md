@@ -142,6 +142,7 @@ uv run --no-sync pytest --ignore=tests/integration/database
 uv run --no-sync ruff check .
 uv run --no-sync ruff format --check src tests
 uv run --no-sync mypy
+uv run --no-sync zizmor --offline --strict-collection .github/workflows
 ```
 
 - Start with targeted `pytest` paths. After Python changes, format with

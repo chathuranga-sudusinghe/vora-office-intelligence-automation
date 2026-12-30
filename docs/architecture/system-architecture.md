@@ -393,10 +393,10 @@ former shared DNS and Terraform state resources belonged to
 
 ```mermaid
 flowchart LR
-    Event["Pull request or push to dev or main"] --> Python["Python: Ruff, mypy, tests"]
+    Event["Pull request or push to dev or main"] --> Python["Python: Ruff, mypy, tests, workflow check"]
     Event --> Database["Database: PostgreSQL and pgvector tests"]
     Event --> Frontend["Front end: lint, types, tests, build"]
-    Event --> Container["Container: build, import, offline migration SQL"]
+    Event --> Container["Container: build, import, offline migration SQL, image scan"]
     Event --> Scan["Dependency scan: uv.lock and package-lock.json"]
     Python --> Gate["CI gate"]
     Database --> Gate
@@ -410,6 +410,14 @@ The [CI workflow](../../.github/workflows/ci.yml) runs every job on each pull re
 end, container and dependency scan jobs all succeed, and the branch rulesets require it. Actions are
 pinned to full commit SHAs. The workflow uses no secrets or cloud credentials, and the container job
 does not push the image.
+
+The Python job checks the workflow files with
+[zizmor](https://docs.zizmor.sh/usage/) in offline mode and fails on any finding that is not
+accepted. The container job scans the image with [Grype](https://github.com/anchore/scan-action) and
+fails on a high or critical vulnerability that has a fix.
+
+The [security scan workflow](../../.github/workflows/security-scan.yml) is set to repeat the
+dependency scan and scan a new image build from `dev` every week. It runs no database tests.
 
 ### 40.6 Evaluation
 

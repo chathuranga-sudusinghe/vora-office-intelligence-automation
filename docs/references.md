@@ -148,6 +148,7 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 | GH-24 | [About the tool status page](https://docs.github.com/en/code-security/concepts/code-scanning/tool-status-page#how-codeql-defines-scanned-files) | How CodeQL defines scanned files: a file counts when some of its lines were processed | Code scanning record (issue #123) | 2026-12-30 | Checked through a search summary |
 | GH-25 | [About setup types for code scanning](https://docs.github.com/en/code-security/concepts/code-scanning/setup-types#about-default-setup) | Default setup does not scan pull requests from forks, and weekly scans start after a push or pull request triggers a scan | Code scanning record and gap (issue #123) | 2026-12-30 | Checked through a search summary |
 | GH-26 | [Framework issue 51](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/issues/51) | Proposed conditions for automatic database tests in CI with synthetic data | Temporary exception in the adoption record and D-18 (issue #123) | 2026-12-30 | An open proposal, not a released rule. Its text can change |
+| GH-27 | [Events that trigger workflows: `schedule`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) | Runs on the default branch; `timezone`; turned off after 60 days without activity in a public repository | `security-scan.yml` and its gap (issue #123) | 2026-12-30 | Vendor behavior, not tested in this repository |
 
 ## OpenAI
 
@@ -167,6 +168,11 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 |---|---|---|---|---|---|
 | SC-01 | [Gitleaks 8.30.1 release](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | Version 8.30.1 | Git history scan (issue #123) | 2026-12-30 | Checked through a search summary. Options were confirmed by the two scan runs |
 | SC-02 | [git clone](https://git-scm.com/docs/git-clone#Documentation/git-clone.txt---mirror) and [git log](https://git-scm.com/docs/git-log) | `--mirror` maps all refs of the source; `--all` includes all refs | Coverage of the Git history scan (issue #123) | 2026-12-30 | Checked through a search summary. The refs in the copy were not listed |
+| SC-03 | [zizmor: Usage](https://docs.zizmor.sh/usage/) | Operating modes; exit codes; ignoring results | Workflow check in `ci.yml` (issue #123) | 2026-12-30 | The page follows the latest version, 1.34.0. Exit codes 0, 13 and 14 were seen with 1.33.1 |
+| SC-04 | [zizmor: Release notes](https://docs.zizmor.sh/release-notes/) | 1.33.1 and 1.34.0 | zizmor version in `pyproject.toml` (issue #123) | 2026-12-30 | 1.34.0 was released on 2026-12-29 and is not used yet |
+| SC-05 | [zizmor: `dependabot-cooldown`](https://docs.zizmor.sh/audits/#dependabot-cooldown) | Audit rule | Cooldown gap in the adoption record (issue #123) | 2026-12-30 | Read from the tool output, which links to this page |
+| SC-06 | [anchore/scan-action v7.4.3](https://github.com/anchore/scan-action/tree/11983a512817154c80a9db660c1a184be7513ed6) | Inputs; `action.js`; `GrypeVersion.js` | Image scan in `ci.yml` and `security-scan.yml` (issue #123) | 2026-12-30 | Installs Grype v0.122.1 at run time. Not run yet |
+| SC-07 | [Grype: Filter scan results](https://oss.anchore.com/docs/guides/vulnerability/filter-results/) | `--fail-on`; `--only-fixed`; ignore rules | Image scan rule (issue #123) | 2026-12-30 | Vendor documentation. Not run yet |
 
 ## Release conventions
 

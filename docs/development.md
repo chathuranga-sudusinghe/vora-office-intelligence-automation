@@ -127,7 +127,12 @@ uv run --no-sync pytest --ignore=tests/integration/database
 uv run --no-sync ruff check .
 uv run --no-sync ruff format --check src tests
 uv run --no-sync mypy
+uv run --no-sync zizmor --offline --strict-collection .github/workflows
 ```
+
+[zizmor](https://docs.zizmor.sh/usage/) checks the workflow files for security problems without
+network access. CI also scans the backend image, and a weekly workflow repeats the dependency and
+image scans.
 
 Frontend, from `frontend/`:
 

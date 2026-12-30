@@ -32,7 +32,7 @@ done.
 | Effective date | 2026-12-28 |
 | Accepted revision | The five files in [accepted files](#accepted-files), with two corrections from the last review: the wording of the public lookup row and the tool versions. The Owner accepted this version on 2026-12-28. |
 | Changes after acceptance | The two corrections above and the activation entry changed only this record: the status, this table, the checklist, the accepted files and the check results. The final review before the merge covers them. |
-| Changes after activation | On 2026-12-28 the Owner approved the new review and release rules. They changed `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/references.md`, the restructuring plan and this record. The final review result and the Owner's approval are written in the pull request. On 2026-12-29 the Owner approved one changed line in `AGENTS.md` (issue #119): the link for vulnerability reports points to the central security policy. The rule is the same, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner also approved the AI credit pilot (issue #121), listed under [approved adaptations](#approved-adaptations). It changes one rule in `AGENTS.md` and adds a review record to `CONTRIBUTING.md`. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner approved a changed rule in `AGENTS.md` (issue #123): database tests on pull requests wait for the Owner's approval. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On the same day the Owner approved one more changed sentence in `AGENTS.md` (issue #123): the AI credit trailers also go in the branch commit message. The fresh-session results are reused for the same reason. At 19:45 (Sri Lanka time) on 2026-12-30 the Owner approved a temporary exception (issue #123): database tests with synthetic data start by themselves in CI. It changes one rule in `AGENTS.md` and is listed under [known gaps](#known-gaps). The fresh-session results are reused for the same reason. |
+| Changes after activation | On 2026-12-28 the Owner approved the new review and release rules. They changed `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/references.md`, the restructuring plan and this record. The final review result and the Owner's approval are written in the pull request. On 2026-12-29 the Owner approved one changed line in `AGENTS.md` (issue #119): the link for vulnerability reports points to the central security policy. The rule is the same, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner also approved the AI credit pilot (issue #121), listed under [approved adaptations](#approved-adaptations). It changes one rule in `AGENTS.md` and adds a review record to `CONTRIBUTING.md`. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner approved a changed rule in `AGENTS.md` (issue #123): database tests on pull requests wait for the Owner's approval. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On the same day the Owner approved one more changed sentence in `AGENTS.md` (issue #123): the AI credit trailers also go in the branch commit message. The fresh-session results are reused for the same reason. At 19:45 (Sri Lanka time) on 2026-12-30 the Owner approved a temporary exception (issue #123): database tests with synthetic data start by themselves in CI. It changes one rule in `AGENTS.md` and is listed under [known gaps](#known-gaps). The fresh-session results are reused for the same reason. On 2026-12-30 the Owner also approved one more check command in `AGENTS.md` (issue #123): the workflow check with zizmor. The fresh-session results are reused for the same reason. |
 | Solo review policy and release rule | The Owner approved the wording in `CONTRIBUTING.md` on 2026-12-28. It takes effect on the day the first pull request of issue #111 is merged to `dev`, after the final review, the checks and the Owner's approval. |
 | Tracking | [Issue #111](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/111), part of [issue #106](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/106) |
 | Prior revision, the rollback target | Project instructions at `eb79bee88722b00599a4388cb74f99c49e43da66`, which follow AI Agent Governance Framework v3.0.1 at `ff14ec65e23bdb44577a995c3c21a4aef453d753`. The other three frameworks had no earlier pin. |
@@ -200,7 +200,7 @@ from the Owner's GitHub login is not verified.
 | `release-tag-protection` and `release-tag-integrity` | Only the administrator can create tags. Changing and deleting tags is blocked. |
 | Merge methods | Squash and merge commit. Rebase is off. |
 | Delete head branches after merge | Off. The Owner deletes merged issue branches. `dev` and `main` are never deleted. |
-| GitHub Actions | Selected actions only, full commit SHAs required, read-only default token |
+| GitHub Actions | Selected actions only, full commit SHAs required, read-only default token. The Owner added `anchore/scan-action@*` to the allowed actions for issue #123. |
 | Secret scanning, push protection, private vulnerability reporting, Dependabot alerts | On |
 | Dependabot security updates | On. The Owner turned it on, seen in the repository settings on 2026-12-29. |
 | Grouped security updates | On. The Owner turned it on, seen in the repository settings on 2026-12-29. |
@@ -247,6 +247,19 @@ two high alerts. Both were dismissed as false positives and are listed under
 | Result | No real secret found. All findings are false alarms. |
 | Limits | Gitleaks finds only patterns that it knows. Commits removed from GitHub earlier may be missing. The scan does not look for other private data. |
 
+### Image, workflow and weekly scans
+
+| Check | Tool | Fails on | Runs in |
+| --- | --- | --- | --- |
+| Image scan | [Grype](https://oss.anchore.com/docs/guides/vulnerability/filter-results/) through `anchore/scan-action` v7.4.3 | A high or critical vulnerability that has a fix | `ci.yml` and `security-scan.yml` |
+| Workflow check | [zizmor](https://docs.zizmor.sh/usage/#exit-codes) 1.33.1, offline mode, default persona | Any finding that is not accepted | `ci.yml` |
+| Dependency scan | `uv audit` and `npm audit` | Any known vulnerability in `uv.lock`, or a high or critical one in `package-lock.json` | `ci.yml` and `security-scan.yml` |
+
+On 2026-12-30 zizmor reported no finding in `ci.yml` and `security-scan.yml` in a local run. On that
+date the image scan, the workflow check and the weekly workflow had not run on GitHub. Their results,
+with one test finding for each of the two new checks, will be recorded in the pull request and in
+issue #123.
+
 ### Accepted findings
 
 The Owner accepted these as false alarms on 2026-12-30. They are reviewed again before the `v0.1.0`
@@ -261,6 +274,11 @@ release, or earlier if the line changes.
 | Gitleaks | `frontend/src/App.test.tsx`, line 12, and `frontend/src/api/hrRag.test.ts`, line 10 | Key of a synthetic document |
 | Gitleaks | `tests/integration/database/test_hr_grounded_rag.py`, line 31, and `tests/integration/test_hr_rate_limit.py`, line 75 | Key of a synthetic document |
 
+No zizmor or Grype finding is accepted. A new entry needs the reason, the Owner's approval and a
+review date. zizmor findings are then ignored with a
+[comment on the line](https://docs.zizmor.sh/usage/#with-comments), and Grype findings in
+`.grype.yaml`.
+
 ## Known gaps
 
 | Gap | Effect | Next step |
@@ -274,3 +292,6 @@ release, or earlier if the line changes.
 | Rules for held-out evaluation data are not defined | An evaluation result could be biased | Define before the first evaluation run |
 | The last full publication audit covers commit `8dcd126` of 2026-08-17 and is not published. The history scan of 2026-12-30 covers secrets only. | Later history is not checked for other private data | Check before the `v0.1.0` release |
 | Dependabot does not check the pgvector image in `ci.yml` or the uv image in `Dockerfile`. The logs of its first run on 2026-12-29 show neither image among the checked dependencies. | A new image version can go unnoticed | Check both by hand. Update the uv version in `Dockerfile` and `ci.yml` together. |
+| GitHub [turns off scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) in a public repository after 60 days without activity. | The weekly scan can stop | Check the last run before each release, and turn the workflow on again if needed |
+| The image scan leaves out vulnerabilities that have no fix. | A serious vulnerability without a fix is not shown | Review the full list before the `v0.1.0` release |
+| The workflow check covers `.github/workflows` only. In `.github/dependabot.yml`, zizmor reports four medium [`dependabot-cooldown`](https://docs.zizmor.sh/audits/#dependabot-cooldown) findings: it expects 7 days, and GitHub's default is 3. | A harmful new package version could be proposed sooner | Decide on a 7-day cooldown before the `v0.1.0` release |
