@@ -58,32 +58,8 @@ jobs:
       - name: Test without a database
         run: uv run --no-sync pytest --ignore=tests/integration/database
 
-  # On a pull request, this job waits for the maintainer's approval in the database-tests
-  # environment. It is skipped after a merge, because the maintainer's merge starts that run.
-  # The environment must exist first, or GitHub creates it without protection rules:
-  # https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments#creating-an-environment
-  # https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
-  approval:
-    name: Database approval
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    environment: database-tests
-    permissions: {}
-    steps:
-      - name: Confirm the approval
-        run: echo "The database tests are approved for this run."
-
   database:
     name: Database
-    needs: approval
-    # Runs after an approval, or on a push. A rejected approval leaves this job skipped,
-    # and CI gate then fails because it accepts only "success".
-    # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds
-    # https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#needs-context
-    if: >-
-      ${{ !cancelled() && (needs.approval.result == 'success' ||
-      (github.event_name == 'push' && needs.approval.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
