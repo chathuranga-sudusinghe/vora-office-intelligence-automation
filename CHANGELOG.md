@@ -66,6 +66,8 @@ and have no version or tag.
   ([#110], issue [#109]).
 - `AGENTS.md` and `docs/adoption.md` start a pilot that credits AI tools in commit messages, and
   `CONTRIBUTING.md` states what the review and approval record holds (issue [#121]).
+- Database tests on pull requests wait for approval in the `database-tests` environment, and they
+  fail in CI when `TEST_DATABASE_URL` is missing (issue [#123]).
 
 ### Removed
 
@@ -236,3 +238,4 @@ Released in [#81].
 [#111]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/111
 [#119]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/119
 [#121]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/121
+[#123]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/123
