@@ -150,7 +150,7 @@ Each row is a proposed decision for OIAP.
 | Audit, observability, security testing, evaluation | Invitation and activation audit | Audit every answer and Graph call; OpenTelemetry and CloudWatch first; LangSmith not used now; reconsidered at phase 6 under D-13, and any adoption needs separate dependency and provider approval | 1 onward |
 | Regression, held-out and fault-injection evaluation | Deterministic CI evaluation | Add a held-out split, evaluations with real models run by the project owner, and fault-injection tests | 1 and 3 |
 | Retention, deletion, backup, recovery, rollback | Not defined per store | Required by the real-content gate (section 15) | Before real content |
-| Database checks in CI | Run on relevant pull requests | Required on pull requests after approval, with disposable synthetic databases (D-18) | 0 |
+| Database checks in CI | Run on relevant pull requests | Required and automatic on pull requests, with disposable synthetic databases (D-18) | 0 |
 
 ## 5. Capabilities to preserve
 
@@ -928,7 +928,7 @@ Every decision is PROPOSED until accepted. Acceptance is recorded here with its 
 | D-15 | Egress design per runtime and budget ownership (G6). The Owner owns the budget. The design is chosen in issue 7 and is in place before the demo launch and before any runtime holds Microsoft Graph credentials | ACCEPTED 2026-12-06 |
 | D-16 | Teams deferred; evaluated at P8, after approved mail and calendar (P6 and P7) are complete, starting with delegated send | ACCEPTED 2026-12-06 |
 | D-17 | Follow GDPR as the baseline data-protection standard. Data stays in AWS `ap-south-1` for now; transfers outside the EU rely on a lawful Chapter V mechanism in the AWS and OpenAI data processing terms (EU-01, unverified). EU data residency is reconsidered before RC if a tenant requires it | ACCEPTED 2026-12-06 |
-| D-18 | Database checks stay required on pull requests to `dev` and `main`, against the disposable pgvector service container in CI with synthetic data. Each pull request run waits for the Owner's approval, and the Owner's merge starts the run after it (issue #123). Per-run approval also applies to agent-run database tests outside CI. Before the workflow change in issue #123, the pull request runs started automatically | ACCEPTED 2026-12-06, changed 2026-12-30 |
+| D-18 | Database checks stay required on pull requests to `dev` and `main`, against the disposable pgvector service container in CI with synthetic data. They start automatically, under a temporary exception in the adoption record until a framework release allows it. Per-run approval applies to agent-run database tests outside CI. An approval step for pull request runs was tried in pull requests #124 and #125 and removed (issue #123) | ACCEPTED 2026-12-06, changed 2026-12-30 |
 | D-19 | Access from OIAP descriptors assigned at approval; no SharePoint permission mirror unless a high-privilege grant is separately approved | ACCEPTED 2026-12-06 |
 | D-20 | Drafts held in OIAP and sent with `sendMail`; no Outlook mailbox drafts | ACCEPTED 2026-12-06 |
 | D-21 | Unresolved mail sends are never retried automatically | ACCEPTED 2026-12-06 |

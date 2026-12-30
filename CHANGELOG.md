@@ -68,8 +68,8 @@ and have no version or tag.
   ([#110], issue [#109]).
 - `AGENTS.md` and `docs/adoption.md` start a pilot that credits AI tools in commit messages, and
   `CONTRIBUTING.md` states what the review and approval record holds (issue [#121]).
-- Database tests on pull requests wait for approval in the `database-tests` environment, and they
-  fail in CI when `TEST_DATABASE_URL` is missing (issue [#123]).
+- Database tests fail in CI when `TEST_DATABASE_URL` is missing. They start automatically on pull
+  requests, after a short trial of an approval step (issue [#123]).
 
 ### Removed
 
