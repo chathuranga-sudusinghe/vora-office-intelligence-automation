@@ -143,6 +143,10 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 | GH-19 | [Managing environments for deployment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments#creating-an-environment) | Creating an environment: a workflow that names a missing environment creates it without protection rules | The `database-tests` environment is created before `ci.yml` uses it (issue #123) | 2026-12-30 | Checked through a search summary. Required reviewers are covered by GH-01 |
 | GH-20 | [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) and [Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) | `needs`: a job is skipped when a job it needs fails or is skipped, unless a condition lets it continue; the values of `needs.<job_id>.result` | Condition of the `Database` job (issue #123) | 2026-12-30 | Checked through a search summary. The result of a rejected approval is tested on GitHub |
 | GH-21 | [Variables reference](https://docs.github.com/en/actions/reference/workflows-and-actions/variables) | `CI` is always `true` in GitHub Actions | Missing `TEST_DATABASE_URL` fails in CI (issue #123) | 2026-12-30 | Checked through a search summary |
+| GH-22 | [Configuring default setup for code scanning](https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning) | Setup steps, languages and query suites | CodeQL setup (issue #123) | 2026-12-30 | Checked through a search summary |
+| GH-23 | [Code scanning merge protection](https://docs.github.com/en/code-security/concepts/code-scanning/merge-protection#exceptions-and-limitations) | Exceptions and limitations: Dependabot pull requests analyzed by default setup; all lines of an alert must be in the pull request diff | Code scanning rule and its gap (issue #123) | 2026-12-30 | Checked through a search summary. Blocking is not tested in this repository |
+| GH-24 | [About the tool status page](https://docs.github.com/en/code-security/concepts/code-scanning/tool-status-page#how-codeql-defines-scanned-files) | How CodeQL defines scanned files: a file counts when some of its lines were processed | Code scanning record (issue #123) | 2026-12-30 | Checked through a search summary |
+| GH-25 | [About setup types for code scanning](https://docs.github.com/en/code-security/concepts/code-scanning/setup-types#about-default-setup) | Default setup does not scan pull requests from forks, and weekly scans start after a push or pull request triggers a scan | Code scanning record and gap (issue #123) | 2026-12-30 | Checked through a search summary |
 
 ## OpenAI
 
@@ -155,6 +159,13 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 | ID | Source | Section | Applies to | Verified | Limits |
 |---|---|---|---|---|---|
 | AN-01 | [Claude Code: All settings](https://code.claude.com/docs/en/settings-reference) | `attribution`: the default commit trailer uses `noreply@anthropic.com` | Claude address in the AI credit pilot (issue #121) | 2026-12-29 | Checked through a search summary. The linked GitHub account is not tested. The default uses the model name, and the pilot uses `Claude` |
+
+## Security scanning tools
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| SC-01 | [Gitleaks 8.30.1 release](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | Version 8.30.1 | Git history scan (issue #123) | 2026-12-30 | Checked through a search summary. Options were confirmed by the two scan runs |
+| SC-02 | [git clone](https://git-scm.com/docs/git-clone#Documentation/git-clone.txt---mirror) and [git log](https://git-scm.com/docs/git-log) | `--mirror` maps all refs of the source; `--all` includes all refs | Coverage of the Git history scan (issue #123) | 2026-12-30 | Checked through a search summary. The refs in the copy were not listed |
 
 ## Release conventions
 

@@ -29,6 +29,8 @@ and have no version or tag.
   unverified item UV-18, in `docs/references.md` (issue [#95]).
 - `.github/CODEOWNERS` and weekly Dependabot updates for uv, npm, Docker and GitHub Actions, with
   the related rule in `CONTRIBUTING.md` (issue [#111]).
+- CodeQL code scanning, a merge rule on `dev` for high and critical alerts in changed lines, and
+  records of the first scan and the Git history scan in `docs/adoption.md` (issue [#123]).
 
 ### Changed
 
