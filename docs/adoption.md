@@ -32,7 +32,7 @@ done.
 | Effective date | 2026-12-28 |
 | Accepted revision | The five files in [accepted files](#accepted-files), with two corrections from the last review: the wording of the public lookup row and the tool versions. The Owner accepted this version on 2026-12-28. |
 | Changes after acceptance | The two corrections above and the activation entry changed only this record: the status, this table, the checklist, the accepted files and the check results. The final review before the merge covers them. |
-| Changes after activation | On 2026-12-28 the Owner approved the new review and release rules. They changed `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/references.md`, the restructuring plan and this record. The final review result and the Owner's approval are written in the pull request. On 2026-12-29 the Owner approved one changed line in `AGENTS.md` (issue #119): the link for vulnerability reports points to the central security policy. The rule is the same, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner also approved the AI credit pilot (issue #121), listed under [approved adaptations](#approved-adaptations). It changes one rule in `AGENTS.md` and adds a review record to `CONTRIBUTING.md`. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner approved a changed rule in `AGENTS.md` (issue #123): database tests on pull requests wait for the Owner's approval. Instruction loading does not change, so the fresh-session results are reused under core §4.3. |
+| Changes after activation | On 2026-12-28 the Owner approved the new review and release rules. They changed `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/references.md`, the restructuring plan and this record. The final review result and the Owner's approval are written in the pull request. On 2026-12-29 the Owner approved one changed line in `AGENTS.md` (issue #119): the link for vulnerability reports points to the central security policy. The rule is the same, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner also approved the AI credit pilot (issue #121), listed under [approved adaptations](#approved-adaptations). It changes one rule in `AGENTS.md` and adds a review record to `CONTRIBUTING.md`. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner approved a changed rule in `AGENTS.md` (issue #123): database tests on pull requests wait for the Owner's approval. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On the same day the Owner approved one more changed sentence in `AGENTS.md` (issue #123): the AI credit trailers also go in the branch commit message. The fresh-session results are reused for the same reason. |
 | Solo review policy and release rule | The Owner approved the wording in `CONTRIBUTING.md` on 2026-12-28. It takes effect on the day the first pull request of issue #111 is merged to `dev`, after the final review, the checks and the Owner's approval. |
 | Tracking | [Issue #111](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/111), part of [issue #106](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/106) |
 | Prior revision, the rollback target | Project instructions at `eb79bee88722b00599a4388cb74f99c49e43da66`, which follow AI Agent Governance Framework v3.0.1 at `ff14ec65e23bdb44577a995c3c21a4aef453d753`. The other three frameworks had no earlier pin. |
@@ -158,7 +158,7 @@ read before that work.
 | --- | --- |
 | The Owner receives review findings in a fixed table and approves them in each round | Stricter than core §9. Kept from the first adoption. |
 | Code owner approval stays optional while OIAP has one maintainer. This is an exception to [core §13](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#13-enforcement-layers), which lists code-owner review where `CODEOWNERS` exists. | GitHub does not let authors [approve their own pull requests](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews), so a required approval would block the maintainer's changes. The review in `CONTRIBUTING.md`, the `CI gate` check and the Owner's approval still apply. Approved by the Owner on 2026-12-28. Revisit before the first contributor change. |
-| AI credit pilot for `v0.1.0`. This is an exception to the default in [core §10](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#10-writing-and-communication) that omits AI credits. A commit credits each AI tool that implemented a material part of it with [`Co-authored-by`](https://docs.github.com/en/pull-requests/how-tos/commit-changes/creating-a-commit-with-multiple-authors), and may name the AI reviewer with `Reviewed-by: <tool> (AI) <address>`. Names and addresses: `Claude <noreply@anthropic.com>` and `Codex <267193182+codex@users.noreply.github.com>`. If the first use shows that an address links to the wrong account, stop using that address. Past commits, review requirements, merge authority and execution paths do not change. | Gives accurate credit and tests the rules before a framework release (issue #121). The alternative was to wait for that release. The expected account for the Codex address is [`@codex`](https://github.com/codex). This link is not verified yet. The first use checks which account each address links to and completes the other [first-use checks in issue #121](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/121). Approved by the Owner on 2026-12-30. The pilot starts when its pull request is merged to `dev`, and that pull request uses no trailers. It ends when OIAP adopts a framework release with these rules, or when the Owner stops it. Review it before the `v0.1.0` release. |
+| AI credit pilot for `v0.1.0`. This is an exception to the default in [core §10](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#10-writing-and-communication) that omits AI credits. A commit credits each AI tool that implemented a material part of it with [`Co-authored-by`](https://docs.github.com/en/pull-requests/how-tos/commit-changes/creating-a-commit-with-multiple-authors), and may name the AI reviewer with `Reviewed-by: <tool> (AI) <address>`. Names and addresses: `Claude <noreply@anthropic.com>` and `Codex <267193182+codex@users.noreply.github.com>`. If the first use shows that an address links to the wrong account, stop using that address. Past commits, review requirements, merge authority and execution paths do not change. | Gives accurate credit and tests the rules before a framework release (issue #121). The alternative was to wait for that release. The expected account for the Codex address is [`@codex`](https://github.com/codex). In the first use, commit `71544bc` of pull request #124, the Claude address linked to the GitHub account `claude`. GitHub does not link `Reviewed-by` to an account, so the Codex address is still not verified. The other [first-use checks are in issue #121](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/121). Approved by the Owner on 2026-12-30. The pilot starts when its pull request is merged to `dev`, and that pull request uses no trailers. It ends when OIAP adopts a framework release with these rules, or when the Owner stops it. Review it before the `v0.1.0` release. |
 
 The earlier `Closes #n` adaptation ends when this baseline takes effect. Pull requests then use
 `Refs #n`, as [central policy](https://github.com/chathuranga-sudusinghe/.github/blob/c9fa06ffd671a35823a057291087fb37ebedd527/GOVERNANCE.md#contributions-and-releases)
@@ -204,20 +204,71 @@ from the Owner's GitHub login is not verified.
 | Secret scanning, push protection, private vulnerability reporting, Dependabot alerts | On |
 | Dependabot security updates | On. The Owner turned it on, seen in the repository settings on 2026-12-29. |
 | Grouped security updates | On. The Owner turned it on, seen in the repository settings on 2026-12-29. |
-| Code scanning default setup | Not configured |
+| Code scanning default setup | On since 2026-12-30: CodeQL for Python, JavaScript/TypeScript and GitHub Actions, with the default query suite. A weekly scan is set and has not run yet. See the [scan record](#code-scanning). |
+| `code-scanning-protection` on `dev` | Blocks a merge when CodeQL reports a high or critical security alert in the lines that a pull request changes. The limits are under [known gaps](#known-gaps). No bypass. Seen in the repository settings on 2026-12-30. |
 | Immutable releases | Off |
 | `production` environment | Branch policy, no required reviewer |
 | `database-tests` environment | The Owner is the required reviewer. Self-review is allowed, administrators cannot bypass the rules, and there is no branch restriction. It holds no secrets or variables. Seen in the repository settings on 2026-12-30. |
+
+## Check records
+
+### Database approval
+
+Checked on GitHub on 2026-12-30 with pull request #124 (issue #123). The run after the merge is
+[52720268410](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/actions/runs/52720268410).
+
+| Case | Database approval | Database | CI gate |
+| --- | --- | --- | --- |
+| Rejected pull request run | Failed | Skipped | Failed |
+| Approved pull request run | Passed | Passed | Passed |
+| Push to `dev` after the merge | Skipped | Passed | Passed |
+
+Database tests no longer start on pull requests without approval, so the core §13 gap is closed. The
+approval step stays a trial until its review under issue #123.
+
+### Code scanning
+
+The first [CodeQL](https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning)
+scan ran on `71544bc` on 2026-12-30. The
+[tool status page](https://docs.github.com/en/code-security/concepts/code-scanning/tool-status-page#how-codeql-defines-scanned-files)
+showed all files as scanned: 142 Python, 21 TypeScript, 1 HTML and 1 GitHub Actions file. It reported
+two high alerts. Both were dismissed as false positives and are listed under
+[accepted findings](#accepted-findings), which leaves no open alert.
+
+### Git history scan
+
+| Item | Record |
+| --- | --- |
+| Tool | [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1), image digest `sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f`, default rules, secret values hidden, no network |
+| Date and source | 2026-12-30, a copy made with [`git clone --mirror`](https://git-scm.com/docs/git-clone#Documentation/git-clone.txt---mirror) from the GitHub repository, with `dev` at `71544bc`. It holds the refs that GitHub offered to the clone. The list of refs was not saved. |
+| First scan | Options `--full-history --all`: 137 commits without merge commits, 10 findings |
+| Second scan | Options `--full-history --all --diff-merges=first-parent`: all 234 commits in the copy, 28 findings in the same six places |
+| Result | No real secret found. All findings are false alarms. |
+| Limits | Gitleaks finds only patterns that it knows. Commits removed from GitHub earlier may be missing. The scan does not look for other private data. |
+
+### Accepted findings
+
+The Owner accepted these as false alarms on 2026-12-30. They are reviewed again before the `v0.1.0`
+release, or earlier if the line changes.
+
+| Tool | Place | Reason |
+| --- | --- | --- |
+| CodeQL alert 1 | `src/vora_oiap/cli/provision_production_demo_identity.py`, line 93 | Prints `must_change_password`, a true or false value, not the password |
+| CodeQL alert 2 | `src/vora_oiap/cli/reset_production_demo_password.py`, line 98 | As alert 1 |
+| Gitleaks | `docs/decisions/ADR-004-user-invitation-and-account-recovery.md`, line 562 | A normal sentence about email |
+| Gitleaks | `app/evaluation/hr_cases.py`, line 21, an old path | Key of a synthetic document |
+| Gitleaks | `frontend/src/App.test.tsx`, line 12, and `frontend/src/api/hrRag.test.ts`, line 10 | Key of a synthetic document |
+| Gitleaks | `tests/integration/database/test_hr_grounded_rag.py`, line 31, and `tests/integration/test_hr_rate_limit.py`, line 75 | Key of a synthetic document |
 
 ## Known gaps
 
 | Gap | Effect | Next step |
 | --- | --- | --- |
-| Database tests started on pull requests by themselves, which [core §13](https://github.com/chathuranga-sudusinghe/ai-agent-governance-framework/blob/d54a90d8b6fdc1d82bfae063eee2608a6fc1abc9/docs/governance-core.md#13-enforcement-layers) does not allow. The workflow now waits for the Owner's approval on pull requests. | The gap stays open until the approved, rejected and after-merge runs are checked on GitHub. The tests use only a disposable database with synthetic data, without secrets or cloud access (D-18). | Record the three results under issue #123, then close this gap. Review the trial after the first one or two pushes. |
 | No tested control stops an agent from changing Git or GitHub state. A GitHub login is available in the WSL environment. | The limit depends on agents following the rules | Test deny rules or separate credentials before claiming enforcement |
 | The [up-to-date rule](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-status-checks-to-pass-before-merging) on `dev` may block a sync from `main` when `dev` has moved, for example after a hotfix. Core §13 says that a sync is checked as the proposed merge, without first merging `dev` into `main`. The effect on GitHub is inferred and not tested. | The setting and the framework rule may conflict, and a hotfix might not reach `dev` | Test and decide before the first release. Do not merge `dev` into `main` to unblock a sync. |
 | GitHub allows both merge methods on both branches | A wrong choice is possible at merge | The Owner checks the method at each merge |
-| Code scanning is not configured | Some code weaknesses can go unnoticed | Child issue 2 of #106 |
+| The code scanning rule covers `dev` only. GitHub [does not apply it](https://docs.github.com/en/code-security/concepts/code-scanning/merge-protection#exceptions-and-limitations) to Dependabot pull requests that the default setup scans, or to an alert with lines outside the pull request diff. | Such an alert does not block the merge | Read the scan result by hand for Dependabot pull requests, and check the open alerts on `dev`. Check `main` and add it to the rule before the `v0.1.0` release. |
+| The default setup [does not scan pull requests from forks](https://docs.github.com/en/code-security/concepts/code-scanning/setup-types#about-default-setup). | A fork pull request has no scan result | Review its code by hand before the merge, and check the scan on `dev` after it |
 | Rules for held-out evaluation data are not defined | An evaluation result could be biased | Define before the first evaluation run |
-| The [publication audit](release/public_release_readiness_audit.md) covers commit `8dcd126` of 2026-08-17. No later audit is recorded here. | Later history has no recorded publication check | Scan the full history under child issue 2 of #106 |
+| The last full publication audit covers commit `8dcd126` of 2026-08-17 and is not published. The history scan of 2026-12-30 covers secrets only. | Later history is not checked for other private data | Check before the `v0.1.0` release |
 | Dependabot does not check the pgvector image in `ci.yml` or the uv image in `Dockerfile`. The logs of its first run on 2026-12-29 show neither image among the checked dependencies. | A new image version can go unnoticed | Check both by hand. Update the uv version in `Dockerfile` and `ci.yml` together. |

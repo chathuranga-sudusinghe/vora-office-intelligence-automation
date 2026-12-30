@@ -224,8 +224,8 @@ uv run --no-sync mypy
   each AI tool that implemented a material part of a commit with a `Co-authored-by` trailer. The
   commit may also name the AI tool that reviewed the final diff, with
   `Reviewed-by: <tool> (AI) <address>`. Reviews, advice and checks never qualify for
-  `Co-authored-by`. Use only the names and addresses in that record, at the end of the final squash
-  message. The Owner is the Git author and confirms the trailers.
+  `Co-authored-by`. Use only the names and addresses in that record, at the end of the branch commit
+  message and of the final squash message. The Owner is the Git author and confirms the trailers.
 - Do not paste whole files, full patches or full issue bodies into chat unless asked. Summarize and
   link instead. An issue text that the Owner needs to save is shown in full.
 - End conversational replies with a brief Sinhala explanation. Never put it in repository files,
