@@ -70,6 +70,9 @@ it. This will apply to every change when OIAP becomes a team project.
 After a material change, the review, the affected checks and the approval are repeated. AI review
 and human review are recorded separately.
 
+The pull request records the reviewing AI tool, the reviewed revision and the result. The
+maintainer's approval states what was checked and why the change was accepted.
+
 ## Changelog and Releases
 
 `main` receives only stable releases. Today no workflow deploys: a merge to `main` runs the

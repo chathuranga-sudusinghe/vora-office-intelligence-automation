@@ -64,6 +64,8 @@ and have no version or tag.
   TypeScript 7, with no API or schema change ([#110], issue [#109]).
 - Python code in `src` and `tests` is formatted with Ruff, and CI checks the formatting
   ([#110], issue [#109]).
+- `AGENTS.md` and `docs/adoption.md` start a pilot that credits AI tools in commit messages, and
+  `CONTRIBUTING.md` states what the review and approval record holds (issue [#121]).
 
 ### Removed
 
@@ -233,3 +235,4 @@ Released in [#81].
 [#110]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/pull/110
 [#111]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/111
 [#119]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/119
+[#121]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/121

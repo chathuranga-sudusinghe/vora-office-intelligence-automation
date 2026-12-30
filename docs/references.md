@@ -135,12 +135,23 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 | GH-11 | [About code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners) | CODEOWNERS file location; CODEOWNERS syntax; CODEOWNERS and branch protection | `.github/CODEOWNERS` (issue #111) | 2026-12-28 | The result on GitHub is not tested before the merge |
 | GH-12 | [Approving a pull request with required reviews](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews) | Note: authors cannot approve their own pull requests | Code owner exception in the adoption record (issue #111) | 2026-12-28 | Vendor behavior, not tested in this repository |
 | GH-13 | [Creating a default community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file) | A default file from the `.github` repository is shown for a repository that has no file of that type, and it is not included in clones | Central code of conduct and security policy (issue #119) | 2026-12-29 | The display for this repository is not tested before the merge |
+| GH-14 | [Creating a commit with multiple authors](https://docs.github.com/en/pull-requests/how-tos/commit-changes/creating-a-commit-with-multiple-authors) | `Co-authored-by` trailers, one line for each co-author; the address must belong to the co-author's GitHub account to count as a contribution | AI credit pilot in the adoption record (issue #121) | 2026-12-29 | Checked through a search summary. Does not cover `Reviewed-by`, which is a project choice |
+| GH-15 | [Email addresses reference](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference) | The `ID+USERNAME@users.noreply.github.com` address format | Codex address in the AI credit pilot (issue #121) | 2026-12-29 | Checked through a search summary. Confirms the format, not who owns the account |
+| GH-16 | [Viewing a project's contributors](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-a-projects-contributors) | The graph shows the top 100 contributors, counts commits on the default branch and leaves out merge commits | First-use check of the AI credit pilot (issue #121) | 2026-12-29 | Checked through a search summary. Whether co-authors are shown on github.com was not confirmed |
+| GH-17 | [Configuring commit squashing for pull requests](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/configuring-commit-squashing-for-pull-requests) | Default squash commit messages | Trailers in the final squash message (issue #121) | 2026-12-29 | Checked through a search summary. The message is checked at each merge |
+| GH-18 | [Public GitHub profile `codex`](https://github.com/codex) | The profile describes OpenAI's coding agent and links to `openai.com/codex` | Expected account for the Codex address in the AI credit pilot (issue #121) | 2026-12-29 | Profile text checked through a search summary. It does not confirm the account ID 267193182 or which account the address links to. The first use checks this |
 
 ## OpenAI
 
 | ID | Source | Section | Applies to | Verified | Limits |
 |---|---|---|---|---|---|
 | OA-01 | [Data controls in the OpenAI platform](https://developers.openai.com/api/docs/guides/your-data) | Introduction (API data not used for training unless opted in); abuse monitoring retention (up to 30 days by default); data residency controls; Zero Data Retention (approval-gated) | Provider data handling (plan §13.2, D-17) | 2026-12-06 (review) | Regions are listed in a separate guide not read; the OIAP project's settings were not checked |
+
+## Anthropic
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| AN-01 | [Claude Code: All settings](https://code.claude.com/docs/en/settings-reference) | `attribution`: the default commit trailer uses `noreply@anthropic.com` | Claude address in the AI credit pilot (issue #121) | 2026-12-29 | Checked through a search summary. The linked GitHub account is not tested. The default uses the model name, and the pilot uses `Claude` |
 
 ## Release conventions
 
