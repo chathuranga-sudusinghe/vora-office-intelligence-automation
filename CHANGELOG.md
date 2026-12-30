@@ -31,6 +31,8 @@ and have no version or tag.
   the related rule in `CONTRIBUTING.md` (issue [#111]).
 - CodeQL code scanning, a merge rule on `dev` for high and critical alerts in changed lines, and
   records of the first scan and the Git history scan in `docs/adoption.md` (issue [#123]).
+- CI scans the backend image with Grype and checks the workflow files with zizmor. A new weekly
+  workflow, `security-scan.yml`, scans the dependencies and a new image build (issue [#123]).
 
 ### Changed
 

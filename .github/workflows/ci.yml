@@ -58,6 +58,11 @@ jobs:
       - name: Test without a database
         run: uv run --no-sync pytest --ignore=tests/integration/database
 
+      # Fails on every finding. It reads the files only and makes no network request.
+      - name: Check the workflow files
+        if: ${{ !cancelled() }}
+        run: uv run --no-sync zizmor --offline --strict-collection .github/workflows
+
   database:
     name: Database
     runs-on: ubuntu-24.04
@@ -159,6 +164,7 @@ jobs:
           persist-credentials: false
 
       - name: Build the image without pushing it
+        id: build
         run: docker build --platform linux/amd64 --tag oiap-backend:ci .
 
       # The package must come from site-packages, not from the copied source folder.
@@ -169,6 +175,18 @@ jobs:
 
       - name: Render the migrations as SQL without a database
         run: docker run --rm --network none oiap-backend:ci alembic upgrade head --sql > /dev/null
+
+      # Fails on a high or critical vulnerability that has a fix.
+      # It also runs when a step after the build fails, so that one run shows both results.
+      - name: Scan the image
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: oiap-backend:ci
+          output-format: table
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
 
   # Looks up the locked package versions in public vulnerability databases. It
   # installs no project package. The job fails when a scanner returns an error.

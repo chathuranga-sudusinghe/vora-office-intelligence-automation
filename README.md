@@ -120,8 +120,9 @@ in [issue #106](https://github.com/chathuranga-sudusinghe/vora-office-intelligen
 
 ## Testing and evaluation
 
-CI covers linting, type checks, backend and frontend tests, database migrations, a container build and
-a dependency scan. Database tests run on a disposable PostgreSQL database with pgvector.
+CI covers linting, type checks, backend and frontend tests, database migrations, a container build, an
+image scan, a dependency scan and a workflow check. Database tests run on a disposable PostgreSQL
+database with pgvector.
 
 The [evaluation harness](src/vora_oiap/evaluation/) scores retrieval and citations on four synthetic
 documents and twelve questions. CI runs it with deterministic providers, so it checks the pipeline and

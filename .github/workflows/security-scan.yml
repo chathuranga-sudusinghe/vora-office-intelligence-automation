@@ -1,0 +1,90 @@
+# Repeats the dependency scan and the image scan of ci.yml every week, so that new
+# vulnerabilities are found when no code changes. Keep the scan steps the same in both files.
+# It runs no database tests, uses no secrets and deploys nothing.
+name: Security scan
+
+on:
+  # A scheduled run uses the default branch, which is dev.
+  schedule:
+    - cron: "17 6 * * 3"
+      timezone: "Asia/Colombo"
+  workflow_dispatch:
+
+# Each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependencies:
+    name: Dependency scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          require-checksums: true
+          enable-cache: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          package-manager-cache: false
+
+      - name: Show the commit and tool versions
+        run: |
+          git rev-parse HEAD
+          uv --version
+          node --version
+          npm --version
+
+      # Fails on any known vulnerability.
+      - name: Scan uv.lock
+        run: uv audit --locked --preview-features audit-command
+
+      # Lists every known vulnerability and fails on a high or critical one.
+      # It also runs when the scan above fails, so that one run shows both results.
+      - name: Scan package-lock.json
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: npm audit --package-lock-only --audit-level=high
+
+  image:
+    name: Image scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show the commit
+        run: git rev-parse HEAD
+
+      - name: Build the image without pushing it
+        run: docker build --platform linux/amd64 --tag oiap-backend:ci .
+
+      # Fails on a high or critical vulnerability that has a fix.
+      - name: Scan the image
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: oiap-backend:ci
+          output-format: table
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
