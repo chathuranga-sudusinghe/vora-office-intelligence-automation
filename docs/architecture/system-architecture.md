@@ -394,8 +394,8 @@ former shared DNS and Terraform state resources belonged to
 ```mermaid
 flowchart LR
     Event["Pull request or push to dev or main"] --> Python["Python: Ruff, mypy, tests, workflow check"]
-    Event --> Database["Database: PostgreSQL and pgvector tests"]
-    Event --> Frontend["Front end: lint, types, tests, build"]
+    Event --> Database["Database: PostgreSQL and pgvector tests, backend coverage"]
+    Event --> Frontend["Front end: lint, types, tests with coverage, build"]
     Event --> Container["Container: build, import, offline migration SQL, image scan"]
     Event --> Scan["Dependency scan: uv.lock and package-lock.json"]
     Python --> Gate["CI gate"]
@@ -415,6 +415,11 @@ The Python job checks the workflow files with
 [zizmor](https://docs.zizmor.sh/usage/) in offline mode and fails on any finding that is not
 accepted. The container job scans the image with [Grype](https://github.com/anchore/scan-action) and
 fails on a high or critical vulnerability that has a fix.
+
+The database job runs all backend tests and measures line and branch coverage with
+[coverage.py](https://coverage.readthedocs.io/en/latest/config.html). The front end job measures
+coverage with [Vitest](https://vitest.dev/config/coverage). Each job fails below its overall minimum
+or below the separate minimum for the security files. A frontend lint warning also fails CI.
 
 The [security scan workflow](../../.github/workflows/security-scan.yml) is set to repeat the
 dependency scan and scan a new image build from `dev` every week. It runs no database tests.

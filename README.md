@@ -34,7 +34,7 @@ adds a public demo and a chat agent, and runs the application on Amazon Web Serv
 | State | Evidence |
 | --- | --- |
 | Implemented | Sign-in, HR retrieval within one tenant, answers with checked citations, and document lifecycle services |
-| Checked in CI | Backend and frontend tests, migrations and retrieval on PostgreSQL with pgvector, container build, and dependency scan |
+| Checked in CI | Backend and frontend tests, migrations and retrieval on PostgreSQL with pgvector, container build, image scan, dependency scan, and workflow check |
 | Shown earlier | A demo of the HR flow ran on AWS. The AWS account it used is retired. See the [development history](CHANGELOG.md#development-history-before-the-first-release). |
 | Planned | A public demo and a chat agent in `v0.1.0`. See the [roadmap](#roadmap). |
 
@@ -122,7 +122,8 @@ in [issue #106](https://github.com/chathuranga-sudusinghe/vora-office-intelligen
 
 CI covers linting, type checks, backend and frontend tests, database migrations, a container build, an
 image scan, a dependency scan and a workflow check. Database tests run on a disposable PostgreSQL
-database with pgvector.
+database with pgvector. CI fails when test coverage falls below a
+[recorded minimum](docs/adoption.md#coverage-and-lint) or the frontend linter reports a warning.
 
 The [evaluation harness](src/vora_oiap/evaluation/) scores retrieval and citations on four synthetic
 documents and twelve questions. CI runs it with deterministic providers, so it checks the pipeline and

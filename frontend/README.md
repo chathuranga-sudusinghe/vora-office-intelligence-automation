@@ -34,8 +34,9 @@ fails loudly instead of silently moving to an origin the backend would reject.
 | `npm run build` | Type-check and produce a production bundle in `dist/` |
 | `npm run preview` | Serve the production bundle on port 3000 |
 | `npm run typecheck` | Strict TypeScript project check |
-| `npm run lint` | oxlint |
+| `npm run lint` | oxlint. A warning fails the check. |
 | `npm run test` | Vitest unit and component tests |
+| `npm run test:coverage` | All tests, with the coverage minimums from `vite.config.ts` |
 | `npm run test:watch` | Vitest in watch mode |
 
 ## Configuration

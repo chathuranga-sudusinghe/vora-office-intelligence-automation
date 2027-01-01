@@ -23,6 +23,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "httpx==0.29.0",
+    "coverage==7.18.1",
     "ruff==0.17.8",
     "mypy==2.5.0",
     "zizmor==1.33.1",
@@ -42,6 +43,19 @@ addopts = "-ra --strict-config --strict-markers"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["vora_oiap"]
+
+[tool.coverage.report]
+# Needs the results of all backend tests, with and without a database.
+# Measured on 2027-01-01: 87.55. Raise it over time, and never lower it only to make CI pass.
+# https://coverage.readthedocs.io/en/latest/config.html
+fail_under = 87
+precision = 2
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 100

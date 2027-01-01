@@ -106,7 +106,49 @@ jobs:
       # Includes the Alembic upgrade and downgrade checks and the deterministic RAG tests.
       # Hash embeddings and stub models only: no API key and no live model calls.
       - name: Test with PostgreSQL and pgvector
-        run: uv run --no-sync pytest tests/integration/database
+        run: uv run --no-sync coverage run -m pytest tests/integration/database
+
+      # The Python job runs these tests too. They run again here because one job
+      # must hold all results to measure the full backend coverage.
+      - name: Add the tests without a database to the coverage
+        id: all-tests
+        run: uv run --no-sync coverage run --append -m pytest --ignore=tests/integration/database
+
+      # The minimum is fail_under in pyproject.toml.
+      - name: Check the backend coverage
+        run: uv run --no-sync coverage report
+
+      # Sign-in, permissions and tenant isolation. The goal is 95.
+      # ls fails when a listed file is renamed or removed.
+      # It also runs when the check above fails, so that one run shows both results.
+      - name: Check the coverage of the security files
+        if: ${{ !cancelled() && steps.all-tests.outcome == 'success' }}
+        run: |
+          files=(
+            src/vora_oiap/api/dependencies.py
+            src/vora_oiap/api/routes/auth.py
+            src/vora_oiap/api/routes/hr_rag.py
+            src/vora_oiap/core/config.py
+            src/vora_oiap/domain/authorization.py
+            src/vora_oiap/domain/identity.py
+            src/vora_oiap/domain/identity_challenges.py
+            src/vora_oiap/domain/invitations.py
+            src/vora_oiap/repositories/postgres/documents.py
+            src/vora_oiap/repositories/postgres/embeddings.py
+            src/vora_oiap/repositories/postgres/identity.py
+            src/vora_oiap/repositories/postgres/identity_challenges.py
+            src/vora_oiap/repositories/postgres/invitations.py
+            src/vora_oiap/repositories/postgres/sessions.py
+            src/vora_oiap/schemas/auth.py
+            src/vora_oiap/services/authentication.py
+            src/vora_oiap/services/hr_retrieval.py
+            src/vora_oiap/services/identity_challenges.py
+            src/vora_oiap/services/invitations.py
+            src/vora_oiap/services/passwords.py
+            src/vora_oiap/services/tokens.py
+          )
+          ls "${files[@]}" > /dev/null
+          uv run --no-sync coverage report --include="$(IFS=,; echo "${files[*]}")" --fail-under=88
 
   frontend:
     name: Front end
@@ -137,6 +179,7 @@ jobs:
           npm --version
 
       - name: Install from package-lock.json
+        id: install
         run: npm ci
 
       - name: Lint
@@ -145,8 +188,11 @@ jobs:
       - name: Check the types
         run: npm run typecheck
 
-      - name: Test
-        run: npm test
+      # Runs all tests. The coverage minimums are in vite.config.ts.
+      # It also runs when a check above fails, so that one run shows all results.
+      - name: Test and check the coverage
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build
