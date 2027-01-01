@@ -33,7 +33,6 @@ class AuthenticationPolicy:
     last_seen_update_interval: timedelta | None
     failed_login_threshold: int
     lockout_duration: timedelta
-    reject_locked_sessions: bool = True
 
     def __post_init__(self) -> None:
         if self.session_absolute_ttl <= timedelta(0):
@@ -131,7 +130,11 @@ class AuthenticationService:
         plaintext_password: str,
         now: datetime,
     ) -> AuthenticationResult:
-        """Authenticate one tenant-scoped local user with a uniform failure result."""
+        """Authenticate one tenant-scoped local user with a uniform failure result.
+
+        Raises ``InvalidSessionError`` when the account changes during sign-in. The
+        caller must then roll back and return the same generic failure.
+        """
         self._require_aware(now)
         user = self._identities.get_user_by_normalized_email(
             tenant_id=tenant_id,
@@ -176,8 +179,14 @@ class AuthenticationService:
             tenant_id=tenant_id,
             user_id=user.user_id,
         )
-        if principal is None or principal.status is not AccountStatus.ACTIVE:
-            return AuthenticationFailure()
+        if (
+            principal is None
+            or principal.status is not AccountStatus.ACTIVE
+            or principal.authorization_version != user.authorization_version
+        ):
+            # The account changed during sign-in. Raise instead of returning a
+            # failure, which the caller commits.
+            raise InvalidSessionError
         return self._create_authenticated_session(principal=principal, now=now)
 
     def resolve_current_principal(
@@ -186,20 +195,15 @@ class AuthenticationService:
         raw_session_token: str,
         now: datetime,
     ) -> ResolvedPrincipal:
-        """Resolve all trusted identity state from one raw opaque token."""
+        """Resolve all trusted identity state from one raw opaque token.
+
+        A temporary credential lock does not end an existing session (ADR-003).
+        """
         self._require_aware(now)
         session, principal = self._resolve_session_and_principal(
             raw_session_token=raw_session_token,
             now=now,
         )
-        if self._policy.reject_locked_sessions:
-            credential = self._identities.get_local_credential(
-                tenant_id=session.tenant_id,
-                user_id=session.user_id,
-            )
-            if credential is not None and credential.is_locked(now):
-                raise InvalidSessionError
-
         interval = self._policy.last_seen_update_interval
         if interval is not None and now - session.last_seen_at >= interval:
             session = self._sessions.update_last_seen(
@@ -312,7 +316,8 @@ class AuthenticationService:
             user_id=session.user_id,
         )
         if refreshed is None or refreshed.status is not AccountStatus.ACTIVE:
-            return AuthenticationFailure()
+            # Raise instead of returning a failure, which the caller commits.
+            raise InvalidSessionError
         return self._create_authenticated_session(principal=refreshed, now=now)
 
     def _resolve_session_and_principal(
@@ -349,6 +354,7 @@ class AuthenticationService:
         self._identities.record_failed_login(
             tenant_id=tenant_id,
             user_id=user_id,
+            attempted_at=now,
             lockout_threshold=self._policy.failed_login_threshold,
             lockout_until=now + self._policy.lockout_duration,
         )

@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     embedding_dimension: int = Field(default=1536, ge=1, le=65535)
     rate_limit_requests: int = Field(default=5, ge=1, le=10000)
     rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
+    login_rate_limit_requests: int = Field(default=10, ge=1, le=10000)
+    login_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
     rate_limit_trusted_proxy_hops: int = Field(default=1, ge=0, le=8)
     session_absolute_ttl_seconds: int = Field(
         default=28800,

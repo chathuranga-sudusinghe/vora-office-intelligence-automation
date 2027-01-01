@@ -147,7 +147,8 @@ The credential flag `must_change_password` records whether a user is restricted
 to the first-login credential-change flow. It is not a role or permission.
 
 Pending, rejected, disabled, or currently locked users cannot receive a normal
-authenticated session.
+authenticated session. A temporary lock blocks new sign-ins and password changes.
+It does not end existing sessions.
 
 ## Initial roles
 

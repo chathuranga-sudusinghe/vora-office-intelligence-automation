@@ -36,6 +36,8 @@ and have no version or tag.
 - CI measures backend and frontend test coverage and fails below the recorded minimums. Sign-in,
   permission and tenant isolation files have their own minimums. A frontend lint warning also fails
   CI (issue [#123]).
+- Sign-in has its own request limit per client address, set by `LOGIN_RATE_LIMIT_REQUESTS` and
+  `LOGIN_RATE_LIMIT_WINDOW_SECONDS` (issue [#129]).
 
 ### Changed
 
@@ -87,6 +89,8 @@ and have no version or tag.
 
 - Links to the deleted `AI_USAGE.md` removed; `AGENTS.md` workflow links now point to
   `orchestrator.yml` ([#91], issue [#90]).
+- Temporary sign-in locks count attempts consistently, restart the count after a lock ends, and keep
+  existing sessions (issue [#129]).
 - A log call with `exc_info=False` no longer raises an error in the JSON log formatter
   ([#110], issue [#109]).
 
@@ -246,3 +250,4 @@ Released in [#81].
 [#119]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/119
 [#121]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/121
 [#123]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/123
+[#129]: https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/129

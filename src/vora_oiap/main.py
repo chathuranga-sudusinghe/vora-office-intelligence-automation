@@ -36,12 +36,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = create_database_engine(active_settings)
     application.state.database_engine = engine
     application.state.session_factory = create_session_factory(engine)
-    # One limiter per application instance, so its counters are never shared
-    # between separately composed applications.
+    # Limiters belong to one application instance, so their counters are never
+    # shared between separately composed applications. Sign-in has its own.
     application.state.rate_limiter = FixedWindowRateLimiter(
         RateLimitPolicy(
             max_requests=active_settings.rate_limit_requests,
             window_seconds=active_settings.rate_limit_window_seconds,
+        )
+    )
+    application.state.login_rate_limiter = FixedWindowRateLimiter(
+        RateLimitPolicy(
+            max_requests=active_settings.login_rate_limit_requests,
+            window_seconds=active_settings.login_rate_limit_window_seconds,
         )
     )
 

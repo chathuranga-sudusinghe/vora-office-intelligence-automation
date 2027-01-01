@@ -29,6 +29,8 @@ SETTING_NAMES = (
     "SESSION_LAST_SEEN_UPDATE_INTERVAL_SECONDS",
     "FAILED_LOGIN_THRESHOLD",
     "LOCKOUT_DURATION_SECONDS",
+    "LOGIN_RATE_LIMIT_REQUESTS",
+    "LOGIN_RATE_LIMIT_WINDOW_SECONDS",
     "AUTH_COOKIE_SECURE",
     "AUTH_COOKIE_SAMESITE",
     "OPENAI_API_KEY",
@@ -62,6 +64,8 @@ def test_settings_load_safe_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.session_last_seen_update_interval_seconds == 300
     assert settings.failed_login_threshold == 5
     assert settings.lockout_duration_seconds == 900
+    assert settings.login_rate_limit_requests == 10
+    assert settings.login_rate_limit_window_seconds == 60
     assert settings.effective_auth_cookie_secure is False
     assert settings.auth_session_cookie_name == "oiap-session"
     assert settings.auth_cookie_samesite == "lax"
@@ -93,6 +97,8 @@ def test_authentication_policy_environment_overrides(
     monkeypatch.setenv("SESSION_LAST_SEEN_UPDATE_INTERVAL_SECONDS", "60")
     monkeypatch.setenv("FAILED_LOGIN_THRESHOLD", "3")
     monkeypatch.setenv("LOCKOUT_DURATION_SECONDS", "600")
+    monkeypatch.setenv("LOGIN_RATE_LIMIT_REQUESTS", "20")
+    monkeypatch.setenv("LOGIN_RATE_LIMIT_WINDOW_SECONDS", "120")
     monkeypatch.setenv("AUTH_COOKIE_SECURE", "true")
     monkeypatch.setenv("AUTH_COOKIE_SAMESITE", "strict")
 
@@ -102,6 +108,8 @@ def test_authentication_policy_environment_overrides(
     assert settings.session_last_seen_update_interval_seconds == 60
     assert settings.failed_login_threshold == 3
     assert settings.lockout_duration_seconds == 600
+    assert settings.login_rate_limit_requests == 20
+    assert settings.login_rate_limit_window_seconds == 120
     assert settings.effective_auth_cookie_secure is True
     assert settings.auth_cookie_samesite == "strict"
     assert settings.auth_session_cookie_name == "__Host-oiap-session"
@@ -119,6 +127,8 @@ def test_authentication_policy_environment_overrides(
         ("session_absolute_ttl_seconds", 299),
         ("failed_login_threshold", 0),
         ("lockout_duration_seconds", 0),
+        ("login_rate_limit_requests", 0),
+        ("login_rate_limit_window_seconds", 0),
         ("auth_cookie_samesite", "none"),
     ],
 )

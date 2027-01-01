@@ -182,16 +182,19 @@ def test_account_version_and_credential_authentication_state(
     assert incremented.authorization_version == 2
 
     _create_credential(repository, user_id=user_id)
-    lock_until = datetime.now(UTC) + timedelta(minutes=15)
+    attempted_at = datetime.now(UTC)
+    lock_until = attempted_at + timedelta(minutes=15)
     failed_once = repository.record_failed_login(
         tenant_id=SYNTHETIC_TENANT_ID,
         user_id=user_id,
+        attempted_at=attempted_at,
         lockout_threshold=2,
         lockout_until=lock_until,
     )
     failed_twice = repository.record_failed_login(
         tenant_id=SYNTHETIC_TENANT_ID,
         user_id=user_id,
+        attempted_at=attempted_at,
         lockout_threshold=2,
         lockout_until=lock_until,
     )
@@ -204,6 +207,7 @@ def test_account_version_and_credential_authentication_state(
     failed_after_threshold = repository.record_failed_login(
         tenant_id=SYNTHETIC_TENANT_ID,
         user_id=user_id,
+        attempted_at=attempted_at,
         lockout_threshold=2,
         lockout_until=extended_lock,
     )
@@ -212,11 +216,22 @@ def test_account_version_and_credential_authentication_state(
     preserved_lock = repository.record_failed_login(
         tenant_id=SYNTHETIC_TENANT_ID,
         user_id=user_id,
+        attempted_at=attempted_at,
         lockout_threshold=2,
         lockout_until=lock_until,
     )
     assert preserved_lock.failed_login_count == 4
     assert preserved_lock.locked_until == extended_lock
+
+    after_expiry = repository.record_failed_login(
+        tenant_id=SYNTHETIC_TENANT_ID,
+        user_id=user_id,
+        attempted_at=extended_lock,
+        lockout_threshold=2,
+        lockout_until=extended_lock + timedelta(minutes=15),
+    )
+    assert after_expiry.failed_login_count == 1
+    assert after_expiry.locked_until is None
 
     cleared = repository.clear_failed_login_state(
         tenant_id=SYNTHETIC_TENANT_ID,
@@ -246,7 +261,8 @@ def test_concurrent_failed_logins_lock_on_the_resulting_count(
         _create_credential(repository, user_id=user_id)
         setup_session.commit()
 
-    lockout_until = datetime.now(UTC) + timedelta(minutes=15)
+    attempted_at = datetime.now(UTC)
+    lockout_until = attempted_at + timedelta(minutes=15)
     start = Barrier(2)
 
     def record_failure() -> tuple[int, datetime | None]:
@@ -256,6 +272,7 @@ def test_concurrent_failed_logins_lock_on_the_resulting_count(
             credential = repository.record_failed_login(
                 tenant_id=SYNTHETIC_TENANT_ID,
                 user_id=user_id,
+                attempted_at=attempted_at,
                 lockout_threshold=2,
                 lockout_until=lockout_until,
             )
@@ -276,6 +293,48 @@ def test_concurrent_failed_logins_lock_on_the_resulting_count(
         assert credential is not None
         assert credential.failed_login_count == 2
         assert credential.locked_until == lockout_until
+
+
+def test_concurrent_failed_logins_after_lock_expiry_restart_the_count_once(
+    migrated_engine: Engine,
+) -> None:
+    attempted_at = datetime.now(UTC)
+    expired_lock = attempted_at - timedelta(minutes=1)
+    with Session(migrated_engine, expire_on_commit=False) as setup_session:
+        repository = PostgresIdentityRepository(setup_session)
+        user_id = _create_user(repository)
+        _create_credential(repository, user_id=user_id)
+        locked = repository.record_failed_login(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            user_id=user_id,
+            attempted_at=expired_lock - timedelta(minutes=15),
+            lockout_threshold=1,
+            lockout_until=expired_lock,
+        )
+        assert locked.locked_until == expired_lock
+        setup_session.commit()
+
+    start = Barrier(2)
+
+    def record_failure() -> tuple[int, datetime | None]:
+        with Session(migrated_engine, expire_on_commit=False) as worker_session:
+            repository = PostgresIdentityRepository(worker_session)
+            start.wait()
+            credential = repository.record_failed_login(
+                tenant_id=SYNTHETIC_TENANT_ID,
+                user_id=user_id,
+                attempted_at=attempted_at,
+                lockout_threshold=5,
+                lockout_until=attempted_at + timedelta(minutes=15),
+            )
+            worker_session.commit()
+            return credential.failed_login_count, credential.locked_until
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(record_failure) for _ in range(2)]
+        results = sorted((future.result() for future in futures), key=lambda item: item[0])
+
+    assert results == [(1, None), (2, None)]
 
 
 def test_role_history_and_explicit_principal_permissions(
