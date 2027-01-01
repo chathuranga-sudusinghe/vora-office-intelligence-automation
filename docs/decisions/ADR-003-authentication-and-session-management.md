@@ -209,6 +209,9 @@ Repository reads and writes must be tenant-scoped in their database queries.
 Fetching a record by an unscoped identifier and relying only on a later
 application check is not an acceptable tenant-isolation boundary.
 
+Sign-in and session use require an active tenant. While a tenant is disabled,
+its users cannot sign in, and their existing sessions are rejected.
+
 During a separately implemented compatibility transition, the existing
 caller-provided `tenant_id` may remain in the HR API contract, but the backend
 must use the authenticated principal's tenant and either ignore the caller

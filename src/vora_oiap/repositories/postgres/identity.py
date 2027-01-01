@@ -121,7 +121,8 @@ class PostgresIdentityRepository:
                 text(
                     f"{_USER_SELECT} "
                     "WHERE u.tenant_id = :tenant_id "
-                    "AND u.normalized_email = :normalized_email"
+                    "AND u.normalized_email = :normalized_email "
+                    "AND t.status = 'active'"
                 ),
                 {"tenant_id": tenant_id, "normalized_email": normalized_email},
             )
@@ -154,7 +155,9 @@ class PostgresIdentityRepository:
                 JOIN tenants AS t ON t.id = u.tenant_id
                 LEFT JOIN user_credentials AS uc
                     ON uc.tenant_id = u.tenant_id AND uc.user_id = u.id
-                WHERE u.tenant_id = :tenant_id AND u.id = :user_id
+                WHERE u.tenant_id = :tenant_id
+                  AND u.id = :user_id
+                  AND t.status = 'active'
                 """
                 ),
                 {"tenant_id": tenant_id, "user_id": user_id},

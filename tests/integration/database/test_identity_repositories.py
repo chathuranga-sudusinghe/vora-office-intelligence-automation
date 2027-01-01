@@ -164,6 +164,33 @@ def test_tenant_scoped_user_creation_and_lookup(
         )
 
 
+def test_user_lookup_for_sign_in_and_sessions_requires_an_active_tenant(
+    repository_session: Session,
+) -> None:
+    repository = PostgresIdentityRepository(repository_session)
+    email = "same-address@example.test"
+    tenants = [_create_tenant(repository_session, f"tenant-{uuid4().hex[:12]}") for _ in range(2)]
+    users = [_create_user(repository, tenant_id=tenant, email=email) for tenant in tenants]
+
+    def found() -> list[tuple[bool, bool]]:
+        return [
+            (
+                repository.get_user_by_normalized_email(tenant_id=tenant, normalized_email=email)
+                is not None,
+                repository.get_user_with_roles_permissions(tenant_id=tenant, user_id=user)
+                is not None,
+            )
+            for tenant, user in zip(tenants, users, strict=True)
+        ]
+
+    assert found() == [(True, True), (True, True)]
+    repository_session.execute(
+        text("UPDATE tenants SET status = 'disabled' WHERE id = :tenant_id"),
+        {"tenant_id": tenants[0]},
+    )
+    assert found() == [(False, False), (True, True)]
+
+
 def test_account_version_and_credential_authentication_state(
     repository_session: Session,
 ) -> None:
