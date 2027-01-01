@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from threading import Barrier
+from time import monotonic, sleep
 from uuid import UUID, uuid4
 
 import pytest
@@ -559,7 +560,16 @@ def test_session_create_lookup_update_and_idempotent_revoke(
         session_id=session.session_id,
         last_seen_at=last_seen_at,
     )
+    assert updated is not None
     assert updated.last_seen_at == last_seen_at
+    assert (
+        sessions.update_last_seen(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            session_id=session.session_id,
+            last_seen_at=session.expires_at,
+        )
+        is None
+    )
 
     rotated_hash = CsrfTokenHash(b"r" * 32)
     rotated = sessions.rotate_csrf_token(
@@ -572,11 +582,20 @@ def test_session_create_lookup_update_and_idempotent_revoke(
     assert rotated.csrf_token_hash == rotated_hash
 
     other_tenant_id = _create_tenant(repository_session, f"tenant-{uuid4().hex[:12]}")
-    with pytest.raises(SessionRecordNotFoundError):
+    assert (
         sessions.update_last_seen(
             tenant_id=other_tenant_id,
             session_id=session.session_id,
             last_seen_at=last_seen_at + timedelta(minutes=1),
+        )
+        is None
+    )
+    with pytest.raises(SessionRecordNotFoundError):
+        sessions.revoke_session(
+            tenant_id=other_tenant_id,
+            session_id=session.session_id,
+            revoked_at=last_seen_at,
+            reason="Wrong tenant",
         )
 
     revoked_at = datetime.now(UTC) + timedelta(minutes=10)
@@ -596,6 +615,14 @@ def test_session_create_lookup_update_and_idempotent_revoke(
     assert repeated.revoked_at == revoked_at
     assert repeated.revocation_reason == "Integration-test logout"
     assert (
+        sessions.update_last_seen(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            session_id=session.session_id,
+            last_seen_at=last_seen_at + timedelta(minutes=1),
+        )
+        is None
+    )
+    assert (
         sessions.rotate_csrf_token(
             tenant_id=SYNTHETIC_TENANT_ID,
             session_id=session.session_id,
@@ -604,6 +631,81 @@ def test_session_create_lookup_update_and_idempotent_revoke(
         )
         is None
     )
+
+
+def test_waiting_activity_update_rejects_a_concurrent_revocation(
+    migrated_engine: Engine,
+) -> None:
+    with Session(migrated_engine) as setup_session, setup_session.begin():
+        user_id = _create_user(PostgresIdentityRepository(setup_session))
+        record = _create_session(
+            PostgresSessionRepository(setup_session), user_id=user_id, marker=9
+        )
+    seen_at = record.created_at + timedelta(minutes=10)
+
+    with (
+        ThreadPoolExecutor(max_workers=1) as executor,
+        Session(migrated_engine) as activity_session,
+        Session(migrated_engine) as revoking_session,
+    ):
+        activity_session.execute(text("SET LOCAL lock_timeout = '10s'"))
+        activity_pid = activity_session.scalar(text("SELECT pg_backend_pid()"))
+        PostgresSessionRepository(revoking_session).revoke_session(
+            tenant_id=SYNTHETIC_TENANT_ID,
+            session_id=record.session_id,
+            revoked_at=record.created_at + timedelta(minutes=5),
+            reason="Concurrent logout",
+        )
+        waiting_update = executor.submit(
+            PostgresSessionRepository(activity_session).update_last_seen,
+            tenant_id=SYNTHETIC_TENANT_ID,
+            session_id=record.session_id,
+            last_seen_at=seen_at,
+        )
+        deadline = monotonic() + 5
+        blocked = False
+        while not blocked and monotonic() < deadline:
+            blocked = bool(
+                revoking_session.scalar(
+                    text("SELECT cardinality(pg_blocking_pids(:pid)) > 0"),
+                    {"pid": activity_pid},
+                )
+            )
+            if not blocked:
+                sleep(0.02)
+        revoking_session.commit()
+
+        assert waiting_update.result(timeout=15) is None
+        assert blocked
+        activity_session.commit()
+
+    with Session(migrated_engine) as verification_session:
+        stored = PostgresSessionRepository(verification_session).get_session_by_token_hash(
+            token_hash=record.token_hash
+        )
+    assert stored is not None
+    assert stored.is_revoked
+    assert stored.last_seen_at == record.last_seen_at
+
+
+def test_revoke_all_includes_a_session_created_after_the_revocation_time(
+    repository_session: Session,
+) -> None:
+    sessions = PostgresSessionRepository(repository_session)
+    user_id = _create_user(PostgresIdentityRepository(repository_session))
+    record = _create_session(sessions, user_id=user_id, marker=10)
+
+    revoked = sessions.revoke_all_user_sessions(
+        tenant_id=SYNTHETIC_TENANT_ID,
+        user_id=user_id,
+        revoked_at=record.created_at - timedelta(seconds=1),
+        reason="password_changed",
+    )
+
+    assert revoked == 1
+    stored = sessions.get_session_by_token_hash(token_hash=record.token_hash)
+    assert stored is not None
+    assert stored.revoked_at == record.created_at
 
 
 def test_session_revoke_all_and_expired_cleanup(repository_session: Session) -> None:

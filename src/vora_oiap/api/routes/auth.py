@@ -199,7 +199,8 @@ def change_password(
             now=datetime.now(UTC),
         )
     except InvalidSessionError:
-        # The account stopped being usable during the change, so nothing is saved.
+        # The account, credential or session changed during the operation, so the
+        # password change is not saved.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=GENERIC_AUTH_FAILURE_MESSAGE,

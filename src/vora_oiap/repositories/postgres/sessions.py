@@ -104,10 +104,12 @@ class PostgresSessionRepository:
         self,
         *,
         token_hash: SessionTokenHash,
+        for_update: bool = False,
     ) -> SessionRecord | None:
+        row_lock = " FOR UPDATE" if for_update else ""
         row = (
             self._session.execute(
-                text(f"{_SESSION_SELECT} WHERE token_hash = :token_hash"),
+                text(f"{_SESSION_SELECT} WHERE token_hash = :token_hash{row_lock}"),
                 {"token_hash": token_hash.digest},
             )
             .mappings()
@@ -158,7 +160,8 @@ class PostgresSessionRepository:
         tenant_id: UUID,
         session_id: UUID,
         last_seen_at: datetime,
-    ) -> SessionRecord:
+    ) -> SessionRecord | None:
+        """Record activity only while the session remains usable."""
         try:
             row = (
                 self._session.execute(
@@ -166,7 +169,10 @@ class PostgresSessionRepository:
                         """
                     UPDATE auth_sessions
                     SET last_seen_at = :last_seen_at
-                    WHERE tenant_id = :tenant_id AND id = :session_id
+                    WHERE tenant_id = :tenant_id
+                      AND id = :session_id
+                      AND revoked_at IS NULL
+                      AND expires_at > :last_seen_at
                     RETURNING *
                     """
                     ),
@@ -181,9 +187,7 @@ class PostgresSessionRepository:
             )
         except IntegrityError:
             raise SessionConflictError("Session activity could not be updated") from None
-        if row is None:
-            raise SessionRecordNotFoundError("Session record is unavailable")
-        return self._to_session_record(row)
+        return None if row is None else self._to_session_record(row)
 
     def revoke_session(
         self,
@@ -232,6 +236,7 @@ class PostgresSessionRepository:
         revoked_at: datetime,
         reason: str | None,
     ) -> int:
+        # An overlapping sign-in can create a session after the caller took its time.
         try:
             result = cast(
                 CursorResult[Any],
@@ -239,7 +244,7 @@ class PostgresSessionRepository:
                     text(
                         """
                         UPDATE auth_sessions
-                        SET revoked_at = :revoked_at,
+                        SET revoked_at = GREATEST(:revoked_at, created_at),
                             revocation_reason = :reason
                         WHERE tenant_id = :tenant_id
                           AND user_id = :user_id

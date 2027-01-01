@@ -6,6 +6,7 @@ import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import Mock
 from uuid import UUID, uuid4
 
@@ -831,8 +832,9 @@ async def test_production_transition_rejects_untrusted_or_missing_origin(
 
 async def test_failed_credentials_are_committed_before_the_401(
     auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _, _, application = auth_setup
+    _, service, application = auth_setup
     session = Mock(spec=Session)
     application.dependency_overrides[get_session] = lambda: session
     async with AsyncClient(
@@ -844,13 +846,41 @@ async def test_failed_credentials_are_committed_before_the_401(
         assert session.commit.call_count == 1
 
         login_response = await _login(client)
+        change_password = service.change_password
+
+        def change_password_after_reset(**kwargs: Any) -> Any:
+            session.commit.reset_mock()
+            return change_password(**kwargs)
+
+        monkeypatch.setattr(service, "change_password", change_password_after_reset)
         failed_change = await client.post(
             f"{AUTH_PATH}/change-password",
             json={"current_password": "wrong-password", "new_password": "new-password"},
             headers=_csrf_header(login_response),
         )
     assert failed_change.status_code == 401
-    assert session.commit.call_count == 2
+    session.commit.assert_called_once_with()
+
+
+async def test_session_activity_is_committed_only_for_a_valid_session(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    _, service, application = auth_setup
+    session = Mock(spec=Session)
+    application.dependency_overrides[get_session] = lambda: session
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        await _login(client)
+        session.commit.reset_mock()
+        assert (await client.get(f"{AUTH_PATH}/me")).status_code == 200
+        session.commit.assert_called_once_with()
+
+        session.commit.reset_mock()
+        service.invalid_tokens.update(service.sessions)
+        assert (await client.get(f"{AUTH_PATH}/me")).status_code == 401
+        session.commit.assert_not_called()
 
 
 async def test_login_interrupted_by_an_account_change_is_not_committed(
@@ -879,7 +909,14 @@ async def test_password_change_interrupted_by_the_service_is_not_committed(
     _, service, application = auth_setup
     session = Mock(spec=Session)
     application.dependency_overrides[get_session] = lambda: session
-    monkeypatch.setattr(service, "change_password", Mock(side_effect=InvalidSessionError))
+
+    def interrupt_change(**_: Any) -> None:
+        # The session activity is saved before the operation starts.
+        session.commit.assert_called_once_with()
+        session.commit.reset_mock()
+        raise InvalidSessionError
+
+    monkeypatch.setattr(service, "change_password", interrupt_change)
     async with AsyncClient(
         transport=ASGITransport(app=application),
         base_url="http://testserver",

@@ -126,6 +126,7 @@ class FakeIdentityRepository:
         self.permissions = permissions
         self.failed_login_requests: list[tuple[int, datetime]] = []
         self.clear_failure_calls = 0
+        self.locked_credential_reads = 0
         self.persisted_hashes: list[str] = []
 
     def get_user_by_normalized_email(
@@ -143,7 +144,10 @@ class FakeIdentityRepository:
         *,
         tenant_id: UUID,
         user_id: UUID,
+        for_update: bool = False,
     ) -> LocalCredentialRecord | None:
+        if for_update:
+            self.locked_credential_reads += 1
         if tenant_id == TENANT_ID and user_id == USER_ID:
             return self.credential
         return None
@@ -257,6 +261,7 @@ class FakeSessionRepository:
         self.rotated_hash_arguments: list[CsrfTokenHash] = []
         self.last_seen_updates = 0
         self.revoke_all_calls = 0
+        self.locked_session_reads = 0
 
     def create_session(
         self,
@@ -287,7 +292,10 @@ class FakeSessionRepository:
         self,
         *,
         token_hash: SessionTokenHash,
+        for_update: bool = False,
     ) -> SessionRecord | None:
+        if for_update:
+            self.locked_session_reads += 1
         return self.sessions.get(token_hash.digest)
 
     def rotate_csrf_token(
@@ -312,8 +320,10 @@ class FakeSessionRepository:
         tenant_id: UUID,
         session_id: UUID,
         last_seen_at: datetime,
-    ) -> SessionRecord:
+    ) -> SessionRecord | None:
         session = self._find(tenant_id=tenant_id, session_id=session_id)
+        if not session.is_active(last_seen_at):
+            return None
         updated = replace(session, last_seen_at=last_seen_at)
         self.sessions[updated.token_hash.digest] = updated
         self.last_seen_updates += 1
@@ -563,6 +573,112 @@ def test_account_change_during_login_raises_without_creating_a_session(
         _login(service)
     assert sessions.sessions == {}
     assert issuer.issue_count == 0
+
+
+@pytest.mark.parametrize("operation", ["login", "change_password"])
+@pytest.mark.parametrize(
+    "credential_change",
+    [
+        {"password_hash": "encoded::other-password"},
+        {"locked_until": NOW + timedelta(minutes=10)},
+    ],
+    ids=["password_changed", "locked"],
+)
+def test_credential_change_during_verification_raises_without_writes(
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+    credential_change: dict[str, Any],
+) -> None:
+    identities = FakeIdentityRepository()
+    sessions = FakeSessionRepository()
+    hasher = FakePasswordHasher()
+    service, _, issuer = _service(identities, sessions, hasher=hasher)
+    login = _login(service)
+    assert isinstance(login, AuthenticatedSession)
+    hasher.rehash_hashes.add("encoded::correct-password")
+    sessions_before = dict(sessions.sessions)
+    clear_calls_before = identities.clear_failure_calls
+    locked_reads_before = identities.locked_credential_reads
+    verify = hasher.verify_password
+
+    def verify_then_change_credential(**kwargs: Any) -> PasswordVerification:
+        result = verify(**kwargs)
+        assert identities.credential is not None
+        identities.credential = replace(identities.credential, **credential_change)
+        return result
+
+    monkeypatch.setattr(hasher, "verify_password", verify_then_change_credential)
+
+    with pytest.raises(InvalidSessionError):
+        if operation == "login":
+            _login(service)
+        else:
+            service.change_password(
+                raw_session_token=login.session_token,
+                current_password="correct-password",
+                new_password="new-password",
+                now=NOW,
+            )
+    assert identities.locked_credential_reads == locked_reads_before + 1
+    assert identities.persisted_hashes == []
+    assert identities.clear_failure_calls == clear_calls_before
+    assert sessions.sessions == sessions_before
+    assert sessions.revoke_all_calls == 0
+    assert issuer.issue_count == 1
+
+
+def test_logout_during_password_change_raises_without_a_new_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sessions = FakeSessionRepository()
+    service, hasher, issuer = _service(FakeIdentityRepository(), sessions)
+    login = _login(service)
+    assert isinstance(login, AuthenticatedSession)
+    verify = hasher.verify_password
+
+    def verify_then_log_out(**kwargs: Any) -> PasswordVerification:
+        service.logout(raw_session_token=login.session_token, now=NOW)
+        return verify(**kwargs)
+
+    monkeypatch.setattr(hasher, "verify_password", verify_then_log_out)
+
+    with pytest.raises(InvalidSessionError):
+        service.change_password(
+            raw_session_token=login.session_token,
+            current_password="correct-password",
+            new_password="new-password",
+            now=NOW,
+        )
+    assert sessions.locked_session_reads == 1
+    assert sessions.revoke_all_calls == 0
+    assert len(sessions.sessions) == 1
+    assert issuer.issue_count == 1
+
+
+def test_session_revoked_before_the_activity_update_is_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sessions = FakeSessionRepository()
+    service, _, _ = _service(FakeIdentityRepository(), sessions)
+    login = _login(service)
+    assert isinstance(login, AuthenticatedSession)
+    update = sessions.update_last_seen
+    later = NOW + timedelta(minutes=5)
+
+    def revoke_then_update(**kwargs: Any) -> SessionRecord | None:
+        sessions.revoke_all_user_sessions(
+            tenant_id=TENANT_ID,
+            user_id=USER_ID,
+            revoked_at=later,
+            reason="test",
+        )
+        return update(**kwargs)
+
+    monkeypatch.setattr(sessions, "update_last_seen", revoke_then_update)
+
+    with pytest.raises(InvalidSessionError):
+        service.resolve_current_principal(raw_session_token=login.session_token, now=later)
+    assert sessions.last_seen_updates == 0
 
 
 def test_principal_resolution_uses_current_roles_permissions_and_throttles_last_seen() -> None:

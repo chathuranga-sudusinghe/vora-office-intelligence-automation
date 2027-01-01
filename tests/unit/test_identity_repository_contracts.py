@@ -4,6 +4,7 @@ from typing import get_type_hints
 from vora_oiap.domain.identity import (
     CsrfTokenHash,
     LocalCredentialRecord,
+    SessionRecord,
     SessionTokenHash,
     UserApprovalOutcome,
 )
@@ -59,6 +60,14 @@ def test_credential_authentication_state_operations_are_explicit() -> None:
     assert clear_hints["return"] is LocalCredentialRecord
 
 
+def test_row_locks_are_explicit_and_off_by_default() -> None:
+    for method in (
+        IdentityRepository.get_local_credential,
+        SessionRepository.get_session_by_token_hash,
+    ):
+        assert signature(method).parameters["for_update"].default is False
+
+
 def test_pending_user_decision_has_one_explicit_atomic_boundary() -> None:
     parameters = signature(IdentityRepository.decide_pending_user).parameters
     hints = get_type_hints(IdentityRepository.decide_pending_user)
@@ -87,6 +96,8 @@ def test_session_repository_boundary_uses_hash_value_objects() -> None:
     assert create_hints["csrf_token_hash"] is CsrfTokenHash
     assert lookup_hints["token_hash"] is SessionTokenHash
     assert rotate_hints["csrf_token_hash"] is CsrfTokenHash
+    activity_hints = get_type_hints(SessionRepository.update_last_seen)
+    assert activity_hints["return"] == SessionRecord | None
     assert "raw_token" not in signature(SessionRepository.rotate_csrf_token).parameters
     assert "raw_token" not in signature(SessionRepository.create_session).parameters
     assert "raw_token" not in signature(SessionRepository.get_session_by_token_hash).parameters

@@ -117,6 +117,7 @@ def get_authentication_service(
 def _resolve_session_context(
     *,
     request: Request,
+    session: Session,
     settings: Settings,
     authentication: AuthenticationService,
 ) -> CurrentSessionContext | None:
@@ -130,6 +131,9 @@ def _resolve_session_context(
         )
     except InvalidSessionError:
         return None
+    # Save the activity time now. This releases the session row, so the request
+    # does not hold it while it waits for other locks.
+    session.commit()
     return CurrentSessionContext(
         raw_session_token=raw_session_token,
         resolved=resolved,
@@ -138,6 +142,7 @@ def _resolve_session_context(
 
 def get_optional_current_session(
     request: Request,
+    session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_request_settings)],
     authentication: Annotated[
         AuthenticationService,
@@ -147,6 +152,7 @@ def get_optional_current_session(
     """Resolve a live session when present without exposing invalid-token detail."""
     return _resolve_session_context(
         request=request,
+        session=session,
         settings=settings,
         authentication=authentication,
     )
