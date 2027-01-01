@@ -170,13 +170,3 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-export function temporaryUntested(value: number): number {
-  if (value === 1) return 10;
-  if (value === 2) return 20;
-  if (value === 3) return 30;
-  if (value === 4) return 40;
-  if (value === 5) return 50;
-  if (value === 6) return 60;
-  return 0;
-}
