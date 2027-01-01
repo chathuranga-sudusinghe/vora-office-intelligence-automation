@@ -91,6 +91,8 @@ and have no version or tag.
   `orchestrator.yml` ([#91], issue [#90]).
 - Temporary sign-in locks count attempts consistently, restart the count after a lock ends, and keep
   existing sessions (issue [#129]).
+- After a correct password, sign-in and password change recheck the credential before they continue.
+  A password change also revokes sessions created while it runs (issue [#129]).
 - A log call with `exc_info=False` no longer raises an error in the JSON log formatter
   ([#110], issue [#109]).
 

@@ -326,10 +326,15 @@ class PostgresIdentityRepository:
         *,
         tenant_id: UUID,
         user_id: UUID,
+        for_update: bool = False,
     ) -> LocalCredentialRecord | None:
+        row_lock = " FOR UPDATE" if for_update else ""
         row = (
             self._session.execute(
-                text(f"{_CREDENTIAL_SELECT} WHERE tenant_id = :tenant_id AND user_id = :user_id"),
+                text(
+                    f"{_CREDENTIAL_SELECT} "
+                    f"WHERE tenant_id = :tenant_id AND user_id = :user_id{row_lock}"
+                ),
                 {"tenant_id": tenant_id, "user_id": user_id},
             )
             .mappings()

@@ -76,7 +76,10 @@ class IdentityRepository(Protocol):
         *,
         tenant_id: UUID,
         user_id: UUID,
-    ) -> LocalCredentialRecord | None: ...
+        for_update: bool = False,
+    ) -> LocalCredentialRecord | None:
+        """Return the credential, locked until the transaction ends if requested."""
+        ...
 
     def create_or_update_local_credential(
         self,

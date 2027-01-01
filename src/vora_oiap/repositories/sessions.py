@@ -27,8 +27,12 @@ class SessionRepository(Protocol):
         self,
         *,
         token_hash: SessionTokenHash,
+        for_update: bool = False,
     ) -> SessionRecord | None:
-        """Resolve a globally unique hash before the caller knows its tenant."""
+        """Resolve a globally unique hash before the caller knows its tenant.
+
+        The row stays locked until the transaction ends if requested.
+        """
         ...
 
     def rotate_csrf_token(
@@ -46,7 +50,9 @@ class SessionRepository(Protocol):
         tenant_id: UUID,
         session_id: UUID,
         last_seen_at: datetime,
-    ) -> SessionRecord: ...
+    ) -> SessionRecord | None:
+        """Record activity only while the session remains usable."""
+        ...
 
     def revoke_session(
         self,
@@ -64,7 +70,9 @@ class SessionRepository(Protocol):
         user_id: UUID,
         revoked_at: datetime,
         reason: str | None,
-    ) -> int: ...
+    ) -> int:
+        """Revoke every live session, including one created after ``revoked_at``."""
+        ...
 
     def delete_expired_sessions(
         self,

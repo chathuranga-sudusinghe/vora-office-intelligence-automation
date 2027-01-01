@@ -7,7 +7,12 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from vora_oiap.core.config import Settings
-from vora_oiap.domain.identity import AccountStatus, Principal, SessionRecord
+from vora_oiap.domain.identity import (
+    AccountStatus,
+    LocalCredentialRecord,
+    Principal,
+    SessionRecord,
+)
 from vora_oiap.repositories.identity import IdentityRepository
 from vora_oiap.repositories.sessions import SessionRepository
 from vora_oiap.services.passwords import PasswordHasher
@@ -132,8 +137,8 @@ class AuthenticationService:
     ) -> AuthenticationResult:
         """Authenticate one tenant-scoped local user with a uniform failure result.
 
-        Raises ``InvalidSessionError`` when the account changes during sign-in. The
-        caller must then roll back and return the same generic failure.
+        Raises ``InvalidSessionError`` when the account or credential changes during
+        sign-in. The caller must then roll back and return the same generic failure.
         """
         self._require_aware(now)
         user = self._identities.get_user_by_normalized_email(
@@ -162,11 +167,17 @@ class AuthenticationService:
             )
             return AuthenticationFailure()
 
-        if verification.needs_rehash:
+        rehashed = (
+            self._password_hasher.hash_password(plaintext_password)
+            if verification.needs_rehash
+            else None
+        )
+        self._lock_verified_credential(credential=credential, now=now)
+        if rehashed is not None:
             self._identities.create_or_update_local_credential(
                 tenant_id=tenant_id,
                 user_id=user.user_id,
-                password_hash=self._password_hasher.hash_password(plaintext_password),
+                password_hash=rehashed,
                 must_change_password=credential.must_change_password,
                 password_changed_at=credential.password_changed_at,
             )
@@ -206,11 +217,14 @@ class AuthenticationService:
         )
         interval = self._policy.last_seen_update_interval
         if interval is not None and now - session.last_seen_at >= interval:
-            session = self._sessions.update_last_seen(
+            updated = self._sessions.update_last_seen(
                 tenant_id=session.tenant_id,
                 session_id=session.session_id,
                 last_seen_at=now,
             )
+            if updated is None:
+                raise InvalidSessionError
+            session = updated
         return ResolvedPrincipal(principal=principal, session=session)
 
     def rotate_csrf_token(
@@ -259,7 +273,12 @@ class AuthenticationService:
         new_password: str,
         now: datetime,
     ) -> AuthenticationResult:
-        """Change a local password, revoke old sessions, and rotate the session."""
+        """Change a local password, revoke old sessions, and rotate the session.
+
+        Raises ``InvalidSessionError`` when the account, credential or session changes
+        during the operation. The caller must then roll back and return the generic
+        failure.
+        """
         self._require_aware(now)
         try:
             session, _ = self._resolve_session_and_principal(
@@ -289,6 +308,7 @@ class AuthenticationService:
             return AuthenticationFailure()
 
         new_hash = self._password_hasher.hash_password(new_password)
+        self._lock_verified_credential(credential=credential, now=now)
         self._identities.create_or_update_local_credential(
             tenant_id=session.tenant_id,
             user_id=session.user_id,
@@ -304,6 +324,13 @@ class AuthenticationService:
             tenant_id=session.tenant_id,
             user_id=session.user_id,
         )
+        # A logout can end the session while the passwords are being hashed.
+        current_session = self._sessions.get_session_by_token_hash(
+            token_hash=session.token_hash,
+            for_update=True,
+        )
+        if current_session is None or not current_session.is_active(now):
+            raise InvalidSessionError
         self._sessions.revoke_all_user_sessions(
             tenant_id=session.tenant_id,
             user_id=session.user_id,
@@ -343,6 +370,29 @@ class AuthenticationService:
         ):
             raise InvalidSessionError
         return session, principal
+
+    def _lock_verified_credential(
+        self,
+        *,
+        credential: LocalCredentialRecord,
+        now: datetime,
+    ) -> None:
+        """Lock the credential and require the state that was just verified.
+
+        Password hashing is slow, so it runs before this lock. The lock then holds
+        the verified state until the caller's transaction ends.
+        """
+        current = self._identities.get_local_credential(
+            tenant_id=credential.tenant_id,
+            user_id=credential.user_id,
+            for_update=True,
+        )
+        if (
+            current is None
+            or current.password_hash != credential.password_hash
+            or current.is_locked(now)
+        ):
+            raise InvalidSessionError
 
     def _record_failed_login(
         self,

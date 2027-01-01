@@ -122,7 +122,8 @@ server-side session:
 4. The backend validates the token and the request `Origin` against an explicit
    trusted-origin allowlist. A carefully defined `Referer` fallback may be used
    only where browser behavior requires it.
-5. Safe HTTP methods must not mutate server state.
+5. Safe HTTP methods must not mutate server state. The only exception is the
+   session activity time.
 
 The exact trusted origins, cookie `SameSite` value, local-development cookie
 handling, reverse-proxy behavior, and whether frontend and API are same-origin
