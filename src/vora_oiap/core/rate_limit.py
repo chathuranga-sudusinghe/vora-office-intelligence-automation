@@ -1,4 +1,4 @@
-"""In-process rate limiting for expensive public endpoints.
+"""In-process rate limiting for sign-in and expensive public endpoints.
 
 **Limitation, stated plainly.** The counters live in this process's memory.
 Every application instance therefore enforces the limit independently: N
@@ -133,14 +133,13 @@ class FixedWindowRateLimiter:
         }
 
 
-def enforce_rate_limit(request: Request) -> None:
-    """FastAPI dependency that rejects a client over its configured limit.
+def _enforce(request: Request, limiter: FixedWindowRateLimiter | None) -> None:
+    """Reject a client that is over the limit of ``limiter``.
 
     Raising ``HTTPException`` keeps the response inside the application's
     existing error contract, so a rate-limited caller receives the same
     ``code``/``message``/``correlation_id`` shape as any other failure.
     """
-    limiter: FixedWindowRateLimiter | None = getattr(request.app.state, "rate_limiter", None)
     if limiter is None:
         return
 
@@ -151,3 +150,17 @@ def enforce_rate_limit(request: Request) -> None:
             detail=RATE_LIMITED_MESSAGE,
             headers={RETRY_AFTER_HEADER: str(retry_after)},
         )
+
+
+def enforce_rate_limit(request: Request) -> None:
+    """FastAPI dependency that applies the HR question limit."""
+    _enforce(request, getattr(request.app.state, "rate_limiter", None))
+
+
+def enforce_login_rate_limit(request: Request) -> None:
+    """FastAPI dependency that applies the separate sign-in limit.
+
+    FastAPI rejects malformed JSON before dependencies run, so those requests
+    are not counted. They never reach a password check.
+    """
+    _enforce(request, getattr(request.app.state, "login_rate_limiter", None))

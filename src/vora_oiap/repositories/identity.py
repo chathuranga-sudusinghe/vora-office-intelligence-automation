@@ -95,11 +95,13 @@ class IdentityRepository(Protocol):
         *,
         tenant_id: UUID,
         user_id: UUID,
+        attempted_at: datetime,
         lockout_threshold: int,
         lockout_until: datetime,
     ) -> LocalCredentialRecord:
         """Increment atomically and lock when the resulting count reaches threshold.
 
+        When an earlier lock ended by ``attempted_at``, counting restarts at one.
         The caller owns both policy values. Implementations only apply them to
         the row transition and return the resulting credential state.
         """

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -169,6 +170,7 @@ class FakeIdentityRepository:
         *,
         tenant_id: UUID,
         user_id: UUID,
+        attempted_at: datetime,
         lockout_threshold: int,
         lockout_until: datetime,
     ) -> LocalCredentialRecord:
@@ -178,6 +180,8 @@ class FakeIdentityRepository:
         self.failed_login_requests.append((lockout_threshold, lockout_until))
         resulting_count = self.credential.failed_login_count + 1
         resulting_lock = self.credential.locked_until
+        if resulting_lock is not None and resulting_lock <= attempted_at:
+            resulting_count, resulting_lock = 1, None
         if resulting_count >= lockout_threshold:
             resulting_lock = max(
                 lockout_until,
@@ -507,7 +511,7 @@ def test_attempt_while_locked_preserves_count_and_existing_lock() -> None:
     assert identities.failed_login_requests == []
 
 
-def test_failed_attempt_after_lock_expiry_reapplies_lock_from_resulting_count() -> None:
+def test_failed_attempt_after_lock_expiry_restarts_the_count() -> None:
     identities = FakeIdentityRepository(
         failed_login_count=3,
         locked_until=NOW - timedelta(seconds=1),
@@ -516,8 +520,8 @@ def test_failed_attempt_after_lock_expiry_reapplies_lock_from_resulting_count() 
 
     assert _login(service, password="wrong-password") == AuthenticationFailure()
     assert identities.credential is not None
-    assert identities.credential.failed_login_count == 4
-    assert identities.credential.locked_until == NOW + timedelta(minutes=10)
+    assert identities.credential.failed_login_count == 1
+    assert identities.credential.locked_until is None
     assert identities.failed_login_requests == [(3, NOW + timedelta(minutes=10))]
 
 
@@ -530,6 +534,35 @@ def test_successful_login_rehashes_an_outdated_password_hash() -> None:
 
     assert isinstance(_login(service), AuthenticatedSession)
     assert identities.persisted_hashes == ["encoded::correct-password"]
+
+
+@pytest.mark.parametrize("changed_step", ["verify_password", "clear_failed_login_state"])
+@pytest.mark.parametrize(
+    "account_change",
+    [{"status": AccountStatus.DISABLED}, {"authorization_version": 2}],
+    ids=["disabled", "version_changed"],
+)
+def test_account_change_during_login_raises_without_creating_a_session(
+    monkeypatch: pytest.MonkeyPatch,
+    changed_step: str,
+    account_change: dict[str, Any],
+) -> None:
+    identities = FakeIdentityRepository()
+    sessions = FakeSessionRepository()
+    service, hasher, issuer = _service(identities, sessions)
+    target = hasher if changed_step == "verify_password" else identities
+    original = getattr(target, changed_step)
+
+    def change_account_then_continue(**kwargs: Any) -> Any:
+        identities.user = replace(identities.user, **account_change)
+        return original(**kwargs)
+
+    monkeypatch.setattr(target, changed_step, change_account_then_continue)
+
+    with pytest.raises(InvalidSessionError):
+        _login(service)
+    assert sessions.sessions == {}
+    assert issuer.issue_count == 0
 
 
 def test_principal_resolution_uses_current_roles_permissions_and_throttles_last_seen() -> None:
@@ -593,7 +626,7 @@ def test_invalid_session_states_use_one_safe_error(state: str) -> None:
         )
 
 
-def test_locked_credential_invalidates_current_session_when_policy_requires() -> None:
+def test_lock_keeps_the_current_session_but_blocks_login_and_password_change() -> None:
     identities = FakeIdentityRepository()
     sessions = FakeSessionRepository()
     service, _, _ = _service(identities, sessions)
@@ -605,11 +638,23 @@ def test_locked_credential_invalidates_current_session_when_policy_requires() ->
         locked_until=NOW + timedelta(minutes=5),
     )
 
-    with pytest.raises(InvalidSessionError):
-        service.resolve_current_principal(
+    resolved = service.resolve_current_principal(
+        raw_session_token=login.session_token,
+        now=NOW,
+    )
+    assert resolved.principal.user_id == USER_ID
+    assert _login(service) == AuthenticationFailure()
+    assert (
+        service.change_password(
             raw_session_token=login.session_token,
+            current_password="correct-password",
+            new_password="new-password",
             now=NOW,
         )
+        == AuthenticationFailure()
+    )
+    assert identities.persisted_hashes == []
+    assert sessions.revoke_all_calls == 0
 
 
 def test_first_login_principal_remains_restricted_to_approved_actions() -> None:
@@ -695,6 +740,30 @@ def test_wrong_current_password_returns_generic_failure_and_increments_counter()
     assert identities.credential.failed_login_count == 1
     assert identities.persisted_hashes == []
     assert sessions.revoke_all_calls == 0
+
+
+def test_password_change_raises_when_the_account_is_disabled_during_the_change(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    identities = FakeIdentityRepository()
+    service, _, _ = _service(identities, FakeSessionRepository())
+    login = _login(service)
+    assert isinstance(login, AuthenticatedSession)
+    increment = identities.increment_authorization_version
+
+    def disable_then_increment(*, tenant_id: UUID, user_id: UUID) -> UserIdentity:
+        identities.user = replace(identities.user, status=AccountStatus.DISABLED)
+        return increment(tenant_id=tenant_id, user_id=user_id)
+
+    monkeypatch.setattr(identities, "increment_authorization_version", disable_then_increment)
+
+    with pytest.raises(InvalidSessionError):
+        service.change_password(
+            raw_session_token=login.session_token,
+            current_password="correct-password",
+            new_password="new-password",
+            now=NOW,
+        )
 
 
 def test_logout_is_idempotent_and_unknown_tokens_are_indistinguishable() -> None:

@@ -48,6 +48,7 @@ def test_credential_authentication_state_operations_are_explicit() -> None:
     assert {
         "tenant_id",
         "user_id",
+        "attempted_at",
         "lockout_threshold",
         "lockout_until",
     } <= set(failed_login)

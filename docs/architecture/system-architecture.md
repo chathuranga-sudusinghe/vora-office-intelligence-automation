@@ -353,6 +353,10 @@ request forgery (CSRF) tokens, and the browser receives an `HttpOnly` session co
 and CSRF checks protect signed-in operations such as password change and logout. The HR route
 requires the `hr_chat.use` permission.
 
+Repeated wrong passwords lock the credential for a limited time. A lock blocks new sign-ins and
+password changes, and existing sessions continue. Counting starts again after a lock ends. Sign-in
+also has a request limit per client address, which each process counts separately.
+
 The browser API covers sign-in, restoring a session, renewing the CSRF token, password change and
 logout. One-time codes, invitations and account activation exist as services without browser routes.
 See the [authentication routes](../../src/vora_oiap/api/routes/auth.py), the

@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Annotated, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy.orm import Session
 
 from vora_oiap.api.dependencies import (
     AUTHENTICATION_REQUIRED_MESSAGE,
@@ -17,9 +18,11 @@ from vora_oiap.api.dependencies import (
     get_optional_current_session,
     get_origin_validated_session,
     get_request_settings,
+    get_session,
     require_csrf,
 )
 from vora_oiap.core.config import Settings
+from vora_oiap.core.rate_limit import enforce_login_rate_limit
 from vora_oiap.schemas.auth import (
     ChangePasswordRequest,
     CurrentUserResponse,
@@ -68,17 +71,28 @@ def _clear_auth_cookies(*, response: Response, settings: Settings) -> None:
     )
 
 
-def _raise_authentication_failure() -> NoReturn:
+def _raise_authentication_failure(session: Session) -> NoReturn:
+    """Save the failed-attempt state, then return the generic 401.
+
+    The request transaction rolls back on every exception, so the state must be
+    committed before the exception is raised.
+    """
+    session.commit()
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail=GENERIC_AUTH_FAILURE_MESSAGE,
     )
 
 
-@router.post("/login", response_model=CurrentUserResponse)
+@router.post(
+    "/login",
+    response_model=CurrentUserResponse,
+    dependencies=[Depends(enforce_login_rate_limit)],
+)
 def login(
     payload: LoginRequest,
     response: Response,
+    session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_request_settings)],
     authentication: Annotated[
         AuthenticationService,
@@ -86,14 +100,21 @@ def login(
     ],
 ) -> CurrentUserResponse:
     """Authenticate locally and start one opaque browser session."""
-    result = authentication.authenticate(
-        tenant_id=payload.tenant_id,
-        normalized_email=payload.email,
-        plaintext_password=payload.password.get_secret_value(),
-        now=datetime.now(UTC),
-    )
+    try:
+        result = authentication.authenticate(
+            tenant_id=payload.tenant_id,
+            normalized_email=payload.email,
+            plaintext_password=payload.password.get_secret_value(),
+            now=datetime.now(UTC),
+        )
+    except InvalidSessionError:
+        # The account changed during sign-in, so nothing is saved.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=GENERIC_AUTH_FAILURE_MESSAGE,
+        ) from None
     if isinstance(result, AuthenticationFailure):
-        _raise_authentication_failure()
+        _raise_authentication_failure(session)
     _set_auth_cookies(response=response, settings=settings, authenticated=result)
     return CurrentUserResponse.from_principal(result.principal)
 
@@ -161,6 +182,7 @@ def me(
 def change_password(
     payload: ChangePasswordRequest,
     response: Response,
+    session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_request_settings)],
     authentication: Annotated[
         AuthenticationService,
@@ -169,13 +191,20 @@ def change_password(
     context: Annotated[CurrentSessionContext, Depends(get_csrf_validated_session)],
 ) -> CurrentUserResponse:
     """Change the credential, revoke old sessions, and rotate browser tokens."""
-    result = authentication.change_password(
-        raw_session_token=context.raw_session_token,
-        current_password=payload.current_password.get_secret_value(),
-        new_password=payload.new_password.get_secret_value(),
-        now=datetime.now(UTC),
-    )
+    try:
+        result = authentication.change_password(
+            raw_session_token=context.raw_session_token,
+            current_password=payload.current_password.get_secret_value(),
+            new_password=payload.new_password.get_secret_value(),
+            now=datetime.now(UTC),
+        )
+    except InvalidSessionError:
+        # The account stopped being usable during the change, so nothing is saved.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=GENERIC_AUTH_FAILURE_MESSAGE,
+        ) from None
     if isinstance(result, AuthenticationFailure):
-        _raise_authentication_failure()
+        _raise_authentication_failure(session)
     _set_auth_cookies(response=response, settings=settings, authenticated=result)
     return CurrentUserResponse.from_principal(result.principal)

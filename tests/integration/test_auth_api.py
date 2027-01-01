@@ -5,13 +5,16 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
+from sqlalchemy.orm import Session
 
-from vora_oiap.api.dependencies import get_authentication_service
+from vora_oiap.api.dependencies import get_authentication_service, get_session
 from vora_oiap.core.config import Settings
 from vora_oiap.domain.identity import (
     AccountStatus,
@@ -824,3 +827,100 @@ async def test_production_transition_rejects_untrusted_or_missing_origin(
             assert "access-control-allow-origin" not in preflight.headers
     assert bootstrap.status_code == logout.status_code == 403
     assert "access-control-allow-origin" not in bootstrap.headers
+
+
+async def test_failed_credentials_are_committed_before_the_401(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+) -> None:
+    _, _, application = auth_setup
+    session = Mock(spec=Session)
+    application.dependency_overrides[get_session] = lambda: session
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        failed_login = await _login(client, password="wrong-password")
+        assert failed_login.status_code == 401
+        assert session.commit.call_count == 1
+
+        login_response = await _login(client)
+        failed_change = await client.post(
+            f"{AUTH_PATH}/change-password",
+            json={"current_password": "wrong-password", "new_password": "new-password"},
+            headers=_csrf_header(login_response),
+        )
+    assert failed_change.status_code == 401
+    assert session.commit.call_count == 2
+
+
+async def test_login_interrupted_by_an_account_change_is_not_committed(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, service, application = auth_setup
+    session = Mock(spec=Session)
+    application.dependency_overrides[get_session] = lambda: session
+    monkeypatch.setattr(service, "authenticate", Mock(side_effect=InvalidSessionError))
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        response = await _login(client)
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Authentication failed."
+    assert "set-cookie" not in response.headers
+    session.commit.assert_not_called()
+
+
+async def test_password_change_interrupted_by_the_service_is_not_committed(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, service, application = auth_setup
+    session = Mock(spec=Session)
+    application.dependency_overrides[get_session] = lambda: session
+    monkeypatch.setattr(service, "change_password", Mock(side_effect=InvalidSessionError))
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        login_response = await _login(client)
+        response = await client.post(
+            f"{AUTH_PATH}/change-password",
+            json={"current_password": PASSWORD, "new_password": "new-password"},
+            headers=_csrf_header(login_response),
+        )
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Authentication failed."
+    session.commit.assert_not_called()
+
+
+async def test_login_has_its_own_request_limit_per_client(
+    auth_setup: tuple[Settings, _FakeAuthenticationService, FastAPI],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings, _, application = auth_setup
+    # A fixed clock keeps every request in one window.
+    monkeypatch.setattr(
+        "vora_oiap.core.rate_limit.time",
+        SimpleNamespace(time=lambda: 1_800_000_000.0),
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="http://testserver",
+    ) as client:
+        for _ in range(settings.login_rate_limit_requests):
+            assert (await _login(client, password="wrong-password")).status_code == 401
+        limited = await _login(client)
+        other_client = await client.post(
+            f"{AUTH_PATH}/login",
+            json=_login_payload(),
+            headers={"X-Forwarded-For": "203.0.113.99, 198.51.100.5"},
+        )
+        hr_question = await client.post("/api/v1/hr/ask", json={})
+
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "60"
+    assert limited.json()["error"]["message"] == "Too many requests. Please retry shortly."
+    assert other_client.status_code == 200
+    assert hr_question.status_code != 429

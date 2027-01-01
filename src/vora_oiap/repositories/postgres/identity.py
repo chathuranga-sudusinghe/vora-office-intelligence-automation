@@ -410,6 +410,7 @@ class PostgresIdentityRepository:
         *,
         tenant_id: UUID,
         user_id: UUID,
+        attempted_at: datetime,
         lockout_threshold: int,
         lockout_until: datetime,
     ) -> LocalCredentialRecord:
@@ -420,13 +421,20 @@ class PostgresIdentityRepository:
                 text(
                     """
                 UPDATE user_credentials
-                SET failed_login_count = failed_login_count + 1,
+                SET failed_login_count = CASE
+                        WHEN locked_until <= :attempted_at THEN 1
+                        ELSE failed_login_count + 1
+                    END,
                     locked_until = CASE
-                        WHEN failed_login_count + 1 >= :lockout_threshold
+                        WHEN CASE
+                            WHEN locked_until <= :attempted_at THEN 1
+                            ELSE failed_login_count + 1
+                        END >= :lockout_threshold
                         THEN GREATEST(
                             COALESCE(locked_until, :lockout_until),
                             :lockout_until
                         )
+                        WHEN locked_until <= :attempted_at THEN NULL
                         ELSE locked_until
                     END,
                     updated_at = CURRENT_TIMESTAMP
@@ -447,6 +455,7 @@ class PostgresIdentityRepository:
                 {
                     "tenant_id": tenant_id,
                     "user_id": user_id,
+                    "attempted_at": attempted_at,
                     "lockout_threshold": lockout_threshold,
                     "lockout_until": lockout_until,
                 },
