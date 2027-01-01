@@ -27,7 +27,12 @@ from vora_oiap.services.dev_identity_bootstrap import (
     bootstrap_dev_identity,
 )
 from vora_oiap.services.passwords import Argon2idPasswordHasher, PasswordVerification
-from vora_oiap.services.tokens import hash_csrf_token, hash_session_token
+from vora_oiap.services.tokens import (
+    IssuedOpaqueTokens,
+    SecureOpaqueTokenIssuer,
+    hash_csrf_token,
+    hash_session_token,
+)
 
 AUTH_PATH = "/api/v1/auth"
 PASSWORD = "synthetic-sign-in-password"
@@ -113,6 +118,14 @@ def _end_lock(engine: Engine) -> None:
         session.execute(
             text("UPDATE user_credentials SET locked_until = :ended WHERE user_id = :user_id"),
             {"ended": datetime.now(UTC) - timedelta(seconds=1), "user_id": SYNTHETIC_USER_ID},
+        )
+
+
+def _set_tenant_status(application: FastAPI, status: str) -> None:
+    with application.state.session_factory.begin() as session:
+        session.execute(
+            text("UPDATE tenants SET status = :status WHERE id = :tenant_id"),
+            {"status": status, "tenant_id": SYNTHETIC_TENANT_ID},
         )
 
 
@@ -417,3 +430,105 @@ async def test_overlapping_password_changes_from_two_sessions_keep_one_password(
         sign_ins = [(await _login(client, password)).status_code for password in new_passwords]
         assert sign_ins == statuses
         assert (await _login(client, PASSWORD)).status_code == 401
+
+
+async def test_disabled_tenant_blocks_sign_in_and_existing_sessions(
+    application: FastAPI,
+    migrated_engine: Engine,
+) -> None:
+    async with _client(application) as client, _client(application) as other:
+        login = await _login(client, PASSWORD)
+        assert login.status_code == 200
+        assert (await client.get(f"{AUTH_PATH}/me")).status_code == 200
+
+        _set_tenant_status(application, "disabled")
+
+        assert (await client.get(f"{AUTH_PATH}/me")).status_code == 401
+        changed = await _change_password(client, login, "synthetic-new-password")
+        assert changed.status_code == 401
+        for password in (PASSWORD, WRONG_PASSWORD):
+            response = await _login(other, password)
+            assert response.status_code == 401
+            assert response.json()["error"]["message"] == "Authentication failed."
+        assert _credential_state(migrated_engine) == (0, None)
+        assert _session_counts(migrated_engine) == (1, 0)
+
+        _set_tenant_status(application, "active")
+        assert (await _login(other, PASSWORD)).status_code == 200
+
+
+@pytest.mark.parametrize("operation", ["login", "change_password"])
+async def test_tenant_disabled_during_verification_saves_nothing(
+    application: FastAPI,
+    migrated_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+) -> None:
+    async with _client(application) as client, _client(application) as other:
+        login = await _login(client, PASSWORD)
+        assert login.status_code == 200
+        assert (await _login(other, WRONG_PASSWORD)).status_code == 401
+        authorization_version = _authorization_version(migrated_engine)
+
+        with monkeypatch.context() as patch:
+            _run_during_verification(patch, lambda: _set_tenant_status(application, "disabled"))
+            if operation == "login":
+                response = await _login(other, PASSWORD)
+            else:
+                response = await _change_password(client, login, "synthetic-new-password")
+        assert response.status_code == 401
+        assert response.json()["error"]["message"] == "Authentication failed."
+        assert _credential_state(migrated_engine) == (1, None)
+        assert _session_counts(migrated_engine) == (1, 0)
+        assert _authorization_version(migrated_engine) == authorization_version
+
+        _set_tenant_status(application, "active")
+        assert (await _login(other, "synthetic-new-password")).status_code == 401
+        assert (await _login(other, PASSWORD)).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("operation", "session_counts"),
+    [("login", (2, 0)), ("change_password", (1, 1))],
+)
+async def test_session_created_while_the_tenant_is_disabled_is_rejected(
+    application: FastAPI,
+    migrated_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+    session_counts: tuple[int, int],
+) -> None:
+    class DisablingTokenIssuer(SecureOpaqueTokenIssuer):
+        """Disable the tenant after the final check and before the session is created."""
+
+        def issue_tokens(self) -> IssuedOpaqueTokens:
+            _set_tenant_status(application, "disabled")
+            return super().issue_tokens()
+
+    async with _client(application) as client, _client(application) as other:
+        login = await _login(client, PASSWORD)
+        assert login.status_code == 200
+
+        components = replace(get_authentication_components(), token_issuer=DisablingTokenIssuer())
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                "vora_oiap.api.dependencies.get_authentication_components",
+                lambda: components,
+            )
+            if operation == "login":
+                caller, response = other, await _login(other, PASSWORD)
+            else:
+                caller = client
+                response = await _change_password(client, login, "synthetic-new-password")
+        assert response.status_code == 200
+        assert _session_counts(migrated_engine) == session_counts
+
+        # The next request carries the new session, not a missing or revoked one.
+        (raw_session_token,) = caller.cookies.values()
+        with Session(migrated_engine) as session:
+            record = PostgresSessionRepository(session).get_session_by_token_hash(
+                token_hash=hash_session_token(raw_session_token)
+            )
+        assert record is not None
+        assert record.revoked_at is None
+        assert (await caller.get(f"{AUTH_PATH}/me")).status_code == 401

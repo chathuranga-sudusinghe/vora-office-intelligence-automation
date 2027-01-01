@@ -34,14 +34,18 @@ class IdentityRepository(Protocol):
         *,
         tenant_id: UUID,
         normalized_email: str,
-    ) -> UserIdentity | None: ...
+    ) -> UserIdentity | None:
+        """Return the user only while the tenant is active."""
+        ...
 
     def get_user_with_roles_permissions(
         self,
         *,
         tenant_id: UUID,
         user_id: UUID,
-    ) -> Principal | None: ...
+    ) -> Principal | None:
+        """Return the principal only while the tenant is active."""
+        ...
 
     def create_pending_user(
         self,
