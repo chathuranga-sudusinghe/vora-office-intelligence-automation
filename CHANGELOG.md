@@ -33,6 +33,9 @@ and have no version or tag.
   records of the first scan and the Git history scan in `docs/adoption.md` (issue [#123]).
 - CI scans the backend image with Grype and checks the workflow files with zizmor. A new weekly
   workflow, `security-scan.yml`, scans the dependencies and a new image build (issue [#123]).
+- CI measures backend and frontend test coverage and fails below the recorded minimums. Sign-in,
+  permission and tenant isolation files have their own minimums. A frontend lint warning also fails
+  CI (issue [#123]).
 
 ### Changed
 

@@ -32,7 +32,7 @@ done.
 | Effective date | 2026-12-28 |
 | Accepted revision | The five files in [accepted files](#accepted-files), with two corrections from the last review: the wording of the public lookup row and the tool versions. The Owner accepted this version on 2026-12-28. |
 | Changes after acceptance | The two corrections above and the activation entry changed only this record: the status, this table, the checklist, the accepted files and the check results. The final review before the merge covers them. |
-| Changes after activation | On 2026-12-28 the Owner approved the new review and release rules. They changed `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/references.md`, the restructuring plan and this record. The final review result and the Owner's approval are written in the pull request. On 2026-12-29 the Owner approved one changed line in `AGENTS.md` (issue #119): the link for vulnerability reports points to the central security policy. The rule is the same, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner also approved the AI credit pilot (issue #121), listed under [approved adaptations](#approved-adaptations). It changes one rule in `AGENTS.md` and adds a review record to `CONTRIBUTING.md`. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner approved a changed rule in `AGENTS.md` (issue #123): database tests on pull requests wait for the Owner's approval. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On the same day the Owner approved one more changed sentence in `AGENTS.md` (issue #123): the AI credit trailers also go in the branch commit message. The fresh-session results are reused for the same reason. At 19:45 (Sri Lanka time) on 2026-12-30 the Owner approved a temporary exception (issue #123): database tests with synthetic data start by themselves in CI. It changes one rule in `AGENTS.md` and is listed under [known gaps](#known-gaps). The fresh-session results are reused for the same reason. On 2026-12-30 the Owner also approved one more check command in `AGENTS.md` (issue #123): the workflow check with zizmor. The fresh-session results are reused for the same reason. |
+| Changes after activation | On 2026-12-28 the Owner approved the new review and release rules. They changed `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/references.md`, the restructuring plan and this record. The final review result and the Owner's approval are written in the pull request. On 2026-12-29 the Owner approved one changed line in `AGENTS.md` (issue #119): the link for vulnerability reports points to the central security policy. The rule is the same, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner also approved the AI credit pilot (issue #121), listed under [approved adaptations](#approved-adaptations). It changes one rule in `AGENTS.md` and adds a review record to `CONTRIBUTING.md`. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On 2026-12-30 the Owner approved a changed rule in `AGENTS.md` (issue #123): database tests on pull requests wait for the Owner's approval. Instruction loading does not change, so the fresh-session results are reused under core §4.3. On the same day the Owner approved one more changed sentence in `AGENTS.md` (issue #123): the AI credit trailers also go in the branch commit message. The fresh-session results are reused for the same reason. At 19:45 (Sri Lanka time) on 2026-12-30 the Owner approved a temporary exception (issue #123): database tests with synthetic data start by themselves in CI. It changes one rule in `AGENTS.md` and is listed under [known gaps](#known-gaps). The fresh-session results are reused for the same reason. On 2026-12-30 the Owner also approved one more check command in `AGENTS.md` (issue #123): the workflow check with zizmor. The fresh-session results are reused for the same reason. On 2027-01-01 the Owner approved two changed check rules in `AGENTS.md` (issue #123): the frontend test command measures coverage, and coverage minimums are never lowered only to make a check pass. The fresh-session results are reused for the same reason. |
 | Solo review policy and release rule | The Owner approved the wording in `CONTRIBUTING.md` on 2026-12-28. It takes effect on the day the first pull request of issue #111 is merged to `dev`, after the final review, the checks and the Owner's approval. |
 | Tracking | [Issue #111](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/111), part of [issue #106](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/issues/106) |
 | Prior revision, the rollback target | Project instructions at `eb79bee88722b00599a4388cb74f99c49e43da66`, which follow AI Agent Governance Framework v3.0.1 at `ff14ec65e23bdb44577a995c3c21a4aef453d753`. The other three frameworks had no earlier pin. |
@@ -255,10 +255,53 @@ two high alerts. Both were dismissed as false positives and are listed under
 | Workflow check | [zizmor](https://docs.zizmor.sh/usage/#exit-codes) 1.33.1, offline mode, default persona | Any finding that is not accepted | `ci.yml` |
 | Dependency scan | `uv audit` and `npm audit` | Any known vulnerability in `uv.lock`, or a high or critical one in `package-lock.json` | `ci.yml` and `security-scan.yml` |
 
-On 2026-12-30 zizmor reported no finding in `ci.yml` and `security-scan.yml` in a local run. On that
-date the image scan, the workflow check and the weekly workflow had not run on GitHub. Their results,
-with one test finding for each of the two new checks, will be recorded in the pull request and in
-issue #123.
+On 2026-12-30 zizmor reported no finding in `ci.yml` and `security-scan.yml` in a local run.
+
+Results on GitHub on 2026-12-30 (issue #123):
+
+| Run | Result |
+| --- | --- |
+| [Test findings on pull request #127](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/actions/runs/52793134785) | The workflow check, the image scan and `CI gate` failed, as expected |
+| [After the test findings were reverted](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/actions/runs/52795268098) | All jobs and `CI gate` passed |
+| [CI on `dev` after the merge](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/actions/runs/52798890469) | Passed |
+| [First security scan on `dev`, started by hand](https://github.com/chathuranga-sudusinghe/vora-office-intelligence-automation/actions/runs/52799551878) | The dependency scan and the image scan passed, without database tests |
+
+The first scheduled run of the weekly scan is not checked yet.
+
+### Coverage and lint
+
+Measured locally on 2027-01-01 at commit `a5653a5`, with coverage 7.18.1 added to `pyproject.toml`
+and `uv.lock` and not yet committed. Environment: Python 3.15.2, Node.js 26.15.1, Vitest 5.1.2, and
+the pgvector image from `ci.yml`. All 672 backend tests and 68 frontend tests passed, with synthetic
+data and stub models only.
+
+| Measure | All files | Minimum | Security files | Minimum |
+| --- | --- | --- | --- | --- |
+| Backend, lines and branches together | 87.55% | 87% | 88.04% | 88% |
+| Frontend statements | 81.57% | 81% | 76.92% | 76% |
+| Frontend branches | 79.72% | 79% | 68.93% | 68% |
+| Frontend functions | 90.90% | 90% | 88.63% | 88% |
+| Frontend lines | 83.64% | 83% | 80.95% | 80% |
+
+"All files" means the `vora_oiap` package, and the TypeScript files in `frontend/src` without tests,
+test setup and type declarations. Migrations and the tests themselves are not measured.
+
+The backend was measured with `coverage run --branch --source=vora_oiap -m pytest` and
+`coverage report`, and the frontend with `vitest run --coverage`. The security results use the same
+data, limited to the listed files.
+
+The security files cover sign-in, permissions and tenant isolation. They are listed in the database
+job of `ci.yml` and in `frontend/vite.config.ts`. Their goal is 95%. The demo and development
+account commands count only in the overall minimum.
+
+Each minimum is the measured result, rounded down. It is raised when the result is at least one
+point higher, and checked before each release. It is never lowered only to make CI pass. Coverage
+shows which code the tests run. It does not show that the code is correct.
+
+`npm run lint` uses [`--deny-warnings`](https://oxc.rs/docs/guide/usage/linter/cli), so a warning
+fails CI. These checks have not run on GitHub yet. Their results, with a test failure for each
+coverage minimum and for the lint rule, will be recorded in the pull request and in issue #123. A
+missing security file was shown to fail in a local run only.
 
 ### Accepted findings
 
@@ -295,3 +338,4 @@ review date. zizmor findings are then ignored with a
 | GitHub [turns off scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) in a public repository after 60 days without activity. | The weekly scan can stop | Check the last run before each release, and turn the workflow on again if needed |
 | The image scan leaves out vulnerabilities that have no fix. | A serious vulnerability without a fix is not shown | Review the full list before the `v0.1.0` release |
 | The workflow check covers `.github/workflows` only. In `.github/dependabot.yml`, zizmor reports four medium [`dependabot-cooldown`](https://docs.zizmor.sh/audits/#dependabot-cooldown) findings: it expects 7 days, and GitHub's default is 3. | A harmful new package version could be proposed sooner | Decide on a 7-day cooldown before the `v0.1.0` release |
+| The coverage minimums for the security files are close to or below the overall minimums. The backend minimum is one point higher, and the frontend minimums are lower. | A missing test in sign-in, permissions or tenant isolation can go unnoticed | Review the existing code in a separate child issue of #106 before child issue 3. Then add tests for the correct behavior and raise these minimums above the overall ones, with a goal of 95%. |

@@ -171,8 +171,17 @@ First used by: [OIAP enterprise restructuring plan](implementation/enterprise-re
 | SC-03 | [zizmor: Usage](https://docs.zizmor.sh/usage/) | Operating modes; exit codes; ignoring results | Workflow check in `ci.yml` (issue #123) | 2026-12-30 | The page follows the latest version, 1.34.0. Exit codes 0, 13 and 14 were seen with 1.33.1 |
 | SC-04 | [zizmor: Release notes](https://docs.zizmor.sh/release-notes/) | 1.33.1 and 1.34.0 | zizmor version in `pyproject.toml` (issue #123) | 2026-12-30 | 1.34.0 was released on 2026-12-29 and is not used yet |
 | SC-05 | [zizmor: `dependabot-cooldown`](https://docs.zizmor.sh/audits/#dependabot-cooldown) | Audit rule | Cooldown gap in the adoption record (issue #123) | 2026-12-30 | Read from the tool output, which links to this page |
-| SC-06 | [anchore/scan-action v7.4.3](https://github.com/anchore/scan-action/tree/11983a512817154c80a9db660c1a184be7513ed6) | Inputs; `action.js`; `GrypeVersion.js` | Image scan in `ci.yml` and `security-scan.yml` (issue #123) | 2026-12-30 | Installs Grype v0.122.1 at run time. Not run yet |
-| SC-07 | [Grype: Filter scan results](https://oss.anchore.com/docs/guides/vulnerability/filter-results/) | `--fail-on`; `--only-fixed`; ignore rules | Image scan rule (issue #123) | 2026-12-30 | Vendor documentation. Not run yet |
+| SC-06 | [anchore/scan-action v7.4.3](https://github.com/anchore/scan-action/tree/11983a512817154c80a9db660c1a184be7513ed6) | Inputs; `action.js`; `GrypeVersion.js` | Image scan in `ci.yml` and `security-scan.yml` (issue #123) | 2026-12-30 | Installs Grype v0.122.1 at run time. Run on GitHub on 2026-12-30 |
+| SC-07 | [Grype: Filter scan results](https://oss.anchore.com/docs/guides/vulnerability/filter-results/) | `--fail-on`; `--only-fixed`; ignore rules | Image scan rule (issue #123) | 2026-12-30 | Vendor documentation. Run on GitHub on 2026-12-30 |
+
+## Testing and lint tools
+
+| ID | Source | Section | Applies to | Verified | Limits |
+|---|---|---|---|---|---|
+| TC-01 | [coverage.py: Change history](https://coverage.readthedocs.io/en/latest/changes.html) | 7.18.1: branch measurement fix for Python 3.14 and later | coverage version in `pyproject.toml` (issue #123) | 2026-12-30 | Checked through a search summary |
+| TC-02 | [coverage.py: Configuration reference](https://coverage.readthedocs.io/en/latest/config.html) | `fail_under`; `precision`; `source_pkgs`; branch measurement | Backend coverage in `pyproject.toml` and `ci.yml` (issue #123) | 2027-01-01 | Checked through a search summary. Exit code 2 below the minimum was seen with 7.18.1 |
+| TC-03 | [Vitest: coverage](https://vitest.dev/config/coverage) | `include`; `exclude`; `thresholds` with glob patterns | Frontend coverage in `frontend/vite.config.ts` (issue #123) | 2027-01-01 | Checked through a search summary |
+| TC-04 | [Oxlint: Command-line interface](https://oxc.rs/docs/guide/usage/linter/cli) | `--deny-warnings` | `lint` script in `frontend/package.json` (issue #123) | 2026-12-30 | Checked through a search summary and the help text of 1.99.0 |
 
 ## Release conventions
 

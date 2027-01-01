@@ -150,8 +150,10 @@ uv run --no-sync zizmor --offline --strict-collection .github/workflows
   migrations.
 - `uv sync`, `uv lock`, `uv add` and `uv run` without `--no-sync` can change the environment or the
   lock file, so they are Tier 2.
-- For frontend changes, run `npm test`, `npm run lint`, `npm run typecheck` and `npm run build`
-  from `frontend/` with the installed dependencies.
+- For frontend changes, run `npm run test:coverage`, `npm run lint`, `npm run typecheck` and
+  `npm run build` from `frontend/` with the installed dependencies.
+- Coverage minimums are in `pyproject.toml`, `frontend/vite.config.ts` and the database job in
+  `ci.yml`. Never lower one only to make a check pass.
 - Database tests need a disposable synthetic PostgreSQL and pgvector database. An agent needs
   approval for each run. [CI](.github/workflows/ci.yml) runs them automatically, under a
   [temporary exception](docs/adoption.md#known-gaps).

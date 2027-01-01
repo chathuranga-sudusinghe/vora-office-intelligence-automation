@@ -137,7 +137,7 @@ image scans.
 Frontend, from `frontend/`:
 
 ```bash
-npm test
+npm run test:coverage
 npm run lint
 npm run typecheck
 npm run build
@@ -153,5 +153,17 @@ TEST_DATABASE_URL=postgresql+psycopg://oiap:change-me@localhost:5432/oiap_test \
   uv run --no-sync pytest tests/integration/database
 ```
 
-They upgrade and downgrade the schema, so `TEST_DATABASE_URL` must never point to a shared,
-development, staging or production database.
+The backend coverage minimum needs the results of all backend tests. With the same
+`TEST_DATABASE_URL`, run:
+
+```bash
+TEST_DATABASE_URL=postgresql+psycopg://oiap:change-me@localhost:5432/oiap_test \
+  uv run --no-sync coverage run -m pytest
+uv run --no-sync coverage report
+```
+
+CI also checks a separate minimum for the sign-in, permission and tenant isolation files. The list
+is in the database job of the [CI workflow](../.github/workflows/ci.yml).
+
+The database tests upgrade and downgrade the schema, so `TEST_DATABASE_URL` must never point to a
+shared, development, staging or production database.
